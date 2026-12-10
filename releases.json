@@ -1,5 +1,48 @@
 [
   {
+    "version": "1.4.4",
+    "tag": "v1.4.4",
+    "title": "Captcha Clicks, Embedded Sign-Ins & Reliable Updates",
+    "publishedAt": "2026-12-10",
+    "categories": [
+      {
+        "category": "Improvements",
+        "items": [
+          {
+            "title": "In-App Auto-Updates",
+            "description": "Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."
+          },
+          {
+            "title": "Application Updates Settings",
+            "description": "Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."
+          },
+          {
+            "title": "Application Stability",
+            "description": "Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."
+          },
+          {
+            "title": "Captcha And Embedded Logins",
+            "description": "Resolved an issue where clicking \"I'm not a robot\", an embedded sign-in, or a payment field inside a web page did nothing. Those controls now receive the click, so the page can verify and the form can be sent."
+          }
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "In-App Auto-Updates",
+        "description": "Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."
+      },
+      {
+        "title": "Application Updates Settings",
+        "description": "Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."
+      },
+      {
+        "title": "Application Stability",
+        "description": "Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."
+      }
+    ]
+  },
+  {
     "version": "1.4.3",
     "tag": "v1.4.3",
     "title": "In-App User Feedback & Fast Tab Stability",

@@ -17,6 +17,10 @@ const promises = require("fs/promises");
 const http = require("http");
 const server = require("@trpc/server");
 const zod = require("zod");
+const node_fs = require("node:fs");
+const node_path = require("node:path");
+const node_zlib = require("node:zlib");
+const promises$1 = require("node:fs/promises");
 function _interopNamespaceDefault(e) {
   const n = Object.create(null, { [Symbol.toStringTag]: { value: "Module" } });
   if (e) {
@@ -3157,6 +3161,408 @@ function reduceGovernorState(state = createInitialGovernorState(), action) {
     effects
   ];
 }
+function isFiniteNumber(n) {
+  return typeof n === "number" && Number.isFinite(n) && !Number.isNaN(n);
+}
+function clamp(val, min, max) {
+  if (!isFiniteNumber(val)) return min;
+  if (min > max) return min;
+  return Math.min(max, Math.max(min, val));
+}
+function assertSpringBodyValid(cursor, w, h) {
+  const vals = [
+    cursor.x.value,
+    cursor.x.target,
+    cursor.x.velocity,
+    cursor.y.value,
+    cursor.y.target,
+    cursor.y.velocity
+  ];
+  if (!vals.every(isFiniteNumber)) {
+    throw new Error("Director invariant violated: non-finite cursor spring");
+  }
+  if (cursor.x.target < 0 || cursor.x.target > w || cursor.y.target < 0 || cursor.y.target > h) {
+    throw new Error("Director invariant violated: cursor target outside canvas");
+  }
+}
+function assertCameraValid(camera) {
+  const vals = [
+    camera.scale.value,
+    camera.scale.target,
+    camera.scale.velocity,
+    camera.focusX.value,
+    camera.focusX.target,
+    camera.focusX.velocity,
+    camera.focusY.value,
+    camera.focusY.target,
+    camera.focusY.velocity
+  ];
+  if (!vals.every(isFiniteNumber)) {
+    throw new Error("Director invariant violated: non-finite camera state");
+  }
+  if (camera.scale.target < 1) {
+    throw new Error("Director invariant violated: camera target scale below 1.0");
+  }
+}
+function assertDirectorInvariants(state) {
+  const { config, wipeRatio } = state;
+  if (config.canvasWidth <= 0 || config.canvasHeight <= 0 || config.fps <= 0) {
+    throw new Error("Director invariant violated: invalid canvas dimensions or fps");
+  }
+  if (!isFiniteNumber(wipeRatio) || wipeRatio < 0 || wipeRatio > 1) {
+    throw new Error("Director invariant violated: wipeRatio out of [0, 1]");
+  }
+  if (state.status === "ARMED" || state.status === "RECORDING") {
+    assertSpringBodyValid(state.cursor, config.canvasWidth, config.canvasHeight);
+    assertCameraValid(state.camera);
+  }
+  if (state.status === "RECORDING" && (state.frame < 0 || !isFiniteNumber(state.frame))) {
+    throw new Error("Director invariant violated: negative or non-finite frame index");
+  }
+  if (state.status === "EXPORTING" && (state.progress < 0 || state.progress > 1)) {
+    throw new Error("Director invariant violated: export progress out of [0, 1]");
+  }
+}
+function stepSpring1D(axis, spring, dtSec) {
+  const dt = clamp(dtSec, 1e-3, 0.05);
+  const mass = Math.max(0.1, spring.mass);
+  const stiffness = Math.max(1, spring.stiffness);
+  const damping = Math.max(0.5, spring.damping);
+  const displacement = axis.value - axis.target;
+  const springForce = -stiffness * displacement;
+  const dampingForce = -damping * axis.velocity;
+  const accel = (springForce + dampingForce) / mass;
+  const nextVelocity = axis.velocity + accel * dt;
+  const nextValue = axis.value + nextVelocity * dt;
+  if (!isFiniteNumber(nextValue) || !isFiniteNumber(nextVelocity)) {
+    return { value: axis.target, target: axis.target, velocity: 0 };
+  }
+  return {
+    value: nextValue,
+    target: axis.target,
+    velocity: nextVelocity
+  };
+}
+function stepSpringBody2D(body, spring, dtSec) {
+  return {
+    x: stepSpring1D(body.x, spring, dtSec),
+    y: stepSpring1D(body.y, spring, dtSec)
+  };
+}
+function stepCameraState(camera, spring, dtSec) {
+  const steppedScale = stepSpring1D(camera.scale, spring, dtSec);
+  return {
+    scale: {
+      ...steppedScale,
+      value: clamp(steppedScale.value, 1, 4)
+    },
+    focusX: stepSpring1D(camera.focusX, spring, dtSec),
+    focusY: stepSpring1D(camera.focusY, spring, dtSec)
+  };
+}
+function solveCameraCrop(camera, canvasWidth, canvasHeight, aspectRatio) {
+  const safeScale = clamp(camera.scale.value, 1, 4);
+  const targetRatio = aspectRatio === "9:16" ? 9 / 16 : 16 / 9;
+  let baseWidth = canvasWidth;
+  let baseHeight = Math.round(baseWidth / targetRatio);
+  if (baseHeight > canvasHeight) {
+    baseHeight = canvasHeight;
+    baseWidth = Math.round(baseHeight * targetRatio);
+  }
+  const cropWidth = clamp(Math.round(baseWidth / safeScale), 64, canvasWidth);
+  const cropHeight = clamp(Math.round(baseHeight / safeScale), 64, canvasHeight);
+  const maxX = Math.max(0, canvasWidth - cropWidth);
+  const maxY = Math.max(0, canvasHeight - cropHeight);
+  const rawX = camera.focusX.value - cropWidth / 2;
+  const rawY = camera.focusY.value - cropHeight / 2;
+  return {
+    x: Math.round(clamp(rawX, 0, maxX)),
+    y: Math.round(clamp(rawY, 0, maxY)),
+    width: cropWidth,
+    height: cropHeight
+  };
+}
+function buildComparisonSliceWidths(totalWidth, wipeRatio) {
+  const safeTotal = Math.max(2, Math.round(totalWidth));
+  const clamped = clamp(wipeRatio, 0, 1);
+  const beforeWidth = clamp(Math.round(safeTotal * clamped), 0, safeTotal);
+  return {
+    beforeWidth,
+    afterWidth: safeTotal - beforeWidth
+  };
+}
+function buildPrivacyShieldCss() {
+  return `
+    input[type="password"],
+    input[name*="token" i],
+    input[name*="secret" i],
+    input[name*="api_key" i],
+    input[name*="card" i],
+    [data-sensitive="true"],
+    [data-pii="true"] {
+      filter: blur(8px) !important;
+      transition: filter 120ms ease-out !important;
+    }
+  `.trim();
+}
+function buildAudioMarker(frame, fps, kind) {
+  return { frame, timeSec: Number((frame / fps).toFixed(4)), kind };
+}
+function applyRecordedAction(input) {
+  const stampedAction = {
+    ...input.rawAction,
+    frame: input.frame
+  };
+  const effects = [];
+  const markers = [...input.markers];
+  let cursor = input.cursor;
+  let camera = input.camera;
+  let activeClickAgeFrames = input.activeClickAgeFrames;
+  let activeKeyLabel = input.activeKeyLabel;
+  let activeKeyAgeFrames = input.activeKeyAgeFrames;
+  if (stampedAction.type === "MOVE") {
+    const tx = clamp(stampedAction.x, 0, input.config.canvasWidth);
+    const ty = clamp(stampedAction.y, 0, input.config.canvasHeight);
+    cursor = {
+      x: { ...cursor.x, target: tx },
+      y: { ...cursor.y, target: ty }
+    };
+  } else if (stampedAction.type === "CLICK") {
+    const tx = clamp(stampedAction.x, 0, input.config.canvasWidth);
+    const ty = clamp(stampedAction.y, 0, input.config.canvasHeight);
+    cursor = {
+      x: { ...cursor.x, target: tx },
+      y: { ...cursor.y, target: ty }
+    };
+    activeClickAgeFrames = 0;
+    const marker = buildAudioMarker(input.frame, input.config.fps, "click");
+    markers.push(marker);
+    if (input.config.audioEnabled) effects.push({ type: "EMIT_AUDIO_CUE", marker });
+  } else if (stampedAction.type === "KEYSTROKE") {
+    activeKeyLabel = stampedAction.label;
+    activeKeyAgeFrames = 0;
+    const marker = buildAudioMarker(input.frame, input.config.fps, "key_thud");
+    markers.push(marker);
+    if (input.config.audioEnabled) effects.push({ type: "EMIT_AUDIO_CUE", marker });
+  } else if (stampedAction.type === "ZOOM") {
+    camera = {
+      scale: { ...camera.scale, target: clamp(stampedAction.scale, 1, 4) },
+      focusX: { ...camera.focusX, target: clamp(stampedAction.focusX, 0, input.config.canvasWidth) },
+      focusY: { ...camera.focusY, target: clamp(stampedAction.focusY, 0, input.config.canvasHeight) }
+    };
+  } else if (stampedAction.type === "SNAP_PANE") {
+    const marker = buildAudioMarker(input.frame, input.config.fps, "snap");
+    markers.push(marker);
+    if (input.config.audioEnabled) effects.push({ type: "EMIT_AUDIO_CUE", marker });
+  }
+  return {
+    cursor,
+    camera,
+    tape: [...input.tape, stampedAction],
+    markers,
+    activeClickAgeFrames,
+    activeKeyLabel,
+    activeKeyAgeFrames,
+    effects
+  };
+}
+const DEFAULT_DIRECTOR_CONFIG = {
+  canvasWidth: 1920,
+  canvasHeight: 1080,
+  fps: 30,
+  aspectRatio: "16:9",
+  compareLayout: "single",
+  privacyShieldEnabled: true,
+  audioEnabled: true,
+  cursorSpring: { stiffness: 280, damping: 26, mass: 1 },
+  cameraSpring: { stiffness: 160, damping: 24, mass: 1.2 }
+};
+function createCenteredCursor(config) {
+  const cx = Math.round(config.canvasWidth / 2);
+  const cy = Math.round(config.canvasHeight / 2);
+  return {
+    x: { value: cx, target: cx, velocity: 0 },
+    y: { value: cy, target: cy, velocity: 0 }
+  };
+}
+function createCenteredCamera(config) {
+  const cx = Math.round(config.canvasWidth / 2);
+  const cy = Math.round(config.canvasHeight / 2);
+  return {
+    scale: { value: 1, target: 1, velocity: 0 },
+    focusX: { value: cx, target: cx, velocity: 0 },
+    focusY: { value: cy, target: cy, velocity: 0 }
+  };
+}
+function sanitizeConfig(config) {
+  return {
+    ...config,
+    canvasWidth: Math.max(320, Math.round(config.canvasWidth)),
+    canvasHeight: Math.max(240, Math.round(config.canvasHeight)),
+    fps: clamp(Math.round(config.fps), 10, 120)
+  };
+}
+function createInitialDirectorState(overrides = {}) {
+  return {
+    status: "IDLE",
+    config: sanitizeConfig({ ...DEFAULT_DIRECTOR_CONFIG, ...overrides }),
+    beforeCaptured: false,
+    afterCaptured: false,
+    wipeRatio: 0.5
+  };
+}
+function reduceDirectorState(state, event) {
+  switch (event.type) {
+    case "CONFIGURE":
+      return [{ ...state, config: sanitizeConfig({ ...state.config, ...event.patch }) }, []];
+    case "TOGGLE_PRIVACY_SHIELD":
+      return [
+        { ...state, config: { ...state.config, privacyShieldEnabled: event.enabled } },
+        [{ type: "APPLY_PRIVACY_SHIELD", enabled: event.enabled }]
+      ];
+    case "SET_WIPE_RATIO":
+      return [{ ...state, wipeRatio: clamp(event.ratio, 0, 1) }, []];
+    case "MARK_COMPARE_SNAPSHOT": {
+      const next = event.slot === "before" ? { ...state, beforeCaptured: true } : { ...state, afterCaptured: true };
+      return [next, [{ type: "CAPTURE_COMPARE_SLOT", slot: event.slot }]];
+    }
+    case "ARM": {
+      if (state.status !== "IDLE" && state.status !== "COMPLETED" && state.status !== "FAILED") {
+        return [state, []];
+      }
+      const next = {
+        status: "ARMED",
+        config: state.config,
+        cursor: createCenteredCursor(state.config),
+        camera: createCenteredCamera(state.config),
+        tape: [],
+        markers: [],
+        beforeCaptured: state.beforeCaptured,
+        afterCaptured: state.afterCaptured,
+        wipeRatio: state.wipeRatio
+      };
+      return [next, [{ type: "APPLY_PRIVACY_SHIELD", enabled: state.config.privacyShieldEnabled }]];
+    }
+    case "START_RECORDING": {
+      if (state.status !== "ARMED" && state.status !== "IDLE") return [state, []];
+      const cursor = state.status === "ARMED" ? state.cursor : createCenteredCursor(state.config);
+      const camera = state.status === "ARMED" ? state.camera : createCenteredCamera(state.config);
+      const next = {
+        status: "RECORDING",
+        config: state.config,
+        frame: 0,
+        cursor,
+        camera,
+        tape: [],
+        markers: [],
+        activeClickAgeFrames: 999,
+        activeKeyLabel: null,
+        activeKeyAgeFrames: 999,
+        beforeCaptured: state.beforeCaptured,
+        afterCaptured: state.afterCaptured,
+        wipeRatio: state.wipeRatio
+      };
+      return [
+        next,
+        [
+          { type: "APPLY_PRIVACY_SHIELD", enabled: state.config.privacyShieldEnabled },
+          { type: "CAPTURE_FRAME", frame: 0 }
+        ]
+      ];
+    }
+    case "STEP_FRAME": {
+      if (state.status !== "RECORDING") return [state, []];
+      const dtSec = 1 / state.config.fps;
+      const nextFrame = state.frame + 1;
+      const nextKeyAge = state.activeKeyAgeFrames + 1;
+      const keyCleared = nextKeyAge > Math.round(state.config.fps * 0.9);
+      const next = {
+        ...state,
+        frame: nextFrame,
+        cursor: stepSpringBody2D(state.cursor, state.config.cursorSpring, dtSec),
+        camera: stepCameraState(state.camera, state.config.cameraSpring, dtSec),
+        activeClickAgeFrames: Math.min(999, state.activeClickAgeFrames + 1),
+        activeKeyLabel: keyCleared ? null : state.activeKeyLabel,
+        activeKeyAgeFrames: nextKeyAge
+      };
+      return [next, [{ type: "CAPTURE_FRAME", frame: nextFrame }]];
+    }
+    case "RECORD_ACTION": {
+      if (state.status !== "RECORDING") return [state, []];
+      const { effects, ...patch } = applyRecordedAction({
+        frame: state.frame,
+        config: state.config,
+        cursor: state.cursor,
+        camera: state.camera,
+        tape: state.tape,
+        markers: state.markers,
+        activeClickAgeFrames: state.activeClickAgeFrames,
+        activeKeyLabel: state.activeKeyLabel,
+        activeKeyAgeFrames: state.activeKeyAgeFrames,
+        rawAction: event.action
+      });
+      return [{ ...state, ...patch }, effects];
+    }
+    case "BEGIN_EXPORT": {
+      const tape = state.status === "RECORDING" || state.status === "ARMED" ? state.tape : [];
+      const baseMarkers = state.status === "RECORDING" || state.status === "ARMED" ? state.markers : [];
+      const endFrame = state.status === "RECORDING" ? state.frame : 0;
+      const chime = buildAudioMarker(endFrame, state.config.fps, "chime");
+      return [
+        {
+          status: "EXPORTING",
+          config: state.config,
+          format: event.format,
+          progress: 0,
+          totalFrames: Math.max(1, event.totalFrames),
+          tape,
+          markers: [...baseMarkers, chime],
+          beforeCaptured: state.beforeCaptured,
+          afterCaptured: state.afterCaptured,
+          wipeRatio: state.wipeRatio
+        },
+        [{ type: "START_EXPORT_PIPELINE", format: event.format }]
+      ];
+    }
+    case "UPDATE_EXPORT_PROGRESS":
+      return state.status === "EXPORTING" ? [{ ...state, progress: clamp(event.progress, 0, 1) }, []] : [state, []];
+    case "COMPLETE_EXPORT":
+      return state.status === "EXPORTING" ? [
+        {
+          status: "COMPLETED",
+          config: state.config,
+          artifact: event.artifact,
+          beforeCaptured: state.beforeCaptured,
+          afterCaptured: state.afterCaptured,
+          wipeRatio: state.wipeRatio
+        },
+        []
+      ] : [state, []];
+    case "FAIL":
+      return [
+        {
+          status: "FAILED",
+          config: state.config,
+          reason: event.reason,
+          beforeCaptured: state.beforeCaptured,
+          afterCaptured: state.afterCaptured,
+          wipeRatio: state.wipeRatio
+        },
+        []
+      ];
+    case "RESET":
+      return [
+        {
+          status: "IDLE",
+          config: state.config,
+          beforeCaptured: false,
+          afterCaptured: false,
+          wipeRatio: state.wipeRatio
+        },
+        [{ type: "APPLY_PRIVACY_SHIELD", enabled: false }]
+      ];
+  }
+}
 const APP_OVERLAY_ID = "__appOverlay";
 function hitTestPaneAtPhysical(s, cssX, cssY, dpr) {
   if (!Number.isFinite(cssX) || !Number.isFinite(cssY)) return void 0;
@@ -3189,7 +3595,8 @@ function devicePixelRatioFor(win) {
 }
 const composers = /* @__PURE__ */ new Map();
 function registerComposer(win) {
-  const existing = composers.get(win.id);
+  const winId = win.id;
+  const existing = composers.get(winId);
   if (existing) return existing;
   const state = {
     views: /* @__PURE__ */ new Map(),
@@ -3197,8 +3604,8 @@ function registerComposer(win) {
     stack: { panes: /* @__PURE__ */ new Map(), transientOrder: [] },
     paneCss: /* @__PURE__ */ new Map()
   };
-  composers.set(win.id, state);
-  win.once("closed", () => composers.delete(win.id));
+  composers.set(winId, state);
+  win.once("closed", () => composers.delete(winId));
   return state;
 }
 function attach(win, v, index) {
@@ -3336,6 +3743,35 @@ function invalidateAllPanes(win) {
     }
   }
 }
+function toCdpPointerPayload(msg, x, y, clickCount, button) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const base = {
+    x,
+    y,
+    buttons: msg.buttons | 0,
+    modifiers: toCdpModifiers(msg.modifiers),
+    pointerType: "mouse"
+  };
+  if (msg.type === "wheel") {
+    return {
+      ...base,
+      type: "mouseWheel",
+      button: "none",
+      deltaX: msg.deltaX || 0,
+      deltaY: msg.deltaY || 0
+    };
+  }
+  if (msg.type === "mousemove") {
+    return { ...base, type: "mouseMoved", button, clickCount: 0 };
+  }
+  if (button === "none") return null;
+  return {
+    ...base,
+    type: msg.type === "mousedown" ? "mousePressed" : "mouseReleased",
+    button,
+    clickCount
+  };
+}
 function toCdpButton(button, isMove = false, buttons = 0) {
   if (isMove) {
     if ((buttons & 1) !== 0) return "left";
@@ -3348,6 +3784,9 @@ function toCdpButton(button, isMove = false, buttons = 0) {
   if (button === 2) return "right";
   return "none";
 }
+function toCdpModifiers(modifiers) {
+  return typeof modifiers === "number" && Number.isFinite(modifiers) ? modifiers : 0;
+}
 function toElectronModifiers(modifiers) {
   const list = [];
   if ((modifiers & 1) !== 0) list.push("alt");
@@ -3355,6 +3794,21 @@ function toElectronModifiers(modifiers) {
   if ((modifiers & 4) !== 0) list.push("meta");
   if ((modifiers & 8) !== 0) list.push("shift");
   return list;
+}
+function safeSend(target, channel, ...args) {
+  if (!target) return false;
+  try {
+    const wc = "webContents" in target ? target.webContents : target;
+    if (wc && !wc.isDestroyed()) {
+      wc.send(channel, ...args);
+      return true;
+    }
+  } catch {
+  }
+  return false;
+}
+function safeSendToOverlay(channel, ...args) {
+  return safeSend(global.appOverlayView, channel, ...args);
 }
 const activePaneIdByWin = /* @__PURE__ */ new Map();
 const pendingFocusByWin = /* @__PURE__ */ new Map();
@@ -3397,7 +3851,7 @@ class FocusArbiter {
       });
     }
     view.webContents.focus();
-    global.appOverlayView?.webContents.send("pane.focused", paneId);
+    safeSendToOverlay("pane.focused", paneId);
   }
   static handlePendingGuestFocus(win, paneId) {
     if (!win || win.isDestroyed()) return;
@@ -3563,7 +4017,7 @@ function bindGuestCursor(wc, explicitPaneId) {
       lastPaneCursor.set(paneId, type);
     }
     if (!currentHoveredPaneId || paneId === currentHoveredPaneId) {
-      global.appOverlayView?.webContents.send(IPC_CHANNELS.OVERLAY.CURSOR, type);
+      safeSendToOverlay(IPC_CHANNELS.OVERLAY.CURSOR, type);
     }
   });
   wc.once("destroyed", () => {
@@ -3616,18 +4070,8 @@ function initPointerForwarder(getWindow) {
     const localY = Math.round(msg.y - originY);
     const electronMods = toElectronModifiers(msg.modifiers);
     if (msg.type === "wheel") {
-      try {
-        view.webContents.sendInputEvent({
-          type: "mouseWheel",
-          x: localX,
-          y: localY,
-          deltaX: -(msg.deltaX || 0),
-          deltaY: -(msg.deltaY || 0),
-          modifiers: electronMods,
-          canScroll: true
-        });
-      } catch {
-      }
+      const payload2 = toCdpPointerPayload(msg, localX, localY, 0, "none");
+      injectPointer(view, ensureDebugger(view), payload2);
       return;
     }
     if (msg.type === "mousedown") {
@@ -3667,36 +4111,54 @@ function initPointerForwarder(getWindow) {
       multiClickStateByWin.set(win.id, nextState);
       clickCount = outcome.clickCount;
     }
-    try {
-      if (isMove) {
-        view.webContents.sendInputEvent({
-          type: "mouseMove",
-          x: localX,
-          y: localY,
-          modifiers: electronMods
-        });
-      } else if (msg.type === "mousedown" && btn !== "none") {
-        view.webContents.sendInputEvent({
-          type: "mouseDown",
-          x: localX,
-          y: localY,
-          button: btn,
-          clickCount,
-          modifiers: electronMods
-        });
-      } else if (msg.type === "mouseup" && btn !== "none") {
-        view.webContents.sendInputEvent({
-          type: "mouseUp",
-          x: localX,
-          y: localY,
-          button: btn,
-          clickCount,
-          modifiers: electronMods
-        });
-      }
-    } catch {
-    }
+    const payload = toCdpPointerPayload(msg, localX, localY, clickCount, btn);
+    injectPointer(view, ensureDebugger(view), payload, {
+      msg,
+      x: localX,
+      y: localY,
+      clickCount,
+      button: btn,
+      electronModifiers: electronMods
+    });
   });
+}
+function injectPointer(view, dbg, payload, fallback) {
+  if (!payload) return;
+  if (dbg) {
+    dbg.sendCommand("Input.dispatchMouseEvent", { ...payload }).catch(() => {
+    });
+    return;
+  }
+  if (!fallback) return;
+  const { msg, x, y, clickCount, button, electronModifiers } = fallback;
+  try {
+    if (msg.type === "wheel") {
+      view.webContents.sendInputEvent({
+        type: "mouseWheel",
+        x,
+        y,
+        deltaX: -(msg.deltaX || 0),
+        deltaY: -(msg.deltaY || 0),
+        modifiers: electronModifiers,
+        canScroll: true
+      });
+      return;
+    }
+    if (msg.type === "mousemove") {
+      view.webContents.sendInputEvent({ type: "mouseMove", x, y, modifiers: electronModifiers });
+      return;
+    }
+    const type = msg.type === "mousedown" ? "mouseDown" : "mouseUp";
+    view.webContents.sendInputEvent({
+      type,
+      x,
+      y,
+      button,
+      clickCount,
+      modifiers: electronModifiers
+    });
+  } catch {
+  }
 }
 function ensureDebugger(view) {
   const dbg = view.webContents.debugger;
@@ -4595,7 +5057,7 @@ class WindowStateManager {
     this.maximized = isMaximized;
     win.setBounds(nextBounds);
     this.scheduleDebouncedSave(100);
-    global.appOverlayView?.webContents.send("window:maximize-changed", isMaximized);
+    safeSendToOverlay("window:maximize-changed", isMaximized);
   }
   manage(win) {
     this.activeWindow = win;
@@ -4921,6 +5383,7 @@ const GITHUB_REPO = "jvondev/apposition-releases";
 const RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases`;
 const LATEST_API = `${RELEASES_API}/latest`;
 const FALLBACK_CDN = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/releases.json`;
+const SEMVER_TAG_REGEX = /^v?\d+\.\d+\.\d+/;
 async function fetchLatestRelease(isPreRelease = false) {
   const url = isPreRelease ? RELEASES_API : LATEST_API;
   try {
@@ -4931,7 +5394,7 @@ async function fetchLatestRelease(isPreRelease = false) {
       const json = await res.json();
       let data = json;
       if (isPreRelease && Array.isArray(json)) {
-        const candidates = json.filter((r) => r.prerelease && !r.draft);
+        const candidates = json.filter((r) => r.prerelease && !r.draft && SEMVER_TAG_REGEX.test(r.tag_name || ""));
         candidates.sort((a, b) => {
           const vA = (a.tag_name || "").replace(/^v/, "").trim();
           const vB = (b.tag_name || "").replace(/^v/, "").trim();
@@ -4939,8 +5402,15 @@ async function fetchLatestRelease(isPreRelease = false) {
           return cmp !== 0 ? cmp : new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
         });
         data = candidates[0];
+      } else if (!isPreRelease && (!data || !SEMVER_TAG_REGEX.test(data.tag_name || ""))) {
+        const allRes = await fetch(RELEASES_API, { headers: { "User-Agent": "Apposition-Desktop-Client" } });
+        if (allRes.ok) {
+          const allJson = await allRes.json();
+          const stableCandidates = allJson.filter((r) => !r.prerelease && !r.draft && SEMVER_TAG_REGEX.test(r.tag_name || ""));
+          data = stableCandidates[0];
+        }
       }
-      if (data && data.tag_name) {
+      if (data && data.tag_name && SEMVER_TAG_REGEX.test(data.tag_name)) {
         return {
           version: (data.tag_name || "").replace(/^v/, "").trim(),
           tag: data.tag_name || "",
@@ -4963,11 +5433,19 @@ async function fetchLatestRelease(isPreRelease = false) {
       const releases = await res.json();
       if (Array.isArray(releases) && releases.length > 0) {
         const top = releases[0];
+        const v = (top.version || "").replace(/^v/, "").trim();
+        const tag2 = top.tag || `v${v}`;
+        const baseUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag2}`;
         return {
-          version: (top.version || "").replace(/^v/, "").trim(),
-          tag: top.tag || `v${top.version}`,
+          version: v,
+          tag: tag2,
           body: top.title || "",
-          assets: []
+          assets: [
+            { name: "Apposition-win-Setup.exe", browser_download_url: `${baseUrl}/Apposition-win-Setup.exe`, size: 0 },
+            { name: `Apposition-${v}-arm64.dmg`, browser_download_url: `${baseUrl}/Apposition-${v}-arm64.dmg`, size: 0 },
+            { name: `Apposition-${v}.dmg`, browser_download_url: `${baseUrl}/Apposition-${v}.dmg`, size: 0 },
+            { name: `Apposition-${v}.AppImage`, browser_download_url: `${baseUrl}/Apposition-${v}.AppImage`, size: 0 }
+          ]
         };
       }
     }
@@ -5326,22 +5804,11 @@ class FallbackEngine {
     if (!isNewerVersion(release.version, currentVersion)) {
       return { hasUpdate: false };
     }
-    const rescueUrl = `https://github.com/jvondev/apposition-releases/releases/tag/${release.tag || `v${release.version}`}`;
+    const rescueUrl = "https://apposition.app";
     this.rescueUrl = rescueUrl;
     this.targetVersion = release.version;
     this.releaseNotes = release.body;
-    const matchedAsset = this.resolveAssetForPlatform(release.assets);
-    if (!matchedAsset) {
-      return {
-        hasUpdate: true,
-        version: release.version,
-        releaseNotes: release.body,
-        manualActionRequired: true,
-        manualReason: "fallback-exhausted",
-        downloadUrl: rescueUrl,
-        rescueUrl
-      };
-    }
+    const matchedAsset = this.resolveAssetForPlatform(release.assets, release.tag || `v${release.version}`, release.version);
     this.downloadUrl = matchedAsset.browser_download_url;
     return {
       hasUpdate: true,
@@ -5351,18 +5818,37 @@ class FallbackEngine {
       rescueUrl
     };
   }
-  resolveAssetForPlatform(assets) {
+  resolveAssetForPlatform(assets, tag2, version2) {
     if (process.platform === "win32") {
-      return assets.find((a) => /Apposition.*Setup\.exe$/i.test(a.name)) || assets.find((a) => /Apposition.*\.exe$/i.test(a.name));
+      const found = assets.find((a) => /Apposition.*Setup\.exe$/i.test(a.name)) || assets.find((a) => /Apposition.*\.exe$/i.test(a.name));
+      if (found) return found;
+      return {
+        name: "Apposition-win-Setup.exe",
+        browser_download_url: `https://github.com/jvondev/apposition-releases/releases/download/${tag2}/Apposition-win-Setup.exe`
+      };
     }
     if (process.platform === "darwin") {
       const isArm = process.arch === "arm64";
-      return assets.find((a) => isArm ? /arm64.*\.dmg$/i.test(a.name) : /\.dmg$/i.test(a.name) && !/arm64/i.test(a.name)) || assets.find((a) => /\.dmg$/i.test(a.name));
+      const found = assets.find((a) => isArm ? /arm64.*\.dmg$/i.test(a.name) : /\.dmg$/i.test(a.name) && !/arm64/i.test(a.name)) || assets.find((a) => /\.dmg$/i.test(a.name));
+      if (found) return found;
+      const dmgName = isArm ? `Apposition-${version2}-arm64.dmg` : `Apposition-${version2}.dmg`;
+      return {
+        name: dmgName,
+        browser_download_url: `https://github.com/jvondev/apposition-releases/releases/download/${tag2}/${dmgName}`
+      };
     }
     if (process.platform === "linux") {
-      return assets.find((a) => /\.AppImage$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
+      const found = assets.find((a) => /\.AppImage$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
+      if (found) return found;
+      return {
+        name: `Apposition-${version2}.AppImage`,
+        browser_download_url: `https://github.com/jvondev/apposition-releases/releases/download/${tag2}/Apposition-${version2}.AppImage`
+      };
     }
-    return void 0;
+    return {
+      name: "installer",
+      browser_download_url: `https://github.com/jvondev/apposition-releases/releases/download/${tag2}/Apposition-win-Setup.exe`
+    };
   }
   async downloadUpdate(onProgress) {
     if (!this.downloadUrl || !this.targetVersion) {
@@ -5411,7 +5897,7 @@ class FallbackEngine {
     electron.app.quit();
   }
   getRescueUrl() {
-    return this.rescueUrl || "https://github.com/jvondev/apposition-releases/releases/latest";
+    return this.rescueUrl || "https://apposition.app";
   }
 }
 const fallbackEngine = new FallbackEngine();
@@ -5594,21 +6080,6 @@ class UpdateEngine {
           this.broadcast(idleState);
           return { success: true, hasUpdate: false, state: idleState };
         }
-        if (result.manualActionRequired && result.downloadUrl) {
-          const manualState = {
-            status: "manual-action-required",
-            currentVersion,
-            targetVersion: result.version,
-            downloadUrl: result.downloadUrl,
-            rescueUrl: result.downloadUrl,
-            reason: result.manualReason || "linux-deb",
-            terminalCommand: result.terminalCommand,
-            isDev: false,
-            tier: 3
-          };
-          this.broadcast(manualState);
-          return { success: true, hasUpdate: true, version: result.version, state: manualState };
-        }
         const availableState = {
           status: "available",
           currentVersion,
@@ -5619,9 +6090,7 @@ class UpdateEngine {
           tier: result.rescueUrl ? 2 : 1
         };
         this.broadcast(availableState);
-        if (isBackground) {
-          this.downloadUpdate().catch((e) => logger$1.warn("Auto-download failed", e?.message));
-        }
+        this.downloadUpdate().catch((e) => logger$1.warn("Auto-download failed", e?.message));
         return { success: true, hasUpdate: true, version: result.version, state: availableState };
       } catch (err) {
         const errorState = {
@@ -5668,16 +6137,13 @@ class UpdateEngine {
         this.broadcast(readyState);
         return { success: true, state: readyState };
       } catch (err) {
-        const rescueUrl = fallbackEngine.getRescueUrl();
+        logger$1.error("Auto-download failed", err?.message || err);
         const errorState = {
-          status: "manual-action-required",
+          status: "error",
           currentVersion,
-          targetVersion,
-          downloadUrl: rescueUrl,
-          rescueUrl,
-          reason: "fallback-exhausted",
-          isDev: isDev2,
-          tier: 3
+          message: "Download failed. Please check connection and retry.",
+          failureCount: ++this.failureCount,
+          isDev: isDev2
         };
         this.broadcast(errorState);
         return { success: false, state: errorState, error: err?.message || String(err) };
@@ -5882,19 +6348,19 @@ function createWindow() {
   });
   win.on("enter-full-screen", () => {
     syncAppOverlayBounds(win);
-    global.appOverlayView?.webContents.send("window:fullscreen-changed", true);
+    safeSendToOverlay("window:fullscreen-changed", true);
   });
   win.on("leave-full-screen", () => {
     syncAppOverlayBounds(win);
-    global.appOverlayView?.webContents.send("window:fullscreen-changed", false);
+    safeSendToOverlay("window:fullscreen-changed", false);
   });
   win.on("maximize", () => {
     syncAppOverlayBounds(win);
-    global.appOverlayView?.webContents.send("window:maximize-changed", true);
+    safeSendToOverlay("window:maximize-changed", true);
   });
   win.on("unmaximize", () => {
     syncAppOverlayBounds(win);
-    global.appOverlayView?.webContents.send("window:maximize-changed", false);
+    safeSendToOverlay("window:maximize-changed", false);
   });
   return win;
 }
@@ -8225,7 +8691,7 @@ function initOverlayProjector(getWindow, preloadPath = "") {
     }
   });
   electron.ipcMain.on(IPC_CHANNELS.OVERLAY.INTENT, (_e, intent) => {
-    global.appOverlayView?.webContents.send("app:overlay-intent", intent);
+    safeSendToOverlay("app:overlay-intent", intent);
   });
 }
 function ensureView(win, state, spec) {
@@ -8275,11 +8741,12 @@ async function extractFromMatchingPane(ses, domainFragment, extractorScript, tim
   try {
     const allWc = electron.webContents.getAllWebContents();
     for (const wc of allWc) {
-      if (wc.isDestroyed()) continue;
+      if (wc.isDestroyed() || wc.isCrashed()) continue;
       if (wc.session !== ses) continue;
+      if (wc.isLoading() || wc.isLoadingMainFrame()) continue;
       const url = wc.getURL() || "";
       if (url.includes(domainFragment)) {
-        const evalPromise = wc.executeJavaScript(extractorScript, true);
+        const evalPromise = wc.executeJavaScript(extractorScript, false).catch(() => null);
         const timeoutPromise = new Promise(
           (resolve) => setTimeout(() => resolve(null), timeoutMs)
         );
@@ -9298,16 +9765,15 @@ class SessionIdentityService {
           (r) => r.domains.some((d) => domain.includes(d))
         );
         if (!matchesAny) return;
-        this.lastScanTime.delete(profileId);
         const timerKey = `${profileId}:${domain}`;
         if (this.debounceTimers.has(timerKey)) {
           clearTimeout(this.debounceTimers.get(timerKey));
         }
         const timer = setTimeout(() => {
           this.debounceTimers.delete(timerKey);
-          this.scanProfile(profileId, true).catch(() => {
+          this.scanProfile(profileId, false).catch(() => {
           });
-        }, 1e3);
+        }, 5e3);
         this.debounceTimers.set(timerKey, timer);
       });
     } catch (e) {
@@ -11769,34 +12235,34 @@ function registerPaneIpcHandlers(panes2) {
   electron.ipcMain.on("pane.media-timestamp", (e, p) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id) {
-      global.appOverlayView?.webContents.send("app:media-timestamp", { paneId: id, ...p });
+      safeSendToOverlay("app:media-timestamp", { paneId: id, ...p });
     }
   });
   electron.ipcMain.on("pane.scroll-position", (e, p) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id) {
       if (p?.scrollY !== void 0) hibernationEngine.updateScroll(id, p.scrollY);
-      global.appOverlayView?.webContents.send("app:scroll-position", { paneId: id, ...p });
+      safeSendToOverlay("app:scroll-position", { paneId: id, ...p });
     }
   });
   electron.ipcMain.on("pane.focus-change", (e, f) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id) {
       if (f) hibernationEngine.setActivePane(id);
-      global.appOverlayView?.webContents.send("pane.focus-change", { paneId: id, isFocused: f });
+      safeSendToOverlay("pane.focus-change", { paneId: id, isFocused: f });
     }
   });
   electron.ipcMain.on("pane.clicked", (e) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id) {
       hibernationEngine.registerActivity(id);
-      global.appOverlayView?.webContents.send("pane.clicked", id);
+      safeSendToOverlay("pane.clicked", id);
     }
   });
   electron.ipcMain.on("pane.semantic-title", (e, d) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id && d?.title?.trim()) {
-      global.appOverlayView?.webContents.send("app:semantic-title", {
+      safeSendToOverlay("app:semantic-title", {
         paneId: id,
         title: d.title.trim(),
         confidence: d.confidence ?? 1
@@ -11807,8 +12273,8 @@ function registerPaneIpcHandlers(panes2) {
     const id = findPaneIdBySender(panes2, e.sender.id);
     if (id) {
       audioMatrix.handleDynamicStatus(id, p);
-      global.appOverlayView?.webContents.send("app:dynamic-media-status", { paneId: id, ...p });
-      global.appOverlayView?.webContents.send(IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, {
+      safeSendToOverlay("app:dynamic-media-status", { paneId: id, ...p });
+      safeSendToOverlay(IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, {
         paneId: id,
         isPlaying: Boolean(p.isPlaying),
         isAudible: Boolean(p.isAudible)
@@ -11833,7 +12299,7 @@ function createPane(win, req) {
     existing.setVisible(true);
     if (isValidPhysicalRect(req.rect)) setPaneBounds(win, req.paneId, req.rect);
     existing.webContents.invalidate();
-    global.appOverlayView?.webContents.send(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, req.paneId, existing.webContents.id);
+    safeSendToOverlay(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, req.paneId, existing.webContents.id);
     FocusArbiter.handlePendingGuestFocus(win, req.paneId);
     return;
   }
@@ -11901,7 +12367,7 @@ function createPane(win, req) {
   hibernationEngine.registerPane(req.paneId, finalUrl, req.partition);
   hibernationEngine.registerActivity(req.paneId);
   viewRegistry.deleteHibernated(req.paneId);
-  global.appOverlayView?.webContents.send(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, req.paneId, view.webContents.id);
+  safeSendToOverlay(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, req.paneId, view.webContents.id);
   const dpr = devicePixelRatioFor(win);
   const hasUrl = Boolean(finalUrl && finalUrl.trim().length > 0 && finalUrl !== "about:blank");
   const targetRect = hasUrl ? req.rect : { x: -1e4, y: -1e4, width: 100, height: 100 };
@@ -11948,9 +12414,14 @@ function destroyPane(win, paneId, keepHibernated = false) {
   panes.delete(paneId);
   FocusArbiter.handlePaneDestroyed(win, paneId);
   try {
-    view.webContents.removeAllListeners();
     safeDetachDebugger(view);
-    if (!view.webContents.isDestroyed()) view.webContents.destroy?.() ?? view.webContents.close();
+    if (!view.webContents.isDestroyed()) {
+      view.webContents.stop();
+      view.webContents.removeAllListeners();
+      if (typeof view.webContents.close === "function") {
+        view.webContents.close();
+      }
+    }
   } catch {
   }
 }
@@ -11977,7 +12448,7 @@ function updatePaneProfile(win, paneId, profileId) {
   sessionIdentityService.attachCookieObserver(profileId);
   sessionIdentityService.scanProfile(profileId).catch(() => {
   });
-  global.appOverlayView?.webContents.send("pane.profile-updated", { paneId, profileId });
+  safeSendToOverlay("pane.profile-updated", { paneId, profileId });
 }
 function initPaneLifecycle(getWindow) {
   ghostPool.bindDestroyDelegate((w, id, keep) => destroyPane(w, id, keep));
@@ -12231,12 +12702,12 @@ function initLicensingIpc() {
     }
   );
 }
-const version = "1.4.3";
-const tag = "v1.4.3";
-const title = "In-App User Feedback & Fast Tab Stability";
-const publishedAt = "2026-11-20";
-const categories = [{ "category": "Features", "items": [{ "title": "Added a native in-app feedback", "description": "Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu." }] }, { "category": "Bug Fixes", "items": [{ "title": "Resolved an issue where workspace", "description": "Resolved an issue where workspace screens could prematurely reopen or flicker during fast tab transitions." }] }];
-const highlights = [{ "title": "Added a native in-app feedback", "description": "Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu." }];
+const version = "1.4.4";
+const tag = "v1.4.4";
+const title = "Captcha Clicks, Embedded Sign-Ins & Reliable Updates";
+const publishedAt = "2026-12-10";
+const categories = [{ "category": "Improvements", "items": [{ "title": "In-App Auto-Updates", "description": "Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically." }, { "title": "Application Updates Settings", "description": "Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application." }, { "title": "Application Stability", "description": "Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active." }, { "title": "Captcha And Embedded Logins", "description": `Resolved an issue where clicking "I'm not a robot", an embedded sign-in, or a payment field inside a web page did nothing. Those controls now receive the click, so the page can verify and the form can be sent.` }] }];
+const highlights = [{ "title": "In-App Auto-Updates", "description": "Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically." }, { "title": "Application Updates Settings", "description": "Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application." }, { "title": "Application Stability", "description": "Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active." }];
 const currentRelease = {
   version,
   tag,
@@ -12245,7 +12716,7 @@ const currentRelease = {
   categories,
   highlights
 };
-const allReleases = /* @__PURE__ */ JSON.parse('[{"version":"1.4.3","tag":"v1.4.3","title":"In-App User Feedback & Fast Tab Stability","publishedAt":"2026-11-20","categories":[{"category":"Features","items":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"category":"Bug Fixes","items":[{"title":"Resolved an issue where workspace","description":"Resolved an issue where workspace screens could prematurely reopen or flicker during fast tab transitions."}]}],"highlights":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"version":"1.4.2","tag":"v1.4.2","title":"Responsive Settings Inputs, Keystroke Routing & On-Device License Security","publishedAt":"2026-11-15","categories":[{"category":"Improvements","items":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"category":"Bug Fixes","items":[{"title":"Settings Dialog Keystroke Routing","description":"Resolved an issue where background web pages could intercept keyboard strokes when typing inside settings forms and popups."},{"title":"Immediate Promotional Code Redemption","description":"Fixed promotional code stacking in Account Settings so valid codes activate and upgrade tiers immediately with real-time confirmation."}]}],"highlights":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"version":"1.4.1","tag":"v1.4.1","title":"Promotional Code Stacking, Expanded Free Tier & Instant Localhost Navigation","publishedAt":"2026-11-11","categories":[{"category":"Features","items":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Touch-Responsive Workspace Controls","description":"Pane headers now feature touch-responsive quick actions and a dedicated focus mode for distraction-free split-screen workflows."}]},{"category":"Improvements","items":[{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."},{"title":"Seamless Split Pane Transitions","description":"Eliminated blank search flashes and URL flicker when switching focus between side-by-side panes."}]},{"category":"Bug Fixes","items":[{"title":"Profile Quota Status","description":"Settings and profile menus now accurately display inactive badges only on profiles exceeding your active plan allowance."}]}],"highlights":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."}]},{"version":"1.4.0","tag":"v1.4.0","title":"AppSumo Official Launch — Side-by-Side Screen Splitting & Separate Client Logins","publishedAt":"2026-10-23","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.4.0/showcase-00-split-screen.png","categories":[{"category":"Features","items":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."},{"title":"1-Second Search (Cmd+K)","description":"Instant keyboard search lets you jump directly to any client tab, document, or workspace in milliseconds."},{"title":"Multi-Device Access","description":"Use your lifetime license across 2 computers (Desktop + Laptop) with 1-click self-service license transfer in Settings."},{"title":"Tactile Restart Curtain","description":"Smooth, instant transition curtain when applying updates with zero window freeze or sudden closures."},{"title":"Nighttime Auto-Updates","description":"Updates apply silently in the background while your computer is idle and plugged in, ensuring you always wake up to the latest build."}]}],"highlights":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."}]},{"version":"1.3.9","tag":"v1.3.9","title":"Tactile Restart Transitions, Nighttime Auto-Updates & Window Geometry Persistence","publishedAt":"2026-10-23","categories":[{"category":"Improvements","items":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]}],"highlights":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]},{"version":"1.3.8","tag":"v1.3.8","title":"Atomic Background Updates, Persistent macOS Workspaces & Instant Dock Restoration","publishedAt":"2026-10-22","categories":[{"category":"Improvements","items":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]}],"highlights":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]},{"version":"1.3.7","tag":"v1.3.7","title":"Dedicated Proxy Routing, Global Identity Sync & Smart Screen Splitting","publishedAt":"2026-10-22","categories":[{"category":"Features","items":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Advanced Connection Privacy","description":"Added comprehensive privacy shielding to keep local network addresses, connected hardware identities, and real machine locations completely hidden from websites when browsing through custom profiles."},{"title":"Instant Side-by-Side Screen Splitting","description":"Pressing `⌘T` (or `Ctrl+T` on Windows) on a single screen now automatically splits the workspace side-by-side into a dual-view layout, while pressing it when multiple screens are already open creates a clean new tab."},{"title":"Direct New Tab Creation","description":"Added a dedicated `⌘N` (or `Ctrl+N` on Windows) shortcut to immediately open a blank tab from any screen without altering your existing side-by-side layout."}]},{"category":"Improvements","items":[{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."},{"title":"Native macOS Keyboard Experience","description":"Aligned all keyboard shortcuts with standard macOS and Safari conventions, enabling native Command (`⌘`) key mappings for tabs, history navigation, panel closing, and developer inspection."},{"title":"Clear Command Palette Overlay & Shortcuts","description":"Removed background darkening scrim so split-views stay visible during quick search, and added arrow key navigation hints alongside Escape and Enter."},{"title":"Unified Window Controls","description":"Streamlined window controls into a unified, distraction-free top-right layout across macOS, Windows, and Linux for consistent minimizing, maximizing, and closing."}]},{"category":"Bug Fixes","items":[{"title":"Edge-to-Edge Window Maximization","description":"Resolved an issue on macOS where maximizing the window left the Dock and System Menu Bar visible; the application now launches and expands into a distraction-free, edge-to-edge workspace."}]}],"highlights":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."}]},{"version":"1.3.6","tag":"v1.3.6","title":"Multi-Tier License Activation, Multi-Device Seat Management & Precision Text Selection","publishedAt":"2026-10-07","categories":[{"category":"Features","items":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Multi-Device Seat Management","description":"Added an assigned devices overview to Account Settings, allowing multi-computer license holders to view active workstations and release seats with one click."},{"title":"Founder Launch Offer","description":"Made the limited Founder Lifetime Deal directly accessible and redeemable within the in-app upgrade screen with clear promotional rate disclosures."}]},{"category":"Improvements","items":[{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."},{"title":"Dock & Settings Access","description":"Relocated Settings to the primary bottom-left dock anchor with instant shortcut access, eliminating popover overlaps on active screens."},{"title":"Plan & Capability Specifications","description":"Enhanced the in-app plan comparison matrix with a detailed breakdown of workspace limits, separate client logins, and proxy configuration across all tiers."}]},{"category":"Bug Fixes","items":[{"title":"Web Pane Text Selection","description":"Double-clicking and triple-clicking text in web panes now reliably selects words and paragraphs, restoring standard highlight and copy workflows."},{"title":"Navigation History","description":"Back and forward navigation now skips over duplicate URL redirects and page loops, remembering your full navigation history even after restarting the app or closing tabs, while removing distracting swipe animations to keep page navigation clearly distinct from tab switching."},{"title":"Dropdown & Interaction Stability","description":"Fixed an issue where web dropdown menus could prematurely collapse, and prevented accidental address bar expansion when clicking nearby toolbar controls."}]}],"highlights":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."}]},{"version":"1.3.5","tag":"v1.3.5","title":"Tab & Workspace Persistence, Active Profile Focus Rings & Clean Workspace Teardown","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Background Media Continuity","description":"Background audio streams and active calls now remain connected without interruption or premature freezing when navigating away."},{"title":"Active Profile Focus Rings","description":"Focus rings now dynamically reflect profile accent colors when switching accounts or air-gapped sessions."}]},{"category":"Improvements","items":[{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."},{"title":"Process Responsiveness","description":"Streamlined background process scheduling for instant response times when multitasking across multiple workspaces."},{"title":"High-Contrast Pricing Overview","description":"Refined pricing overview and license tier displays with high-contrast monochrome aesthetics and improved typography legibility."},{"title":"Workspace Protection & Onboarding","description":"Added inline deletion confirmation to prevent accidental removals, enforced protection on your sole remaining workspace, and set new app installations to start with a single clean default workspace."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Teardown","description":"Resolved an issue where deleting a secondary workspace could leave behind a ghost icon and unresponsive tabs. Workspace teardown is now instantaneous and safely transitions to the fallback workspace."}]}],"highlights":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."}]},{"version":"1.3.4","tag":"v1.3.4","title":"Resilient Auto-Updates & Direct Profile Navigation","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Precision Update Notifications","description":"Automatic version update notifications now proactively appear upon launch with a refined, distraction-free notification capsule that reflects our precision design language."}]},{"category":"Improvements","items":[{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."},{"title":"Unified Release Notes Bar","description":"Streamlined the Release Notes view into a single unified action bar, removing redundant update banners and ensuring zero duplicate action prompts."}]}],"highlights":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."}]},{"version":"1.3.3","tag":"v1.3.3","title":"Persistent Active Tabs & Seamless Auto-Wake","publishedAt":"2026-09-29","categories":[{"category":"Features & Enhancements","items":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Zero-Click Auto-Wake","description":"Sleeping tabs now wake up and resume their exact scroll position automatically when clicked or when restoring the app window, eliminating the need to click a wake button."},{"title":"Memory Metrics in Command Palette","description":"Real-time memory metrics now display within the Command Palette, highlighting the exact amount of system RAM conserved by sleeping background tabs."}]},{"category":"Improvements & Fixes","items":[{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."},{"title":"Start Page Sleep Immunity","description":"Start pages and blank tabs are permanently immune to background sleep cycles, preventing unexpected blank reloading or redirect issues."},{"title":"Smooth Omnibar Transition","description":"Omnibar expansion now transitions smoothly without sudden layout shifts or involuntary resizing when searching."},{"title":"Webview Pointer & Cursor Precision","description":"Resolved edge cases causing cursor inversion or sticking during layout transitions and rapid mouse movements across split panels."}]}],"highlights":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."}]},{"version":"1.3.2","tag":"v1.3.2","title":"Compact Context Menus, Precision Tools & Split-Screen Showcase","publishedAt":"2026-09-15","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.2/context-menu.webp","categories":[{"category":"Features","items":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Precision Color Loupe","description":"Added a high-precision pixel loupe tool to sample colors directly from any workspace panel and copy color codes directly to the clipboard."},{"title":"Modernized Reader Mode","description":"Distraction-free reading view now features a floating capsule header with reading time estimates, source links, dynamic text sizing, and three calibrated surfaces (White, Sepia, and Charcoal)."},{"title":"Device Hardware Emulation","description":"Preview and test web pages across simulated mobile and tablet screen dimensions (iPhone, Pixel, and iPad) with automatic display fitting, orientation switching, hardware bezels, and one-key desktop escape."},{"title":"Progressive Split-Screen Showcase","description":"Interactive app directory now supports live split-screen previewing (up to 4 apps side-by-side or in a 2x2 grid) and dynamic tab creation for comparing enterprise and productivity tools."},{"title":"Seamless Auto-Updates","description":"In-app updates now download automatically in the background with discreet notifications, live transfer speed, progress tracking, and one-click restart when ready."}]},{"category":"Improvements","items":[{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."},{"title":"Developer Tools Submenu","description":"Specialized site and developer inspection tools are organized inside a dedicated submenu, keeping the primary workspace menu clean and accessible for non-technical workflows."},{"title":"Clean Media & Link Actions","description":"Right-clicking images and links organizes copy and navigation actions into clean, dedicated submenus to prevent menu clutter."},{"title":"Shift Bypass Shortcut","description":"Holding Shift while right-clicking anywhere instantly presents Apposition\'s workspace menu, bypassing in-page menus."},{"title":"Empty Panel Context Menu","description":"Right-clicking empty workspace panels provides instant workspace and layout controls, while preserving native text selection inside input fields."},{"title":"Instant Split Hub Access","description":"Creating a split pane immediately loads the workspace hub with instant command bar focus, keyboard shortcuts, and app catalog access."},{"title":"High-Contrast Tab Depth","description":"Tab icons now render inside a crisp, high-contrast container with refined borders and physical depth, ensuring dark brand marks and favicons remain legible across all workspace themes."},{"title":"Dedicated Full App Catalog","description":"The full 50+ application catalog is accessible via a dedicated view at the bottom of the directory with smooth category navigation."},{"title":"Synchronized Update Controls","description":"Synchronized update controls across Settings and the Release Notes viewer, ensuring consistent version status and one-click installation from either view."}]},{"category":"Bug Fixes","items":[{"title":"Clipboard Image Copying","description":"Copying images directly from web pages to the clipboard now functions reliably across all websites."}]}],"highlights":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."}]},{"version":"1.3.1","tag":"v1.3.1","title":"Persistent Media Continuity, Live Audio Equalizer & Tactile Edge Navigation","publishedAt":"2026-09-12","categories":[{"category":"Features","items":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Communicator App Reload","description":"Added a dedicated reload button in the Communicator header to quickly refresh active web apps with visual feedback."}]},{"category":"Improvements","items":[{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."},{"title":"Tactile Edge Navigation Shelves","description":"Dragging panels to screen edges to navigate between tabs or workspaces now reveals flush, tactile bezel shelves with circular tension rings and target previews, featuring vertical shelves along the window sides for tabs and horizontal shelves along the top and bottom for workspaces."},{"title":"Real-Time Profile Details","description":"The profile switcher now updates instantly when signing into an account in any split pane, and displays connected account counts with detailed hover summaries."}]},{"category":"Bug Fixes","items":[{"title":"Automatic Account Identification","description":"Resolved an issue where signed-in accounts across workspaces were displayed with generic provider placeholders instead of their actual email address or username."},{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces, creating tabs, or splitting panes could cause panels to briefly flicker or display placeholder states, ensuring native web views remain instantly responsive."},{"title":"Continuous Background Web Sessions","description":"Background tabs and workspaces maintain their active state without unexpected reloads, preserving video progress, unsaved form inputs, and active sessions."},{"title":"Communicator Popovers & Settings","description":"Interacting with stack settings, app configuration menus, or account pickers no longer causes the Communicator drawer to inadvertently close."},{"title":"Stable Drag Focus & Screen-Edge Navigation","description":"Resolved an issue where the active panel focus ring could jitter or rapidly ping-pong while dragging panels across workspaces, and eliminated rapid duplicate tab creation when dragging near the screen edges."},{"title":"Intelligent Semantic Tab Naming","description":"Tabs now intelligently resolve authentic board, document, and channel names from live web applications, preventing cryptic database IDs, random alphanumeric routing slugs, or static brand placeholders from appearing on tabs."},{"title":"Intelligent Omnibar & Search Navigation","description":"Searching for apps like Gmail, Figma, or Notion now directly launches the application upon pressing Enter, while queries containing search terms like tutorials or tips dynamically prioritize web search results without false positives."}]}],"highlights":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."}]},{"version":"1.3.0","tag":"v1.3.0","title":"Introducing the App Directory, Dedicated Release Feed & Fluid Multi-Pane Navigation","publishedAt":"2026-09-11","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.0/app-directory.webp","categories":[{"category":"Features","items":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Tactile App Shortcuts & Split Dock","description":"Pinned shortcuts and stacked split sessions now feature tactile cursor-tracking 3D tilt with smooth elevation, keeping each shortcut isolated while completely preventing dock shift or hover flickering in narrow panels."},{"title":"Flexible Annual Plan","description":"Added a streamlined annual subscription ($120/year) alongside the limited Founder Lifetime License."}]},{"category":"Improvements","items":[{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."},{"title":"In-App Release Notes Viewer","description":"Redesigned the update viewer with a spacious layout, one-click update checks, progressive instant loading, and direct web archive navigation."},{"title":"Visual Release Previews","description":"Key milestone release notes now display high-resolution visual previews directly within the in-app release viewer and website feed."},{"title":"Enhanced Motion & Performance","description":"Optimized motion, panel transitions, and scrolling performance across all workspace navigation views."},{"title":"Clean App Catalog","description":"Removed redundant duplicate listings and disambiguated service entries across shared domains."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces or splitting panes could cause the address bar to temporarily blank out, the profile badge to flicker, or empty panes to display a blank screen."},{"title":"Search Input & Sleep Recovery","description":"Resolved an issue where opening the App Directory from a new tab could prevent typing into the search bar, and fixed a bug where waking the computer from sleep could cause the interface to temporarily disappear."},{"title":"Command Bar Behavior","description":"Prevented accidental transitions to notes when pressing Escape in the workspace search bar."}]}],"highlights":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."}]},{"version":"1.2.7","tag":"v1.2.7","title":"Smart Window Persistence, Dynamic Omnibar Expansion, and Instant Cold Starts","publishedAt":"2026-09-09","categories":[{"category":"Features","items":[{"title":"Smart Window Persistence & Multi-Monitor Recovery","description":"The desktop app now seamlessly remembers your window size, position, and maximized state across restarts, and automatically rescues windows onto your main screen if an external monitor is disconnected."},{"title":"Dynamic Omnibar Expansion","description":"The address search bar now smoothly expands into available window space when editing and seamlessly morphs back into place upon dismissal, while tab labels compress smoothly under pressure without visual overlap."},{"title":"Semantic Title Distillation","description":"Tabs now automatically distill deep page titles into concise sub-task labels like Proposals, Pull requests, or Inbox instead of repeating brand names, and single tabs collapse into clean icon capsules to keep your workspace header uncluttered."}]},{"category":"Improvements","items":[{"title":"Instant Cold Starts","description":"App startup and workspace launch times are now significantly faster, eliminating initial launch freezes and accelerating background tab hydration."},{"title":"Zero-Flicker Launch","description":"The application now opens instantaneously with a fully rendered workspace, eliminating initial blank window delays and keeping active tabs immediately responsive."}]},{"category":"Bug Fixes","items":[{"title":"Duplicate Split Prevention","description":"Splitting panes via keyboard shortcuts now reliably creates a single new pane, eliminating accidental duplicate splits."},{"title":"Split View Focus Synchronization","description":"Active pane navigation and panel closing now synchronize flawlessly across split views, ensuring shortcuts like Ctrl+W consistently close the selected pane."}]}],"highlights":[{"title":"Smart Window Persistence","description":"Apposition automatically remembers your window positions and multi-monitor layouts across restarts."},{"title":"Dynamic Omnibar Expansion","description":"The address and search bar smoothly adapts to fit long queries and collapses into a compact capsule."},{"title":"Instant Cold Starts","description":"Workspaces and active panes now launch instantaneously with zero initial blank window lag."}]},{"version":"1.2.6","tag":"v1.2.6","title":"Seamless Workspace Dropdowns & Visual Branding Polish","publishedAt":"2026-09-09","categories":[{"category":"Improvements","items":[{"title":"Consolidated Brand Mark","description":"Updated all application installer assets and web icons to consistently display the refreshed brand mark across tabs and installer dialogs."}]},{"category":"Bug Fixes","items":[{"title":"Dropdown Menu Stability","description":"Resolved an issue where dropdown menus, selection filters, and model pickers in web workspaces would immediately collapse when clicked."},{"title":"Address Bar Hijack Guard","description":"Resolved an issue where websites containing embedded frames or interactive widgets could unexpectedly hijack the active tab address bar."}]}],"highlights":[{"title":"Dropdown Menu Stability","description":"Dropdown pickers and menus in web applications now stay open reliably during interaction."},{"title":"Address Bar Hijack Guard","description":"Embedded iframes are prevented from modifying tab address state unexpectedly."}]},{"version":"1.2.5","tag":"v1.2.5","title":"Self-Serve Device Licensing, Polished Brand Identity & 35% Partner Program","publishedAt":"2026-09-08","categories":[{"category":"Features","items":[{"title":"Self-Serve Device Licensing","description":"Added seamless in-app and web license checkout, self-serve device seat management directly from Account settings, and launched the 35% Partner Program."}]},{"category":"Improvements","items":[{"title":"Refreshed Visual Identity","description":"Updated the official application icon, website branding, and browser tab favicons with our new split-monolith visual identity."}]}],"highlights":[{"title":"Self-Serve Device Licensing","description":"Manage active device seats and license transfers directly from your Account settings screen."},{"title":"35% Partner Program","description":"Earn recurring rewards for referring teams and collaborators to Apposition."}]},{"version":"1.2.4","tag":"v1.2.4","title":"Silent Background Updates & Precision Workspace Controls","publishedAt":"2026-09-05","categories":[{"category":"Features","items":[{"title":"Dedicated Drawer Resize Controls","description":"Dedicated drawer resize controls in the header and settings menu to customize your workspace layout with precision."},{"title":"Silent Background Updates","description":"Seamless background application updates that download quietly and apply instantly upon restart without interrupting your work."}]},{"category":"Improvements","items":[{"title":"Smarter Omnibar Search Classification","description":"Reliably differentiates search queries from web addresses, ensuring terms like code snippets or decimal numbers open web searches correctly."},{"title":"Anchored Popover Dialogs","description":"Add App and Stack configuration menus now open cleanly as anchored popovers without dimming the workspace."}]},{"category":"Bug Fixes","items":[{"title":"Search Query Desync Fix","description":"Fixed an issue where search queries typed into the address bar were intermittently dropped or desynchronized when navigating."},{"title":"Google Search Redirection Guard","description":"Resolved unexpected authentication prompts and redirection loops when browsing Google search results."}]}],"highlights":[{"title":"Silent Background Updates","description":"Updates download in the background without popups or work interruptions."},{"title":"Workspace Drawer Controls","description":"Fine-tune sidebar and drawer dimensions with tactile resize handles."}]},{"version":"1.2.3","tag":"v1.2.3","title":"Workspace Isolation & Tab Management Polish","publishedAt":"2026-09-02","categories":[{"category":"Features","items":[{"title":"Strict Workspace Sandboxing","description":"Dedicated profile cookies and storage partitions across isolated tabs."}]},{"category":"Improvements","items":[{"title":"Fluid Tab Switching","description":"Zero-latency keyboard shortcuts to cycle through workspaces and tabs."}]}],"highlights":[{"title":"Strict Workspace Sandboxing","description":"Completely isolated session cookies and partitions per tab."}]},{"version":"1.2.2","tag":"v1.2.2","title":"Connected Account Detection & Precision Workspace Isolation","publishedAt":"2026-08-31","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.2/profile-isolation.webp","categories":[{"category":"Features","items":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."}]},{"category":"Improvements & Fixes","items":[{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."},{"title":"Enhanced connected account identification and","description":"Enhanced connected account identification and avatar presentation in pane headers, omniboxes, and workspace menus."}]}],"highlights":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."},{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."}]},{"version":"1.2.1","tag":"v1.2.1","title":"Floating Communicator Hub, Fluid Spatial Drag, and Workspace Interaction Polish","publishedAt":"2026-08-31","categories":[{"category":"Features","items":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."}]},{"category":"Improvements","items":[{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."},{"title":"Improved modal dialogs and overlay","description":"Improved modal dialogs and overlay menus to close smoothly on outside clicks or the Escape key."}]},{"category":"Bug Fixes","items":[{"title":"The floating Communicator now stays","description":"The floating Communicator now stays reliably on top of all workspace panes, eliminates visual bleed-through from background pages, and smoothly dismisses whenever you click outside."},{"title":"Fixed an issue where interacting","description":"Fixed an issue where interacting with web applications and links inside split panels could cause unexpected page reloads or unrendered views."}]}],"highlights":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."},{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."}]},{"version":"1.2.0","tag":"v1.2.0","title":"Next-Gen Spatial Engine & Universal Communicator","publishedAt":"2026-08-27","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.0/communicator-hub.webp","categories":[{"category":"Features","items":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for Slack, Gmail, Telegram, and Discord."},{"title":"Dynamic Split Panes","description":"Tactile drag-and-drop spatial multi-pane tiling with zero webview reloads."}]}],"highlights":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for all your daily apps."},{"title":"Dynamic Split Panes","description":"Tactile spatial tiling with zero pane reloads."}]},{"version":"1.1.8","tag":"v1.1.8","title":"Stability Fixes, Install Improvements & Google Sign-in Reliability","publishedAt":"2026-08-23","categories":[{"category":"Bug Fixes","items":[{"title":"Fixed a rare crash that","description":"Fixed a rare crash that could close the entire app unexpectedly while browsing."},{"title":"Resolved an issue where certain","description":"Resolved an issue where certain network requests and cross-origin authentications could cause the application to crash unexpectedly."}]},{"category":"Sign-in & Accounts","items":[{"title":"Signing in with Google now","description":"Signing in with Google now works reliably inside panels as well as the dedicated login window - including retries after a failed attempt."},{"title":"Google sign-in no longer interrupts","description":"Google sign-in no longer interrupts you with Windows passkey popups; it goes straight to password entry."}]},{"category":"Improvements","items":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]}],"highlights":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]},{"version":"1.1.7","tag":"v1.1.7","title":"Resilient Startup & Seamless Session Recovery","publishedAt":"2026-08-22","categories":[{"category":"Improvements & Bug Fixes","items":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]}],"highlights":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]},{"version":"1.1.6","tag":"v1.1.6","title":"Seamless Media Continuity, Instant Tab Restoration & Streamlined Installers","publishedAt":"2026-08-20","categories":[{"category":"Features","items":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Streamlined Setup & Package Managers","description":"Introduced a distraction-free installation assistant with one-click terminal setup for macOS, Windows, and Linux, plus instant cryptographic verification."}]},{"category":"Improvements & Fixes","items":[{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."},{"title":"Immediate Split Pane Reflow","description":"Closing split panes now instantly reflows remaining views with zero delay and completely halts background audio upon close."},{"title":"Reliable Keyboard Navigation","description":"Workspace shortcuts now reliably trigger even when active web apps attempt to capture keyboard focus."}]}],"highlights":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."}]},{"version":"1.1.5","tag":"v1.1.5","title":"Spatial Navigation, Omnibox Browser Bar & Audio Multitasking","publishedAt":"2026-08-18","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.1.5/apposition-v1.1.5-spatial-navigation.png","categories":[{"category":"Features","items":[{"title":"Top-Center Omnibox Browser Bar","description":"Browser navigation bar with omnibox search suggestions, back/forward history, and quick layout actions."},{"title":"3-Way Spatial Layout Mode","description":"Toggle for docked, floating overlap, and full collapse views with persistent user preferences."},{"title":"Panel Dynamic Island & Focus Mode","description":"Distraction-free single-pane work triggered with Alt+F shortcut."}]},{"category":"Improvements","items":[{"title":"Responsive Soundwave Indicator","description":"Tabs display live soundwaves when audio is playing, with instant one-click muting."},{"title":"Synchronized Spatial Grid","description":"Refined window border margins, split gaps, and drop snap ghosts onto a synchronized grid."}]},{"category":"Bug Fixes","items":[{"title":"Window Control Hit-Testing","description":"Optimized window control responsiveness and hit-testing across all edge layout modes."}]}],"highlights":[{"title":"Top-Center Omnibox Browser Bar","description":"Instant search suggestions and quick layout actions right from the header."},{"title":"3-Way Spatial Layout Mode","description":"Docked, floating overlap, and full collapse workspace arrangements."},{"title":"Audio Indicator & 1-Click Mute","description":"Live soundwaves on active tabs with instant one-click muting."}]},{"version":"1.1.4","tag":"v1.1.4","title":"Multi-Profile Single Sign-On & Persistent Session Sync","publishedAt":"2026-08-18","categories":[{"category":"Features","items":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."}]},{"category":"Improvements","items":[{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."},{"title":"Profile switching preserves the exact","description":"Profile switching preserves the exact active webpage without accidental sign-outs."},{"title":"Profile switcher rows now feature","description":"Profile switcher rows now feature full-width selection highlights and floating hover micro-actions."}]},{"category":"Fixes","items":[{"title":"Switching profiles on a split","description":"Switching profiles on a split pane now instantly switches session partitions and cookies without latency."},{"title":"Active account logins and cookies","description":"Active account logins and cookies are now reliably preserved across app restarts and system sleep."},{"title":"Workspace quick-switching via Command Palette","description":"Workspace quick-switching via Command Palette now previews icons with keyboard navigation."}]}],"highlights":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."},{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."}]},{"version":"1.1.3","tag":"v1.1.3","title":"Seamless System Browser Sign-In, Workspace Context Menus & Enhanced Navigation","publishedAt":"2026-08-16","categories":[{"category":"Features","items":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"History Jump Menu & Navigation Shortcuts","description":"Long-press or right-click the back/forward navigation buttons to open a visual jump menu with site icons, or navigate back and forward instantly using Ctrl+[ and Ctrl+]."},{"title":"Power-User Search Keywords","description":"Address inputs now resolve Google Search directly with instant search engine shortcut keywords for YouTube, GitHub, and Google Drive."}]},{"category":"Improvements","items":[{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."},{"title":"Streamlined Single-Click Setup","description":"Windows installation is now completely silent and lock-free, with instant setup and automatic workspace layout restoration on launch."},{"title":"Fluid Floating Island Transitions","description":"Refined hovering and edge cursor tracking for floating window controls, preventing accidental window collapses and preserving direct click access to underlying web elements."}]},{"category":"Bug Fixes","items":[{"title":"Resilient Split Pane Sessions","description":"Closing a split pane no longer triggers unnecessary page reloads or active session interruptions in adjacent open panes."},{"title":"Reliable Embedded Shortcut Handling","description":"Fixed an issue where keyboard navigation shortcuts could become unresponsive while focused inside web panels, restoring instant focus upon clicking into any pane."},{"title":"Display Scaling Alignment","description":"Resolved an issue where interactive workspace preview tiles appeared scaled down or misaligned on smaller displays."},{"title":"Login Compatibility","description":"Eliminated unexpected firewall prompts and resolved authentication dialog blocks across third-party web services."}]}],"highlights":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."}]},{"version":"1.1.2","tag":"v1.1.2","title":"Zero-Reload Split Persistence & 120 FPS Resizing","publishedAt":"2026-08-13","categories":[{"category":"Improvements","items":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"category":"Bug Fixes","items":[{"title":"Fixed an issue where first-time","description":"Fixed an issue where first-time installations could render an empty screen by guaranteeing robust default workspace and tab initialization."}]}],"highlights":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"version":"1.1.1","tag":"v1.1.1","title":"Layout History, Spatial Keyboard Swapping & Crash Recovery","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added visual audio activity indicators","description":"Added visual audio activity indicators on active tabs to easily identify audio sources across complex multi-pane workspaces."},{"title":"Added intelligent address bar navigation","description":"Added intelligent address bar navigation for local development ports, alongside a one-click terminal install option."}]},{"category":"Improvements","items":[{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."},{"title":"Completely redesigned the pane toolbar","description":"Completely redesigned the pane toolbar with a jitter-free tactile aesthetic and refined double-bezel styling."},{"title":"Upgraded tab hover tooltips to","description":"Upgraded tab hover tooltips to instantly display rich session context with a polished tactile feel."},{"title":"Enhanced workspace docking and pane","description":"Enhanced workspace docking and pane splitting reliability with smoother drag transitions and robust offline session persistence."}]},{"category":"Bug Fixes","items":[{"title":"Fixed a startup crash on","description":"Fixed a startup crash on Windows and macOS caused by an engine compilation mismatch, and ensured the official Apposition icon displays correctly across all desktop platforms."},{"title":"Resolved an issue where dragging","description":"Resolved an issue where dragging panels in workspaces with multiple panes could cause duplicate panels, layout freezes, or dropped keyboard shortcuts."},{"title":"Resolved an issue where closing","description":"Resolved an issue where closing the final tab or pane in a workspace could cause the interface to freeze or display an empty background."},{"title":"Resolved navigation bugs that caused","description":"Resolved navigation bugs that caused the search input to occasionally lose typed text or drop focus when switching workspaces."},{"title":"Resolved an issue where rapidly","description":"Resolved an issue where rapidly switching workspaces could cause tabs to display the wrong environment."}]}],"highlights":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."}]},{"version":"1.1.0","tag":"v1.1.0","title":"Seamless Updates, Standalone Inspector & Draggable Tabs","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Opening the Inspector (F12) now","description":"Opening the Inspector (F12) now launches a clean, standalone floating window instead of squeezing into a sidebar."},{"title":"You can now view our","description":"You can now view our latest release notes in a dedicated popover and submit feedback directly from the new sidebar Support Cluster without leaving your workspace."},{"title":"Opening external links from the","description":"Opening external links from the changelog now seamlessly creates a new workspace tab instead of launching an external browser."}]},{"category":"Improvements","items":[{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."},{"title":"Dragging a pane into an","description":"Dragging a pane into an empty tab now cleanly replaces it with a clear visual drop preview, and moving panes between tabs no longer leaves behind orphaned blank tabs."},{"title":"Dragging the last panel out","description":"Dragging the last panel out of a tab or workspace now automatically cleans up the empty space instead of leaving an abandoned tab."}]},{"category":"Bug Fixes","items":[{"title":"Re-engineered the window manager to","description":"Re-engineered the window manager to completely eliminate cursor jitter and flickering when hovering over panes, while ensuring floating buttons and menus remain perfectly responsive."},{"title":"Resolved multi-window shortcut conflicts, ensuring","description":"Resolved multi-window shortcut conflicts, ensuring actions like splitting panels, closing tabs, and swiping between workspaces are perfectly instantaneous and correctly targeted."},{"title":"Fixed an issue where the","description":"Fixed an issue where the search bar would not automatically receive keyboard focus when opening a new tab or switching back to an empty tab."},{"title":"Resolved an issue that caused","description":"Resolved an issue that caused active workspace panels to unexpectedly refresh or blink when opening the settings menu."}]}],"highlights":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."}]},{"version":"1.0.0","tag":"v1.0.0","title":"Initial Launch of Apposition","publishedAt":"2026-08-02","categories":[{"category":"Features","items":[{"title":"Multi-Pane Workspace Canvas","description":"The digital workspace designed for deep parallel work without tab chaos."}]}],"highlights":[{"title":"Multi-Pane Workspace Canvas","description":"Organize web applications and accounts in one unified window."}]}]');
+const allReleases = /* @__PURE__ */ JSON.parse('[{"version":"1.4.4","tag":"v1.4.4","title":"Captcha Clicks, Embedded Sign-Ins & Reliable Updates","publishedAt":"2026-12-10","categories":[{"category":"Improvements","items":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."},{"title":"Captcha And Embedded Logins","description":"Resolved an issue where clicking \\"I\'m not a robot\\", an embedded sign-in, or a payment field inside a web page did nothing. Those controls now receive the click, so the page can verify and the form can be sent."}]}],"highlights":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."}]},{"version":"1.4.3","tag":"v1.4.3","title":"In-App User Feedback & Fast Tab Stability","publishedAt":"2026-11-20","categories":[{"category":"Features","items":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"category":"Bug Fixes","items":[{"title":"Resolved an issue where workspace","description":"Resolved an issue where workspace screens could prematurely reopen or flicker during fast tab transitions."}]}],"highlights":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"version":"1.4.2","tag":"v1.4.2","title":"Responsive Settings Inputs, Keystroke Routing & On-Device License Security","publishedAt":"2026-11-15","categories":[{"category":"Improvements","items":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"category":"Bug Fixes","items":[{"title":"Settings Dialog Keystroke Routing","description":"Resolved an issue where background web pages could intercept keyboard strokes when typing inside settings forms and popups."},{"title":"Immediate Promotional Code Redemption","description":"Fixed promotional code stacking in Account Settings so valid codes activate and upgrade tiers immediately with real-time confirmation."}]}],"highlights":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"version":"1.4.1","tag":"v1.4.1","title":"Promotional Code Stacking, Expanded Free Tier & Instant Localhost Navigation","publishedAt":"2026-11-11","categories":[{"category":"Features","items":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Touch-Responsive Workspace Controls","description":"Pane headers now feature touch-responsive quick actions and a dedicated focus mode for distraction-free split-screen workflows."}]},{"category":"Improvements","items":[{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."},{"title":"Seamless Split Pane Transitions","description":"Eliminated blank search flashes and URL flicker when switching focus between side-by-side panes."}]},{"category":"Bug Fixes","items":[{"title":"Profile Quota Status","description":"Settings and profile menus now accurately display inactive badges only on profiles exceeding your active plan allowance."}]}],"highlights":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."}]},{"version":"1.4.0","tag":"v1.4.0","title":"AppSumo Official Launch — Side-by-Side Screen Splitting & Separate Client Logins","publishedAt":"2026-10-23","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.4.0/showcase-00-split-screen.png","categories":[{"category":"Features","items":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."},{"title":"1-Second Search (Cmd+K)","description":"Instant keyboard search lets you jump directly to any client tab, document, or workspace in milliseconds."},{"title":"Multi-Device Access","description":"Use your lifetime license across 2 computers (Desktop + Laptop) with 1-click self-service license transfer in Settings."},{"title":"Tactile Restart Curtain","description":"Smooth, instant transition curtain when applying updates with zero window freeze or sudden closures."},{"title":"Nighttime Auto-Updates","description":"Updates apply silently in the background while your computer is idle and plugged in, ensuring you always wake up to the latest build."}]}],"highlights":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."}]},{"version":"1.3.9","tag":"v1.3.9","title":"Tactile Restart Transitions, Nighttime Auto-Updates & Window Geometry Persistence","publishedAt":"2026-10-23","categories":[{"category":"Improvements","items":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]}],"highlights":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]},{"version":"1.3.8","tag":"v1.3.8","title":"Atomic Background Updates, Persistent macOS Workspaces & Instant Dock Restoration","publishedAt":"2026-10-22","categories":[{"category":"Improvements","items":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]}],"highlights":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]},{"version":"1.3.7","tag":"v1.3.7","title":"Dedicated Proxy Routing, Global Identity Sync & Smart Screen Splitting","publishedAt":"2026-10-22","categories":[{"category":"Features","items":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Advanced Connection Privacy","description":"Added comprehensive privacy shielding to keep local network addresses, connected hardware identities, and real machine locations completely hidden from websites when browsing through custom profiles."},{"title":"Instant Side-by-Side Screen Splitting","description":"Pressing `⌘T` (or `Ctrl+T` on Windows) on a single screen now automatically splits the workspace side-by-side into a dual-view layout, while pressing it when multiple screens are already open creates a clean new tab."},{"title":"Direct New Tab Creation","description":"Added a dedicated `⌘N` (or `Ctrl+N` on Windows) shortcut to immediately open a blank tab from any screen without altering your existing side-by-side layout."}]},{"category":"Improvements","items":[{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."},{"title":"Native macOS Keyboard Experience","description":"Aligned all keyboard shortcuts with standard macOS and Safari conventions, enabling native Command (`⌘`) key mappings for tabs, history navigation, panel closing, and developer inspection."},{"title":"Clear Command Palette Overlay & Shortcuts","description":"Removed background darkening scrim so split-views stay visible during quick search, and added arrow key navigation hints alongside Escape and Enter."},{"title":"Unified Window Controls","description":"Streamlined window controls into a unified, distraction-free top-right layout across macOS, Windows, and Linux for consistent minimizing, maximizing, and closing."}]},{"category":"Bug Fixes","items":[{"title":"Edge-to-Edge Window Maximization","description":"Resolved an issue on macOS where maximizing the window left the Dock and System Menu Bar visible; the application now launches and expands into a distraction-free, edge-to-edge workspace."}]}],"highlights":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."}]},{"version":"1.3.6","tag":"v1.3.6","title":"Multi-Tier License Activation, Multi-Device Seat Management & Precision Text Selection","publishedAt":"2026-10-07","categories":[{"category":"Features","items":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Multi-Device Seat Management","description":"Added an assigned devices overview to Account Settings, allowing multi-computer license holders to view active workstations and release seats with one click."},{"title":"Founder Launch Offer","description":"Made the limited Founder Lifetime Deal directly accessible and redeemable within the in-app upgrade screen with clear promotional rate disclosures."}]},{"category":"Improvements","items":[{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."},{"title":"Dock & Settings Access","description":"Relocated Settings to the primary bottom-left dock anchor with instant shortcut access, eliminating popover overlaps on active screens."},{"title":"Plan & Capability Specifications","description":"Enhanced the in-app plan comparison matrix with a detailed breakdown of workspace limits, separate client logins, and proxy configuration across all tiers."}]},{"category":"Bug Fixes","items":[{"title":"Web Pane Text Selection","description":"Double-clicking and triple-clicking text in web panes now reliably selects words and paragraphs, restoring standard highlight and copy workflows."},{"title":"Navigation History","description":"Back and forward navigation now skips over duplicate URL redirects and page loops, remembering your full navigation history even after restarting the app or closing tabs, while removing distracting swipe animations to keep page navigation clearly distinct from tab switching."},{"title":"Dropdown & Interaction Stability","description":"Fixed an issue where web dropdown menus could prematurely collapse, and prevented accidental address bar expansion when clicking nearby toolbar controls."}]}],"highlights":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."}]},{"version":"1.3.5","tag":"v1.3.5","title":"Tab & Workspace Persistence, Active Profile Focus Rings & Clean Workspace Teardown","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Background Media Continuity","description":"Background audio streams and active calls now remain connected without interruption or premature freezing when navigating away."},{"title":"Active Profile Focus Rings","description":"Focus rings now dynamically reflect profile accent colors when switching accounts or air-gapped sessions."}]},{"category":"Improvements","items":[{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."},{"title":"Process Responsiveness","description":"Streamlined background process scheduling for instant response times when multitasking across multiple workspaces."},{"title":"High-Contrast Pricing Overview","description":"Refined pricing overview and license tier displays with high-contrast monochrome aesthetics and improved typography legibility."},{"title":"Workspace Protection & Onboarding","description":"Added inline deletion confirmation to prevent accidental removals, enforced protection on your sole remaining workspace, and set new app installations to start with a single clean default workspace."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Teardown","description":"Resolved an issue where deleting a secondary workspace could leave behind a ghost icon and unresponsive tabs. Workspace teardown is now instantaneous and safely transitions to the fallback workspace."}]}],"highlights":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."}]},{"version":"1.3.4","tag":"v1.3.4","title":"Resilient Auto-Updates & Direct Profile Navigation","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Precision Update Notifications","description":"Automatic version update notifications now proactively appear upon launch with a refined, distraction-free notification capsule that reflects our precision design language."}]},{"category":"Improvements","items":[{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."},{"title":"Unified Release Notes Bar","description":"Streamlined the Release Notes view into a single unified action bar, removing redundant update banners and ensuring zero duplicate action prompts."}]}],"highlights":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."}]},{"version":"1.3.3","tag":"v1.3.3","title":"Persistent Active Tabs & Seamless Auto-Wake","publishedAt":"2026-09-29","categories":[{"category":"Features & Enhancements","items":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Zero-Click Auto-Wake","description":"Sleeping tabs now wake up and resume their exact scroll position automatically when clicked or when restoring the app window, eliminating the need to click a wake button."},{"title":"Memory Metrics in Command Palette","description":"Real-time memory metrics now display within the Command Palette, highlighting the exact amount of system RAM conserved by sleeping background tabs."}]},{"category":"Improvements & Fixes","items":[{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."},{"title":"Start Page Sleep Immunity","description":"Start pages and blank tabs are permanently immune to background sleep cycles, preventing unexpected blank reloading or redirect issues."},{"title":"Smooth Omnibar Transition","description":"Omnibar expansion now transitions smoothly without sudden layout shifts or involuntary resizing when searching."},{"title":"Webview Pointer & Cursor Precision","description":"Resolved edge cases causing cursor inversion or sticking during layout transitions and rapid mouse movements across split panels."}]}],"highlights":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."}]},{"version":"1.3.2","tag":"v1.3.2","title":"Compact Context Menus, Precision Tools & Split-Screen Showcase","publishedAt":"2026-09-15","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.2/context-menu.webp","categories":[{"category":"Features","items":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Precision Color Loupe","description":"Added a high-precision pixel loupe tool to sample colors directly from any workspace panel and copy color codes directly to the clipboard."},{"title":"Modernized Reader Mode","description":"Distraction-free reading view now features a floating capsule header with reading time estimates, source links, dynamic text sizing, and three calibrated surfaces (White, Sepia, and Charcoal)."},{"title":"Device Hardware Emulation","description":"Preview and test web pages across simulated mobile and tablet screen dimensions (iPhone, Pixel, and iPad) with automatic display fitting, orientation switching, hardware bezels, and one-key desktop escape."},{"title":"Progressive Split-Screen Showcase","description":"Interactive app directory now supports live split-screen previewing (up to 4 apps side-by-side or in a 2x2 grid) and dynamic tab creation for comparing enterprise and productivity tools."},{"title":"Seamless Auto-Updates","description":"In-app updates now download automatically in the background with discreet notifications, live transfer speed, progress tracking, and one-click restart when ready."}]},{"category":"Improvements","items":[{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."},{"title":"Developer Tools Submenu","description":"Specialized site and developer inspection tools are organized inside a dedicated submenu, keeping the primary workspace menu clean and accessible for non-technical workflows."},{"title":"Clean Media & Link Actions","description":"Right-clicking images and links organizes copy and navigation actions into clean, dedicated submenus to prevent menu clutter."},{"title":"Shift Bypass Shortcut","description":"Holding Shift while right-clicking anywhere instantly presents Apposition\'s workspace menu, bypassing in-page menus."},{"title":"Empty Panel Context Menu","description":"Right-clicking empty workspace panels provides instant workspace and layout controls, while preserving native text selection inside input fields."},{"title":"Instant Split Hub Access","description":"Creating a split pane immediately loads the workspace hub with instant command bar focus, keyboard shortcuts, and app catalog access."},{"title":"High-Contrast Tab Depth","description":"Tab icons now render inside a crisp, high-contrast container with refined borders and physical depth, ensuring dark brand marks and favicons remain legible across all workspace themes."},{"title":"Dedicated Full App Catalog","description":"The full 50+ application catalog is accessible via a dedicated view at the bottom of the directory with smooth category navigation."},{"title":"Synchronized Update Controls","description":"Synchronized update controls across Settings and the Release Notes viewer, ensuring consistent version status and one-click installation from either view."}]},{"category":"Bug Fixes","items":[{"title":"Clipboard Image Copying","description":"Copying images directly from web pages to the clipboard now functions reliably across all websites."}]}],"highlights":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."}]},{"version":"1.3.1","tag":"v1.3.1","title":"Persistent Media Continuity, Live Audio Equalizer & Tactile Edge Navigation","publishedAt":"2026-09-12","categories":[{"category":"Features","items":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Communicator App Reload","description":"Added a dedicated reload button in the Communicator header to quickly refresh active web apps with visual feedback."}]},{"category":"Improvements","items":[{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."},{"title":"Tactile Edge Navigation Shelves","description":"Dragging panels to screen edges to navigate between tabs or workspaces now reveals flush, tactile bezel shelves with circular tension rings and target previews, featuring vertical shelves along the window sides for tabs and horizontal shelves along the top and bottom for workspaces."},{"title":"Real-Time Profile Details","description":"The profile switcher now updates instantly when signing into an account in any split pane, and displays connected account counts with detailed hover summaries."}]},{"category":"Bug Fixes","items":[{"title":"Automatic Account Identification","description":"Resolved an issue where signed-in accounts across workspaces were displayed with generic provider placeholders instead of their actual email address or username."},{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces, creating tabs, or splitting panes could cause panels to briefly flicker or display placeholder states, ensuring native web views remain instantly responsive."},{"title":"Continuous Background Web Sessions","description":"Background tabs and workspaces maintain their active state without unexpected reloads, preserving video progress, unsaved form inputs, and active sessions."},{"title":"Communicator Popovers & Settings","description":"Interacting with stack settings, app configuration menus, or account pickers no longer causes the Communicator drawer to inadvertently close."},{"title":"Stable Drag Focus & Screen-Edge Navigation","description":"Resolved an issue where the active panel focus ring could jitter or rapidly ping-pong while dragging panels across workspaces, and eliminated rapid duplicate tab creation when dragging near the screen edges."},{"title":"Intelligent Semantic Tab Naming","description":"Tabs now intelligently resolve authentic board, document, and channel names from live web applications, preventing cryptic database IDs, random alphanumeric routing slugs, or static brand placeholders from appearing on tabs."},{"title":"Intelligent Omnibar & Search Navigation","description":"Searching for apps like Gmail, Figma, or Notion now directly launches the application upon pressing Enter, while queries containing search terms like tutorials or tips dynamically prioritize web search results without false positives."}]}],"highlights":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."}]},{"version":"1.3.0","tag":"v1.3.0","title":"Introducing the App Directory, Dedicated Release Feed & Fluid Multi-Pane Navigation","publishedAt":"2026-09-11","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.0/app-directory.webp","categories":[{"category":"Features","items":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Tactile App Shortcuts & Split Dock","description":"Pinned shortcuts and stacked split sessions now feature tactile cursor-tracking 3D tilt with smooth elevation, keeping each shortcut isolated while completely preventing dock shift or hover flickering in narrow panels."},{"title":"Flexible Annual Plan","description":"Added a streamlined annual subscription ($120/year) alongside the limited Founder Lifetime License."}]},{"category":"Improvements","items":[{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."},{"title":"In-App Release Notes Viewer","description":"Redesigned the update viewer with a spacious layout, one-click update checks, progressive instant loading, and direct web archive navigation."},{"title":"Visual Release Previews","description":"Key milestone release notes now display high-resolution visual previews directly within the in-app release viewer and website feed."},{"title":"Enhanced Motion & Performance","description":"Optimized motion, panel transitions, and scrolling performance across all workspace navigation views."},{"title":"Clean App Catalog","description":"Removed redundant duplicate listings and disambiguated service entries across shared domains."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces or splitting panes could cause the address bar to temporarily blank out, the profile badge to flicker, or empty panes to display a blank screen."},{"title":"Search Input & Sleep Recovery","description":"Resolved an issue where opening the App Directory from a new tab could prevent typing into the search bar, and fixed a bug where waking the computer from sleep could cause the interface to temporarily disappear."},{"title":"Command Bar Behavior","description":"Prevented accidental transitions to notes when pressing Escape in the workspace search bar."}]}],"highlights":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."}]},{"version":"1.2.7","tag":"v1.2.7","title":"Smart Window Persistence, Dynamic Omnibar Expansion, and Instant Cold Starts","publishedAt":"2026-09-09","categories":[{"category":"Features","items":[{"title":"Smart Window Persistence & Multi-Monitor Recovery","description":"The desktop app now seamlessly remembers your window size, position, and maximized state across restarts, and automatically rescues windows onto your main screen if an external monitor is disconnected."},{"title":"Dynamic Omnibar Expansion","description":"The address search bar now smoothly expands into available window space when editing and seamlessly morphs back into place upon dismissal, while tab labels compress smoothly under pressure without visual overlap."},{"title":"Semantic Title Distillation","description":"Tabs now automatically distill deep page titles into concise sub-task labels like Proposals, Pull requests, or Inbox instead of repeating brand names, and single tabs collapse into clean icon capsules to keep your workspace header uncluttered."}]},{"category":"Improvements","items":[{"title":"Instant Cold Starts","description":"App startup and workspace launch times are now significantly faster, eliminating initial launch freezes and accelerating background tab hydration."},{"title":"Zero-Flicker Launch","description":"The application now opens instantaneously with a fully rendered workspace, eliminating initial blank window delays and keeping active tabs immediately responsive."}]},{"category":"Bug Fixes","items":[{"title":"Duplicate Split Prevention","description":"Splitting panes via keyboard shortcuts now reliably creates a single new pane, eliminating accidental duplicate splits."},{"title":"Split View Focus Synchronization","description":"Active pane navigation and panel closing now synchronize flawlessly across split views, ensuring shortcuts like Ctrl+W consistently close the selected pane."}]}],"highlights":[{"title":"Smart Window Persistence","description":"Apposition automatically remembers your window positions and multi-monitor layouts across restarts."},{"title":"Dynamic Omnibar Expansion","description":"The address and search bar smoothly adapts to fit long queries and collapses into a compact capsule."},{"title":"Instant Cold Starts","description":"Workspaces and active panes now launch instantaneously with zero initial blank window lag."}]},{"version":"1.2.6","tag":"v1.2.6","title":"Seamless Workspace Dropdowns & Visual Branding Polish","publishedAt":"2026-09-09","categories":[{"category":"Improvements","items":[{"title":"Consolidated Brand Mark","description":"Updated all application installer assets and web icons to consistently display the refreshed brand mark across tabs and installer dialogs."}]},{"category":"Bug Fixes","items":[{"title":"Dropdown Menu Stability","description":"Resolved an issue where dropdown menus, selection filters, and model pickers in web workspaces would immediately collapse when clicked."},{"title":"Address Bar Hijack Guard","description":"Resolved an issue where websites containing embedded frames or interactive widgets could unexpectedly hijack the active tab address bar."}]}],"highlights":[{"title":"Dropdown Menu Stability","description":"Dropdown pickers and menus in web applications now stay open reliably during interaction."},{"title":"Address Bar Hijack Guard","description":"Embedded iframes are prevented from modifying tab address state unexpectedly."}]},{"version":"1.2.5","tag":"v1.2.5","title":"Self-Serve Device Licensing, Polished Brand Identity & 35% Partner Program","publishedAt":"2026-09-08","categories":[{"category":"Features","items":[{"title":"Self-Serve Device Licensing","description":"Added seamless in-app and web license checkout, self-serve device seat management directly from Account settings, and launched the 35% Partner Program."}]},{"category":"Improvements","items":[{"title":"Refreshed Visual Identity","description":"Updated the official application icon, website branding, and browser tab favicons with our new split-monolith visual identity."}]}],"highlights":[{"title":"Self-Serve Device Licensing","description":"Manage active device seats and license transfers directly from your Account settings screen."},{"title":"35% Partner Program","description":"Earn recurring rewards for referring teams and collaborators to Apposition."}]},{"version":"1.2.4","tag":"v1.2.4","title":"Silent Background Updates & Precision Workspace Controls","publishedAt":"2026-09-05","categories":[{"category":"Features","items":[{"title":"Dedicated Drawer Resize Controls","description":"Dedicated drawer resize controls in the header and settings menu to customize your workspace layout with precision."},{"title":"Silent Background Updates","description":"Seamless background application updates that download quietly and apply instantly upon restart without interrupting your work."}]},{"category":"Improvements","items":[{"title":"Smarter Omnibar Search Classification","description":"Reliably differentiates search queries from web addresses, ensuring terms like code snippets or decimal numbers open web searches correctly."},{"title":"Anchored Popover Dialogs","description":"Add App and Stack configuration menus now open cleanly as anchored popovers without dimming the workspace."}]},{"category":"Bug Fixes","items":[{"title":"Search Query Desync Fix","description":"Fixed an issue where search queries typed into the address bar were intermittently dropped or desynchronized when navigating."},{"title":"Google Search Redirection Guard","description":"Resolved unexpected authentication prompts and redirection loops when browsing Google search results."}]}],"highlights":[{"title":"Silent Background Updates","description":"Updates download in the background without popups or work interruptions."},{"title":"Workspace Drawer Controls","description":"Fine-tune sidebar and drawer dimensions with tactile resize handles."}]},{"version":"1.2.3","tag":"v1.2.3","title":"Workspace Isolation & Tab Management Polish","publishedAt":"2026-09-02","categories":[{"category":"Features","items":[{"title":"Strict Workspace Sandboxing","description":"Dedicated profile cookies and storage partitions across isolated tabs."}]},{"category":"Improvements","items":[{"title":"Fluid Tab Switching","description":"Zero-latency keyboard shortcuts to cycle through workspaces and tabs."}]}],"highlights":[{"title":"Strict Workspace Sandboxing","description":"Completely isolated session cookies and partitions per tab."}]},{"version":"1.2.2","tag":"v1.2.2","title":"Connected Account Detection & Precision Workspace Isolation","publishedAt":"2026-08-31","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.2/profile-isolation.webp","categories":[{"category":"Features","items":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."}]},{"category":"Improvements & Fixes","items":[{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."},{"title":"Enhanced connected account identification and","description":"Enhanced connected account identification and avatar presentation in pane headers, omniboxes, and workspace menus."}]}],"highlights":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."},{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."}]},{"version":"1.2.1","tag":"v1.2.1","title":"Floating Communicator Hub, Fluid Spatial Drag, and Workspace Interaction Polish","publishedAt":"2026-08-31","categories":[{"category":"Features","items":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."}]},{"category":"Improvements","items":[{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."},{"title":"Improved modal dialogs and overlay","description":"Improved modal dialogs and overlay menus to close smoothly on outside clicks or the Escape key."}]},{"category":"Bug Fixes","items":[{"title":"The floating Communicator now stays","description":"The floating Communicator now stays reliably on top of all workspace panes, eliminates visual bleed-through from background pages, and smoothly dismisses whenever you click outside."},{"title":"Fixed an issue where interacting","description":"Fixed an issue where interacting with web applications and links inside split panels could cause unexpected page reloads or unrendered views."}]}],"highlights":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."},{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."}]},{"version":"1.2.0","tag":"v1.2.0","title":"Next-Gen Spatial Engine & Universal Communicator","publishedAt":"2026-08-27","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.0/communicator-hub.webp","categories":[{"category":"Features","items":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for Slack, Gmail, Telegram, and Discord."},{"title":"Dynamic Split Panes","description":"Tactile drag-and-drop spatial multi-pane tiling with zero webview reloads."}]}],"highlights":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for all your daily apps."},{"title":"Dynamic Split Panes","description":"Tactile spatial tiling with zero pane reloads."}]},{"version":"1.1.8","tag":"v1.1.8","title":"Stability Fixes, Install Improvements & Google Sign-in Reliability","publishedAt":"2026-08-23","categories":[{"category":"Bug Fixes","items":[{"title":"Fixed a rare crash that","description":"Fixed a rare crash that could close the entire app unexpectedly while browsing."},{"title":"Resolved an issue where certain","description":"Resolved an issue where certain network requests and cross-origin authentications could cause the application to crash unexpectedly."}]},{"category":"Sign-in & Accounts","items":[{"title":"Signing in with Google now","description":"Signing in with Google now works reliably inside panels as well as the dedicated login window - including retries after a failed attempt."},{"title":"Google sign-in no longer interrupts","description":"Google sign-in no longer interrupts you with Windows passkey popups; it goes straight to password entry."}]},{"category":"Improvements","items":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]}],"highlights":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]},{"version":"1.1.7","tag":"v1.1.7","title":"Resilient Startup & Seamless Session Recovery","publishedAt":"2026-08-22","categories":[{"category":"Improvements & Bug Fixes","items":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]}],"highlights":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]},{"version":"1.1.6","tag":"v1.1.6","title":"Seamless Media Continuity, Instant Tab Restoration & Streamlined Installers","publishedAt":"2026-08-20","categories":[{"category":"Features","items":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Streamlined Setup & Package Managers","description":"Introduced a distraction-free installation assistant with one-click terminal setup for macOS, Windows, and Linux, plus instant cryptographic verification."}]},{"category":"Improvements & Fixes","items":[{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."},{"title":"Immediate Split Pane Reflow","description":"Closing split panes now instantly reflows remaining views with zero delay and completely halts background audio upon close."},{"title":"Reliable Keyboard Navigation","description":"Workspace shortcuts now reliably trigger even when active web apps attempt to capture keyboard focus."}]}],"highlights":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."}]},{"version":"1.1.5","tag":"v1.1.5","title":"Spatial Navigation, Omnibox Browser Bar & Audio Multitasking","publishedAt":"2026-08-18","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.1.5/apposition-v1.1.5-spatial-navigation.png","categories":[{"category":"Features","items":[{"title":"Top-Center Omnibox Browser Bar","description":"Browser navigation bar with omnibox search suggestions, back/forward history, and quick layout actions."},{"title":"3-Way Spatial Layout Mode","description":"Toggle for docked, floating overlap, and full collapse views with persistent user preferences."},{"title":"Panel Dynamic Island & Focus Mode","description":"Distraction-free single-pane work triggered with Alt+F shortcut."}]},{"category":"Improvements","items":[{"title":"Responsive Soundwave Indicator","description":"Tabs display live soundwaves when audio is playing, with instant one-click muting."},{"title":"Synchronized Spatial Grid","description":"Refined window border margins, split gaps, and drop snap ghosts onto a synchronized grid."}]},{"category":"Bug Fixes","items":[{"title":"Window Control Hit-Testing","description":"Optimized window control responsiveness and hit-testing across all edge layout modes."}]}],"highlights":[{"title":"Top-Center Omnibox Browser Bar","description":"Instant search suggestions and quick layout actions right from the header."},{"title":"3-Way Spatial Layout Mode","description":"Docked, floating overlap, and full collapse workspace arrangements."},{"title":"Audio Indicator & 1-Click Mute","description":"Live soundwaves on active tabs with instant one-click muting."}]},{"version":"1.1.4","tag":"v1.1.4","title":"Multi-Profile Single Sign-On & Persistent Session Sync","publishedAt":"2026-08-18","categories":[{"category":"Features","items":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."}]},{"category":"Improvements","items":[{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."},{"title":"Profile switching preserves the exact","description":"Profile switching preserves the exact active webpage without accidental sign-outs."},{"title":"Profile switcher rows now feature","description":"Profile switcher rows now feature full-width selection highlights and floating hover micro-actions."}]},{"category":"Fixes","items":[{"title":"Switching profiles on a split","description":"Switching profiles on a split pane now instantly switches session partitions and cookies without latency."},{"title":"Active account logins and cookies","description":"Active account logins and cookies are now reliably preserved across app restarts and system sleep."},{"title":"Workspace quick-switching via Command Palette","description":"Workspace quick-switching via Command Palette now previews icons with keyboard navigation."}]}],"highlights":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."},{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."}]},{"version":"1.1.3","tag":"v1.1.3","title":"Seamless System Browser Sign-In, Workspace Context Menus & Enhanced Navigation","publishedAt":"2026-08-16","categories":[{"category":"Features","items":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"History Jump Menu & Navigation Shortcuts","description":"Long-press or right-click the back/forward navigation buttons to open a visual jump menu with site icons, or navigate back and forward instantly using Ctrl+[ and Ctrl+]."},{"title":"Power-User Search Keywords","description":"Address inputs now resolve Google Search directly with instant search engine shortcut keywords for YouTube, GitHub, and Google Drive."}]},{"category":"Improvements","items":[{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."},{"title":"Streamlined Single-Click Setup","description":"Windows installation is now completely silent and lock-free, with instant setup and automatic workspace layout restoration on launch."},{"title":"Fluid Floating Island Transitions","description":"Refined hovering and edge cursor tracking for floating window controls, preventing accidental window collapses and preserving direct click access to underlying web elements."}]},{"category":"Bug Fixes","items":[{"title":"Resilient Split Pane Sessions","description":"Closing a split pane no longer triggers unnecessary page reloads or active session interruptions in adjacent open panes."},{"title":"Reliable Embedded Shortcut Handling","description":"Fixed an issue where keyboard navigation shortcuts could become unresponsive while focused inside web panels, restoring instant focus upon clicking into any pane."},{"title":"Display Scaling Alignment","description":"Resolved an issue where interactive workspace preview tiles appeared scaled down or misaligned on smaller displays."},{"title":"Login Compatibility","description":"Eliminated unexpected firewall prompts and resolved authentication dialog blocks across third-party web services."}]}],"highlights":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."}]},{"version":"1.1.2","tag":"v1.1.2","title":"Zero-Reload Split Persistence & 120 FPS Resizing","publishedAt":"2026-08-13","categories":[{"category":"Improvements","items":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"category":"Bug Fixes","items":[{"title":"Fixed an issue where first-time","description":"Fixed an issue where first-time installations could render an empty screen by guaranteeing robust default workspace and tab initialization."}]}],"highlights":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"version":"1.1.1","tag":"v1.1.1","title":"Layout History, Spatial Keyboard Swapping & Crash Recovery","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added visual audio activity indicators","description":"Added visual audio activity indicators on active tabs to easily identify audio sources across complex multi-pane workspaces."},{"title":"Added intelligent address bar navigation","description":"Added intelligent address bar navigation for local development ports, alongside a one-click terminal install option."}]},{"category":"Improvements","items":[{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."},{"title":"Completely redesigned the pane toolbar","description":"Completely redesigned the pane toolbar with a jitter-free tactile aesthetic and refined double-bezel styling."},{"title":"Upgraded tab hover tooltips to","description":"Upgraded tab hover tooltips to instantly display rich session context with a polished tactile feel."},{"title":"Enhanced workspace docking and pane","description":"Enhanced workspace docking and pane splitting reliability with smoother drag transitions and robust offline session persistence."}]},{"category":"Bug Fixes","items":[{"title":"Fixed a startup crash on","description":"Fixed a startup crash on Windows and macOS caused by an engine compilation mismatch, and ensured the official Apposition icon displays correctly across all desktop platforms."},{"title":"Resolved an issue where dragging","description":"Resolved an issue where dragging panels in workspaces with multiple panes could cause duplicate panels, layout freezes, or dropped keyboard shortcuts."},{"title":"Resolved an issue where closing","description":"Resolved an issue where closing the final tab or pane in a workspace could cause the interface to freeze or display an empty background."},{"title":"Resolved navigation bugs that caused","description":"Resolved navigation bugs that caused the search input to occasionally lose typed text or drop focus when switching workspaces."},{"title":"Resolved an issue where rapidly","description":"Resolved an issue where rapidly switching workspaces could cause tabs to display the wrong environment."}]}],"highlights":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."}]},{"version":"1.1.0","tag":"v1.1.0","title":"Seamless Updates, Standalone Inspector & Draggable Tabs","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Opening the Inspector (F12) now","description":"Opening the Inspector (F12) now launches a clean, standalone floating window instead of squeezing into a sidebar."},{"title":"You can now view our","description":"You can now view our latest release notes in a dedicated popover and submit feedback directly from the new sidebar Support Cluster without leaving your workspace."},{"title":"Opening external links from the","description":"Opening external links from the changelog now seamlessly creates a new workspace tab instead of launching an external browser."}]},{"category":"Improvements","items":[{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."},{"title":"Dragging a pane into an","description":"Dragging a pane into an empty tab now cleanly replaces it with a clear visual drop preview, and moving panes between tabs no longer leaves behind orphaned blank tabs."},{"title":"Dragging the last panel out","description":"Dragging the last panel out of a tab or workspace now automatically cleans up the empty space instead of leaving an abandoned tab."}]},{"category":"Bug Fixes","items":[{"title":"Re-engineered the window manager to","description":"Re-engineered the window manager to completely eliminate cursor jitter and flickering when hovering over panes, while ensuring floating buttons and menus remain perfectly responsive."},{"title":"Resolved multi-window shortcut conflicts, ensuring","description":"Resolved multi-window shortcut conflicts, ensuring actions like splitting panels, closing tabs, and swiping between workspaces are perfectly instantaneous and correctly targeted."},{"title":"Fixed an issue where the","description":"Fixed an issue where the search bar would not automatically receive keyboard focus when opening a new tab or switching back to an empty tab."},{"title":"Resolved an issue that caused","description":"Resolved an issue that caused active workspace panels to unexpectedly refresh or blink when opening the settings menu."}]}],"highlights":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."}]},{"version":"1.0.0","tag":"v1.0.0","title":"Initial Launch of Apposition","publishedAt":"2026-08-02","categories":[{"category":"Features","items":[{"title":"Multi-Pane Workspace Canvas","description":"The digital workspace designed for deep parallel work without tab chaos."}]}],"highlights":[{"title":"Multi-Pane Workspace Canvas","description":"Organize web applications and accounts in one unified window."}]}]');
 function initChangelogIpc() {
   electron.ipcMain.handle(IPC_CHANNELS.CHANGELOG.GET_STATUS, () => {
     const currentVersion = electron.app.getVersion();
@@ -13271,10 +13742,707 @@ const hibernationRouter = router({
     return { success: true };
   })
 });
+function buildPalette() {
+  const pal = new Uint8Array(256 * 3);
+  let idx = 0;
+  for (let r = 0; r < 6; r++) {
+    for (let g = 0; g < 6; g++) {
+      for (let b = 0; b < 6; b++) {
+        pal[idx++] = r * 51;
+        pal[idx++] = g * 51;
+        pal[idx++] = b * 51;
+      }
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    const v = Math.round(i / 39 * 255);
+    pal[idx++] = v;
+    pal[idx++] = v;
+    pal[idx++] = v;
+  }
+  return pal;
+}
+function mapRgbaToIndices(rgba, pixelCount) {
+  const out = new Uint8Array(pixelCount);
+  for (let i = 0; i < pixelCount; i++) {
+    const off = i * 4;
+    const r = rgba[off];
+    const g = rgba[off + 1];
+    const b = rgba[off + 2];
+    if (Math.abs(r - g) <= 6 && Math.abs(g - b) <= 6) {
+      const gray = Math.round((r + g + b) / 3 / 255 * 39);
+      out[i] = 216 + gray;
+    } else {
+      const ri = Math.round(r / 255 * 5);
+      const gi = Math.round(g / 255 * 5);
+      const bi = Math.round(b / 255 * 5);
+      out[i] = ri * 36 + gi * 6 + bi;
+    }
+  }
+  return out;
+}
+function lzwEncode(indices, minCodeSize) {
+  const clearCode = 1 << minCodeSize;
+  const eoiCode = clearCode + 1;
+  let codeSize = minCodeSize + 1;
+  let nextCode = eoiCode + 1;
+  let dict = /* @__PURE__ */ new Map();
+  const outBytes = [];
+  let bitBuf = 0;
+  let bitCount = 0;
+  const emit = (code) => {
+    bitBuf |= code << bitCount;
+    bitCount += codeSize;
+    while (bitCount >= 8) {
+      outBytes.push(bitBuf & 255);
+      bitBuf >>= 8;
+      bitCount -= 8;
+    }
+  };
+  const resetDict = () => {
+    dict = /* @__PURE__ */ new Map();
+    codeSize = minCodeSize + 1;
+    nextCode = eoiCode + 1;
+  };
+  emit(clearCode);
+  let prefix = String(indices[0] ?? 0);
+  for (let i = 1; i < indices.length; i++) {
+    const k = indices[i];
+    const key = `${prefix},${k}`;
+    if (dict.has(key)) {
+      prefix = key;
+    } else {
+      const prefixCode = prefix.includes(",") ? dict.get(prefix) : Number(prefix);
+      emit(prefixCode);
+      if (nextCode < 4096) {
+        dict.set(key, nextCode++);
+        if (nextCode > 1 << codeSize && codeSize < 12) codeSize++;
+      } else {
+        emit(clearCode);
+        resetDict();
+      }
+      prefix = String(k);
+    }
+  }
+  const lastCode = prefix.includes(",") ? dict.get(prefix) : Number(prefix);
+  emit(lastCode);
+  emit(eoiCode);
+  if (bitCount > 0) outBytes.push(bitBuf & 255);
+  return outBytes;
+}
+function encodeAnimatedGif(frames) {
+  if (frames.length === 0) throw new Error("Cannot encode empty GIF frame list");
+  const { width, height } = frames[0];
+  const palette = buildPalette();
+  const chunks = [];
+  chunks.push(71, 73, 70, 56, 57, 97);
+  chunks.push(width & 255, width >> 8 & 255, height & 255, height >> 8 & 255);
+  chunks.push(247, 0, 0);
+  for (let i = 0; i < palette.length; i++) chunks.push(palette[i]);
+  chunks.push(33, 255, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48);
+  chunks.push(3, 1, 0, 0, 0);
+  for (const frame of frames) {
+    const delay = Math.max(2, Math.round(frame.delayCentisecs));
+    chunks.push(33, 249, 4, 4, delay & 255, delay >> 8 & 255, 0, 0);
+    chunks.push(44, 0, 0, 0, 0);
+    chunks.push(width & 255, width >> 8 & 255, height & 255, height >> 8 & 255, 0);
+    chunks.push(8);
+    const indices = mapRgbaToIndices(frame.rgba, width * height);
+    const lzw = lzwEncode(indices, 8);
+    for (let pos = 0; pos < lzw.length; pos += 255) {
+      const slice = lzw.slice(pos, pos + 255);
+      chunks.push(slice.length, ...slice);
+    }
+    chunks.push(0);
+  }
+  chunks.push(59);
+  return Buffer.from(chunks);
+}
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) !== 0 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(buf) {
+  let c = 4294967295;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC_TABLE[(c ^ buf[i]) & 255] ^ c >>> 8;
+  }
+  return (c ^ 4294967295) >>> 0;
+}
+function makeChunk(type, data) {
+  const len = data.length;
+  const out = Buffer.alloc(12 + len);
+  out.writeUInt32BE(len, 0);
+  out.write(type, 4, 4, "ascii");
+  Buffer.from(data).copy(out, 8);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + len)), 8 + len);
+  return out;
+}
+function createSolidBitmap(width, height, r, g, b, a = 255) {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = r;
+    data[i + 1] = g;
+    data[i + 2] = b;
+    data[i + 3] = a;
+  }
+  return { width: w, height: h, data };
+}
+function encodePng(bmp) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(bmp.width, 0);
+  ihdr.writeUInt32BE(bmp.height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+  const stride = bmp.width * 4;
+  const raw = Buffer.alloc((stride + 1) * bmp.height);
+  for (let y = 0; y < bmp.height; y++) {
+    const rowStart = y * (stride + 1);
+    raw[rowStart] = 0;
+    Buffer.from(bmp.data.subarray(y * stride, (y + 1) * stride)).copy(raw, rowStart + 1);
+  }
+  const compressed = node_zlib.deflateSync(raw, { level: 6 });
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    makeChunk("IHDR", ihdr),
+    makeChunk("IDAT", compressed),
+    makeChunk("IEND", Buffer.alloc(0))
+  ]);
+}
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  return pb <= pc ? b : c;
+}
+function decodePng(buffer) {
+  if (buffer.length < 33 || buffer.readUInt32BE(0) !== 2303741511) {
+    throw new Error("Invalid PNG signature");
+  }
+  let width = 0;
+  let height = 0;
+  let colorType = 6;
+  const idatParts = [];
+  let offset = 8;
+  while (offset + 8 <= buffer.length) {
+    const len = buffer.readUInt32BE(offset);
+    const type = buffer.toString("ascii", offset + 4, offset + 8);
+    const payload = buffer.subarray(offset + 8, offset + 8 + len);
+    if (type === "IHDR") {
+      width = payload.readUInt32BE(0);
+      height = payload.readUInt32BE(4);
+      colorType = payload[9];
+    } else if (type === "IDAT") {
+      idatParts.push(payload);
+    } else if (type === "IEND") {
+      break;
+    }
+    offset += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 4;
+  const stride = width * bpp;
+  const raw = node_zlib.inflateSync(Buffer.concat(idatParts));
+  const rgba = new Uint8Array(width * height * 4);
+  const prevRow = new Uint8Array(stride);
+  const curRow = new Uint8Array(stride);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const rowOff = y * (stride + 1) + 1;
+    for (let i = 0; i < stride; i++) {
+      const x = raw[rowOff + i];
+      const a = i >= bpp ? curRow[i - bpp] : 0;
+      const b = prevRow[i];
+      const c = i >= bpp ? prevRow[i - bpp] : 0;
+      if (filter === 0) curRow[i] = x;
+      else if (filter === 1) curRow[i] = x + a & 255;
+      else if (filter === 2) curRow[i] = x + b & 255;
+      else if (filter === 3) curRow[i] = x + (a + b >> 1) & 255;
+      else curRow[i] = x + paeth(a, b, c) & 255;
+    }
+    for (let x = 0; x < width; x++) {
+      const dst = (y * width + x) * 4;
+      const src = x * bpp;
+      rgba[dst] = curRow[src];
+      rgba[dst + 1] = curRow[src + 1];
+      rgba[dst + 2] = curRow[src + 2];
+      rgba[dst + 3] = bpp === 4 ? curRow[src + 3] : 255;
+    }
+    prevRow.set(curRow);
+  }
+  return { width, height, data: rgba };
+}
+function cropAndResizeBitmap(src, cropX, cropY, cropW, cropH, outW, outH) {
+  const dst = new Uint8Array(outW * outH * 4);
+  for (let y = 0; y < outH; y++) {
+    const sy = Math.min(src.height - 1, Math.max(0, cropY + Math.floor(y / outH * cropH)));
+    for (let x = 0; x < outW; x++) {
+      const sx = Math.min(src.width - 1, Math.max(0, cropX + Math.floor(x / outW * cropW)));
+      const sOff = (sy * src.width + sx) * 4;
+      const dOff = (y * outW + x) * 4;
+      dst[dOff] = src.data[sOff];
+      dst[dOff + 1] = src.data[sOff + 1];
+      dst[dOff + 2] = src.data[sOff + 2];
+      dst[dOff + 3] = src.data[sOff + 3];
+    }
+  }
+  return { width: outW, height: outH, data: dst };
+}
+function compositeBitmap(dst, src, destX, destY) {
+  const ox = Math.round(destX);
+  const oy = Math.round(destY);
+  for (let y = 0; y < src.height; y++) {
+    const ty = oy + y;
+    if (ty < 0 || ty >= dst.height) continue;
+    for (let x = 0; x < src.width; x++) {
+      const tx = ox + x;
+      if (tx < 0 || tx >= dst.width) continue;
+      const sOff = (y * src.width + x) * 4;
+      const alpha = src.data[sOff + 3];
+      if (alpha === 0) continue;
+      const dOff = (ty * dst.width + tx) * 4;
+      dst.data[dOff] = src.data[sOff];
+      dst.data[dOff + 1] = src.data[sOff + 1];
+      dst.data[dOff + 2] = src.data[sOff + 2];
+      dst.data[dOff + 3] = alpha;
+    }
+  }
+}
+function setPixel(bmp, x, y, r, g, b) {
+  if (x < 0 || y < 0 || x >= bmp.width || y >= bmp.height) return;
+  const idx = (y * bmp.width + x) * 4;
+  bmp.data[idx] = r;
+  bmp.data[idx + 1] = g;
+  bmp.data[idx + 2] = b;
+  bmp.data[idx + 3] = 255;
+}
+function drawFilledRect(bmp, x, y, w, h, r, g, b) {
+  const maxX = Math.min(bmp.width, x + w);
+  const maxY = Math.min(bmp.height, y + h);
+  for (let py = Math.max(0, y); py < maxY; py++) {
+    for (let px = Math.max(0, x); px < maxX; px++) {
+      setPixel(bmp, px, py, r, g, b);
+    }
+  }
+}
+function drawRing(bmp, cx, cy, radius) {
+  const r2 = radius * radius;
+  const inner2 = Math.max(0, radius - 2) * Math.max(0, radius - 2);
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= r2 && d2 >= inner2) setPixel(bmp, cx + dx, cy + dy, 20, 20, 21);
+    }
+  }
+}
+function drawPointerGlyph(bmp, x, y, pressed) {
+  const size = pressed ? 13 : 16;
+  for (let row = 0; row < size; row++) {
+    const span = Math.max(1, Math.round(row * 0.72));
+    for (let col = 0; col <= span; col++) {
+      const border = row === 0 || col === 0 || col === span || row === size - 1;
+      setPixel(bmp, x + col, y + row, border ? 20 : 255, border ? 20 : 255, border ? 21 : 255);
+    }
+  }
+}
+async function compositeWindowLayers(canvasW, canvasH, layers) {
+  const base = createSolidBitmap(Math.max(320, Math.round(canvasW)), Math.max(240, Math.round(canvasH)), 250, 250, 249);
+  for (const layer of layers) {
+    if (layer.width <= 0 || layer.height <= 0) continue;
+    const raw = decodePng(layer.pngBuffer);
+    const scaled = cropAndResizeBitmap(raw, 0, 0, raw.width, raw.height, Math.round(layer.width), Math.round(layer.height));
+    compositeBitmap(base, scaled, layer.x, layer.y);
+  }
+  return encodePng(base);
+}
+async function renderBeforeAfterComparisonPng(beforePng, afterPng, wipeRatio, outWidth = 1280, outHeight = 720) {
+  const bDec = decodePng(beforePng);
+  const aDec = decodePng(afterPng);
+  const bScaled = cropAndResizeBitmap(bDec, 0, 0, bDec.width, bDec.height, outWidth, outHeight);
+  const aScaled = cropAndResizeBitmap(aDec, 0, 0, aDec.width, aDec.height, outWidth, outHeight);
+  const { beforeWidth, afterWidth } = buildComparisonSliceWidths(outWidth, wipeRatio);
+  const canvas = createSolidBitmap(outWidth, outHeight, 250, 250, 249);
+  if (beforeWidth > 0) {
+    const left = cropAndResizeBitmap(bScaled, 0, 0, beforeWidth, outHeight, beforeWidth, outHeight);
+    compositeBitmap(canvas, left, 0, 0);
+  }
+  if (afterWidth > 0) {
+    const right = cropAndResizeBitmap(aScaled, beforeWidth, 0, afterWidth, outHeight, afterWidth, outHeight);
+    compositeBitmap(canvas, right, beforeWidth, 0);
+  }
+  const dividerX = Math.max(2, Math.min(outWidth - 3, beforeWidth));
+  drawFilledRect(canvas, dividerX - 1, 0, 3, outHeight, 255, 255, 255);
+  drawFilledRect(canvas, 14, 14, 72, 22, 20, 20, 21);
+  drawFilledRect(canvas, outWidth - 86, 14, 72, 22, 250, 250, 249);
+  return encodePng(canvas);
+}
+async function renderAnimatedGifFromFrames(frames, aspectRatio, fps) {
+  const outWidth = aspectRatio === "9:16" ? 360 : 640;
+  const outHeight = aspectRatio === "9:16" ? 640 : 360;
+  const delayCentisecs = Math.max(3, Math.round(100 / Math.max(1, fps)));
+  const gifInputs = [];
+  for (const frame of frames) {
+    const src = decodePng(frame.pngBuffer);
+    const crop = solveCameraCrop(frame.camera, src.width, src.height, aspectRatio);
+    const outImg = cropAndResizeBitmap(src, crop.x, crop.y, crop.width, crop.height, outWidth, outHeight);
+    const relX = Math.round((frame.cursor.x.value - crop.x) / crop.width * outWidth);
+    const relY = Math.round((frame.cursor.y.value - crop.y) / crop.height * outHeight);
+    if (frame.clickAgeFrames >= 0 && frame.clickAgeFrames <= 6) {
+      drawRing(outImg, relX, relY, 8 + frame.clickAgeFrames * 3);
+    }
+    drawPointerGlyph(outImg, relX, relY, frame.clickAgeFrames <= 2);
+    if (frame.keyLabel) {
+      drawFilledRect(outImg, 16, outHeight - 36, Math.max(64, frame.keyLabel.length * 10 + 20), 22, 20, 20, 21);
+    }
+    drawFilledRect(outImg, outWidth - 134, outHeight - 28, 122, 18, 20, 20, 21);
+    gifInputs.push({
+      width: outWidth,
+      height: outHeight,
+      rgba: outImg.data,
+      delayCentisecs
+    });
+  }
+  return {
+    gifBuffer: encodeAnimatedGif(gifInputs),
+    width: outWidth,
+    height: outHeight
+  };
+}
+const SAMPLE_RATE = 48e3;
+function addTone(buffer, startSec, freqStart, freqEnd, durationSec, maxGain, waveform) {
+  const startSample = Math.max(0, Math.floor(startSec * SAMPLE_RATE));
+  const totalSamples = Math.max(1, Math.floor(durationSec * SAMPLE_RATE));
+  let phase = 0;
+  for (let i = 0; i < totalSamples; i++) {
+    const idx = startSample + i;
+    if (idx >= buffer.length) break;
+    const progress = i / totalSamples;
+    const freq = freqStart * Math.pow(freqEnd / freqStart, progress);
+    const gain = maxGain * Math.exp(-progress * 5);
+    phase += 2 * Math.PI * freq / SAMPLE_RATE;
+    const sample = waveform === "triangle" ? 2 / Math.PI * Math.asin(Math.sin(phase)) : Math.sin(phase);
+    buffer[idx] += gain * sample;
+  }
+}
+function synthesizeAudioBuffer(markers, totalDurationSec) {
+  const safeDuration = Math.max(0.5, totalDurationSec + 0.6);
+  const totalSamples = Math.ceil(SAMPLE_RATE * safeDuration);
+  const buffer = new Float32Array(totalSamples);
+  for (const m of markers) {
+    if (m.kind === "click") {
+      addTone(buffer, m.timeSec, 920, 180, 0.016, 0.28, "sine");
+    } else if (m.kind === "key_thud") {
+      addTone(buffer, m.timeSec, 320, 75, 0.026, 0.24, "triangle");
+    } else if (m.kind === "snap") {
+      addTone(buffer, m.timeSec, 880, 190, 0.015, 0.24, "sine");
+      addTone(buffer, m.timeSec + 0.014, 720, 160, 0.014, 0.17, "sine");
+    } else if (m.kind === "chime") {
+      addTone(buffer, m.timeSec, 523.25, 523.25, 0.3, 0.22, "sine");
+      addTone(buffer, m.timeSec + 0.055, 659.25, 659.25, 0.4, 0.2, "sine");
+    }
+  }
+  const pcm16 = new Int16Array(totalSamples * 2);
+  for (let i = 0; i < totalSamples; i++) {
+    const s = Math.max(-1, Math.min(1, buffer[i]));
+    const val = Math.round(s < 0 ? s * 32768 : s * 32767);
+    pcm16[i * 2] = val;
+    pcm16[i * 2 + 1] = val;
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm16.byteLength, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(2, 22);
+  header.writeUInt32LE(SAMPLE_RATE, 24);
+  header.writeUInt32LE(SAMPLE_RATE * 4, 28);
+  header.writeUInt16LE(4, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm16.byteLength, 40);
+  return Buffer.concat([header, Buffer.from(pcm16.buffer)]);
+}
+async function writeSynthesizedWav(filePath, markers, totalDurationSec) {
+  const wav = synthesizeAudioBuffer(markers, totalDurationSec);
+  await promises$1.writeFile(filePath, wav);
+  return filePath;
+}
+async function runDirectorExportJob(job) {
+  const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
+  if (job.format === "comparison-png") {
+    if (!job.beforeSnapshot || !job.afterSnapshot) {
+      throw new Error("Both BEFORE and AFTER snapshots must be captured first");
+    }
+    const png = await renderBeforeAfterComparisonPng(
+      job.beforeSnapshot,
+      job.afterSnapshot,
+      job.state.wipeRatio
+    );
+    const filePath2 = node_path.join(job.outDir, `apposition-compare-${stamp}.png`);
+    await promises$1.writeFile(filePath2, png);
+    return { format: job.format, filePath: filePath2, width: 1280, height: 720, frameCount: 1 };
+  }
+  if (job.format === "tape-json") {
+    const tape = job.state.status === "EXPORTING" ? job.state.tape : [];
+    const markers = job.state.status === "EXPORTING" ? job.state.markers : [];
+    const filePath2 = node_path.join(job.outDir, `apposition-tape-${stamp}.director.json`);
+    await promises$1.writeFile(filePath2, JSON.stringify({ config: job.state.config, tape, markers }, null, 2));
+    return {
+      format: job.format,
+      filePath: filePath2,
+      width: job.state.config.canvasWidth,
+      height: job.state.config.canvasHeight,
+      frameCount: job.frames.length
+    };
+  }
+  if (job.frames.length === 0) {
+    throw new Error("No recorded frames available to export");
+  }
+  const { gifBuffer, width, height } = await renderAnimatedGifFromFrames(
+    job.frames,
+    job.state.config.aspectRatio,
+    job.state.config.fps
+  );
+  const filePath = node_path.join(job.outDir, `apposition-proof-${stamp}.gif`);
+  await promises$1.writeFile(filePath, gifBuffer);
+  let audioPath;
+  if (job.state.config.audioEnabled && job.state.status === "EXPORTING") {
+    audioPath = node_path.join(job.outDir, `apposition-proof-${stamp}.wav`);
+    const durationSec = job.frames.length / Math.max(1, job.state.config.fps);
+    await writeSynthesizedWav(audioPath, job.state.markers, durationSec);
+  }
+  return {
+    format: "gif",
+    filePath,
+    audioPath,
+    width,
+    height,
+    frameCount: job.frames.length
+  };
+}
+const MAX_CAPTURED_FRAMES = 450;
+class DirectorService {
+  state = createInitialDirectorState();
+  capturedFrames = [];
+  beforeSnapshot = null;
+  afterSnapshot = null;
+  injectedCssKeys = /* @__PURE__ */ new Map();
+  frameTimer = null;
+  getState() {
+    return this.state;
+  }
+  async dispatch(event) {
+    const [nextState, effects] = reduceDirectorState(this.state, event);
+    assertDirectorInvariants(nextState);
+    this.state = nextState;
+    for (const effect of effects) {
+      await this.runEffect(effect);
+    }
+    if (event.type === "START_RECORDING") {
+      this.startFrameTicker();
+    } else if (event.type === "BEGIN_EXPORT" || event.type === "RESET" || event.type === "FAIL") {
+      this.stopFrameTicker();
+    }
+    return this.state;
+  }
+  async configure(patch) {
+    return this.dispatch({ type: "CONFIGURE", patch });
+  }
+  getExportDirectory() {
+    const base = electron.app.getPath ? electron.app.getPath("pictures") : process.cwd();
+    const dir = node_path.join(base, "Apposition Proofs");
+    if (!node_fs.existsSync(dir)) node_fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+  startFrameTicker() {
+    this.stopFrameTicker();
+    this.capturedFrames = [];
+    const intervalMs = Math.max(33, Math.round(1e3 / Math.max(10, this.state.config.fps)));
+    this.frameTimer = setInterval(() => {
+      if (this.state.status !== "RECORDING" || this.capturedFrames.length >= MAX_CAPTURED_FRAMES) {
+        this.stopFrameTicker();
+        return;
+      }
+      void this.dispatch({ type: "STEP_FRAME" });
+    }, intervalMs);
+  }
+  stopFrameTicker() {
+    if (this.frameTimer) {
+      clearInterval(this.frameTimer);
+      this.frameTimer = null;
+    }
+  }
+  async captureActiveWindowPng() {
+    const win = global.mainWindow;
+    if (!win || win.isDestroyed()) return null;
+    const winBounds = win.getBounds();
+    const layers = [];
+    for (const view of viewRegistry.activeViews.values()) {
+      if (view.webContents.isDestroyed()) continue;
+      const b = view.getBounds();
+      if (b.width <= 0 || b.height <= 0) continue;
+      try {
+        const img = await view.webContents.capturePage();
+        if (!img.isEmpty()) {
+          layers.push({ pngBuffer: img.toPNG(), x: b.x, y: b.y, width: b.width, height: b.height });
+        }
+      } catch {
+      }
+    }
+    if (global.appOverlayView && !global.appOverlayView.webContents.isDestroyed()) {
+      const b = global.appOverlayView.getBounds();
+      if (b.width > 0 && b.height > 0) {
+        try {
+          const img = await global.appOverlayView.webContents.capturePage();
+          if (!img.isEmpty()) {
+            layers.push({ pngBuffer: img.toPNG(), x: b.x, y: b.y, width: b.width, height: b.height });
+          }
+        } catch {
+        }
+      }
+    }
+    if (layers.length === 0) return null;
+    return compositeWindowLayers(winBounds.width, winBounds.height, layers);
+  }
+  async applyPrivacyShield(enabled) {
+    const css = buildPrivacyShieldCss();
+    for (const view of viewRegistry.activeViews.values()) {
+      const wc = view.webContents;
+      if (!wc || wc.isDestroyed()) continue;
+      const existingKey = this.injectedCssKeys.get(wc.id);
+      if (enabled && !existingKey) {
+        try {
+          const key = await wc.insertCSS(css);
+          this.injectedCssKeys.set(wc.id, key);
+        } catch {
+        }
+      } else if (!enabled && existingKey) {
+        try {
+          await wc.removeInsertedCSS(existingKey);
+        } catch {
+        }
+        this.injectedCssKeys.delete(wc.id);
+      }
+    }
+  }
+  async runEffect(effect) {
+    if (effect.type === "APPLY_PRIVACY_SHIELD") {
+      await this.applyPrivacyShield(effect.enabled);
+      return;
+    }
+    if (effect.type === "CAPTURE_FRAME") {
+      if (this.state.status !== "RECORDING") return;
+      const pngBuffer = await this.captureActiveWindowPng();
+      if (!pngBuffer) return;
+      this.capturedFrames.push({
+        pngBuffer,
+        cursor: this.state.cursor,
+        camera: this.state.camera,
+        clickAgeFrames: this.state.activeClickAgeFrames,
+        keyLabel: this.state.activeKeyLabel
+      });
+      return;
+    }
+    if (effect.type === "CAPTURE_COMPARE_SLOT") {
+      const pngBuffer = await this.captureActiveWindowPng();
+      if (!pngBuffer) {
+        await this.dispatch({ type: "FAIL", reason: "No active views available to capture" });
+        return;
+      }
+      if (effect.slot === "before") this.beforeSnapshot = pngBuffer;
+      else this.afterSnapshot = pngBuffer;
+      return;
+    }
+    if (effect.type === "START_EXPORT_PIPELINE") {
+      try {
+        const artifact = await runDirectorExportJob({
+          format: effect.format,
+          state: this.state,
+          outDir: this.getExportDirectory(),
+          frames: this.capturedFrames,
+          beforeSnapshot: this.beforeSnapshot,
+          afterSnapshot: this.afterSnapshot
+        });
+        await this.dispatch({ type: "COMPLETE_EXPORT", artifact });
+      } catch (err) {
+        await this.dispatch({ type: "FAIL", reason: err?.message || String(err) });
+      }
+    }
+  }
+}
+const directorService = new DirectorService();
+const directorRouter = router({
+  getState: publicProcedure.query(() => {
+    return directorService.getState();
+  }),
+  configure: publicProcedure.input(
+    zod.z.object({
+      aspectRatio: zod.z.enum(["16:9", "9:16"]).optional(),
+      compareLayout: zod.z.enum(["single", "split-wipe", "side-by-side"]).optional(),
+      privacyShieldEnabled: zod.z.boolean().optional(),
+      audioEnabled: zod.z.boolean().optional(),
+      fps: zod.z.number().min(10).max(60).optional()
+    })
+  ).mutation(async ({ input }) => {
+    return directorService.configure(input);
+  }),
+  togglePrivacyShield: publicProcedure.input(zod.z.object({ enabled: zod.z.boolean() })).mutation(async ({ input }) => {
+    return directorService.dispatch({ type: "TOGGLE_PRIVACY_SHIELD", enabled: input.enabled });
+  }),
+  startRecording: publicProcedure.mutation(async () => {
+    await directorService.dispatch({ type: "ARM" });
+    return directorService.dispatch({ type: "START_RECORDING" });
+  }),
+  recordAction: publicProcedure.input(
+    zod.z.discriminatedUnion("type", [
+      zod.z.object({ type: zod.z.literal("MOVE"), x: zod.z.number(), y: zod.z.number(), targetLabel: zod.z.string().optional() }),
+      zod.z.object({ type: zod.z.literal("CLICK"), x: zod.z.number(), y: zod.z.number(), button: zod.z.enum(["left", "right"]), selector: zod.z.string().optional() }),
+      zod.z.object({ type: zod.z.literal("KEYSTROKE"), label: zod.z.string() }),
+      zod.z.object({ type: zod.z.literal("ZOOM"), scale: zod.z.number(), focusX: zod.z.number(), focusY: zod.z.number() }),
+      zod.z.object({ type: zod.z.literal("SNAP_PANE"), paneId: zod.z.string(), direction: zod.z.enum(["left", "right", "top", "bottom"]) })
+    ])
+  ).mutation(async ({ input }) => {
+    return directorService.dispatch({ type: "RECORD_ACTION", action: input });
+  }),
+  captureCompareSlot: publicProcedure.input(zod.z.object({ slot: zod.z.enum(["before", "after"]) })).mutation(async ({ input }) => {
+    return directorService.dispatch({ type: "MARK_COMPARE_SNAPSHOT", slot: input.slot });
+  }),
+  setWipeRatio: publicProcedure.input(zod.z.object({ ratio: zod.z.number().min(0).max(1) })).mutation(async ({ input }) => {
+    return directorService.dispatch({ type: "SET_WIPE_RATIO", ratio: input.ratio });
+  }),
+  exportArtifact: publicProcedure.input(zod.z.object({ format: zod.z.enum(["gif", "comparison-png", "tape-json"]) })).mutation(async ({ input }) => {
+    const state = directorService.getState();
+    const totalFrames = state.status === "RECORDING" ? state.frame + 1 : 1;
+    return directorService.dispatch({
+      type: "BEGIN_EXPORT",
+      format: input.format,
+      totalFrames
+    });
+  }),
+  reset: publicProcedure.mutation(async () => {
+    return directorService.dispatch({ type: "RESET" });
+  })
+});
 const appRouter = router({
   media: mediaRouter,
   screen: screenRouter,
-  hibernation: hibernationRouter
+  hibernation: hibernationRouter,
+  director: directorRouter
 });
 const createCaller = createCallerFactory(appRouter);
 function initTrpcIpcAdapter() {
@@ -13354,6 +14522,7 @@ function initGlobalServices(logFile, isDevMode2) {
   hibernationEngine.init();
 }
 velopack.VelopackApp.build().run();
+global.safeSendToOverlay = safeSendToOverlay;
 applyBrowserSwitches(electron.app);
 const isDevMode = utils.is.dev || electron.app.getName().includes("Dev") || process.env.APP_ENV === "dev";
 initMainSentry(isDevMode);
@@ -13387,6 +14556,7 @@ if (!gotTheLock) {
 } else {
   let createMainWindow = function() {
     const win = createWindow();
+    const winId = win.id;
     const overlay = createAppOverlay(win);
     idleGovernor.bindWindow(win);
     let isShown = false;
@@ -13410,6 +14580,7 @@ if (!gotTheLock) {
       }), 15e3);
     });
     const syncPanes = () => {
+      if (win.isDestroyed()) return;
       syncAppOverlayBounds(win);
       reRoundAllPanes(win);
       invalidateAllPanes(win);
@@ -13417,12 +14588,14 @@ if (!gotTheLock) {
     win.on("enter-full-screen", syncPanes);
     win.on("leave-full-screen", syncPanes);
     win.on("resize", () => {
-      syncAppOverlayBounds(win);
-      reRoundAllPanes(win);
+      if (!win.isDestroyed()) {
+        syncAppOverlayBounds(win);
+        reRoundAllPanes(win);
+      }
     });
     win.on("restore", () => {
       syncPanes();
-      global.appOverlayView?.webContents.send("app:window-restored");
+      safeSendToOverlay("app:window-restored");
     });
     const onMetrics = () => {
       if (!win.isDestroyed()) {
@@ -13436,7 +14609,7 @@ if (!gotTheLock) {
       idleGovernor.stop();
       electron.screen.removeListener("display-metrics-changed", onMetrics);
       unregisterAppShortcuts();
-      composers.delete(win.id);
+      composers.delete(winId);
       global.mainWindow = null;
       global.overlayWindow = null;
       global.appOverlayView = null;

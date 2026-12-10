@@ -1,6 +1,6 @@
-import { c as createComponent, S as Switch, M as Match, a as checkForUpdates, u as updateStore, d as downloadUpdate, i as insert, m as memo, b as isRestarting, e as createRenderEffect, f as className, o as openExternalUrl, g as applyUpdate, t as template, h as delegateEvents, j as onMount, k as initUpdateStore, l as Show, s as setStyleProperty, F as For, n as syncOverlayFocus, p as setLayoutStore, q as createSignal, r as setAttribute, v as layoutStore, W as WorkspaceIcon, w as createEffect, A as AppIcon, x as frecencyEngine, y as getAppNameFromUrl, z as addEventListener, B as getProviderDomain, C as canSwitchProfile, D as getSortedIdentities, E as canCreateProfile, P as ProfileForm, G as setActiveShortcuts, H as DEFAULT_SHORTCUTS, I as activeShortcuts, J as isMacPlatform, K as saveShortcut, L as onCleanup, N as style, O as use, Q as Portal } from "./index-DfSjh5ij.js";
-import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-Bk1Tx962.js";
-var _tmpl$$b = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 active:scale-[0.98] border border-neutral-300/80 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Check for Updates`), _tmpl$2$b = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 opacity-70 cursor-not-allowed"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-neutral-600"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>Checking...`), _tmpl$3$b = /* @__PURE__ */ template(`<button class="text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] px-3.5 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer">Download Update`), _tmpl$4$8 = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg opacity-80 cursor-not-allowed">Downloading...`), _tmpl$5$6 = /* @__PURE__ */ template(`<button>`), _tmpl$6$5 = /* @__PURE__ */ template(`<button class="text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-100 border border-neutral-300 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Download Package`), _tmpl$7$3 = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 border border-neutral-300 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Retry Check`), _tmpl$8$3 = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-white"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">`), _tmpl$9$1 = /* @__PURE__ */ template(`<span>Restarting...`);
+import { c as createComponent, S as Switch, M as Match, a as checkForUpdates, u as updateStore, d as downloadUpdate, i as insert, m as memo, b as isRestarting, e as createRenderEffect, f as className, g as applyUpdate, t as template, h as delegateEvents, o as onMount, j as initUpdateStore, k as Show, s as setStyleProperty, F as For, l as syncOverlayFocus, n as setLayoutStore, p as createSignal, q as setAttribute, r as layoutStore, W as WorkspaceIcon, v as createEffect, A as AppIcon, w as frecencyEngine, x as getAppNameFromUrl, y as addEventListener, z as getProviderDomain, B as canSwitchProfile, C as getSortedIdentities, D as canCreateProfile, P as ProfileForm, E as setActiveShortcuts, G as DEFAULT_SHORTCUTS, H as activeShortcuts, I as isMacPlatform, J as saveShortcut, K as onCleanup, L as style, N as use, O as Portal } from "./index-ZlQcqPzH.js";
+import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-ClHL5aDB.js";
+var _tmpl$$b = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 active:scale-[0.98] border border-neutral-300/80 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Check for Updates`), _tmpl$2$b = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 opacity-70 cursor-not-allowed"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-neutral-600"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>Checking...`), _tmpl$3$b = /* @__PURE__ */ template(`<button class="text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] px-3.5 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer">Download Update`), _tmpl$4$8 = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg opacity-80 cursor-not-allowed">Downloading...`), _tmpl$5$6 = /* @__PURE__ */ template(`<button>`), _tmpl$6$5 = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 border border-neutral-300 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Retry Check`), _tmpl$7$3 = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-white"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">`), _tmpl$8$3 = /* @__PURE__ */ template(`<span>Restarting...`);
 function UpdateActionButton() {
   const handleApply = async () => {
     await applyUpdate();
@@ -48,7 +48,7 @@ function UpdateActionButton() {
           _el$5.$$click = handleApply;
           insert(_el$5, (() => {
             var _c$ = memo(() => !!isRestarting());
-            return () => _c$() ? [_tmpl$8$3(), _tmpl$9$1()] : "Restart to Apply";
+            return () => _c$() ? [_tmpl$7$3(), _tmpl$8$3()] : "Restart to Apply";
           })());
           createRenderEffect((_p$) => {
             var _v$ = isRestarting(), _v$2 = `text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] border border-neutral-800 px-3.5 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5 ${isRestarting() ? "opacity-80 cursor-wait" : "cursor-pointer"}`;
@@ -63,37 +63,25 @@ function UpdateActionButton() {
         }
       }), createComponent(Match, {
         get when() {
-          return updateStore.status === "manual-action-required";
-        },
-        get children() {
-          var _el$6 = _tmpl$6$5();
-          _el$6.$$click = () => {
-            const s = updateStore;
-            if (s.downloadUrl) openExternalUrl(s.downloadUrl);
-          };
-          return _el$6;
-        }
-      }), createComponent(Match, {
-        get when() {
           return updateStore.status === "error";
         },
         get children() {
-          var _el$7 = _tmpl$7$3();
-          _el$7.$$click = () => checkForUpdates();
-          return _el$7;
+          var _el$6 = _tmpl$6$5();
+          _el$6.$$click = () => checkForUpdates();
+          return _el$6;
         }
       })];
     }
   });
 }
 delegateEvents(["click"]);
-var _tmpl$$a = /* @__PURE__ */ template(`<p class="type-caption text-neutral-400 mt-1 pl-3 font-telemetry">`), _tmpl$2$a = /* @__PURE__ */ template(`<div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-neutral-900"></span><span class="font-medium text-neutral-800">`), _tmpl$3$a = /* @__PURE__ */ template(`<p class=text-neutral-500>Contacting release server for latest version information...`), _tmpl$4$7 = /* @__PURE__ */ template(`<div class=space-y-1><p class="font-medium text-neutral-900">A new version (<!>) is ready to download.</p><p class="text-neutral-500 type-caption">Download and install to receive the latest features, improvements, and fixes.`), _tmpl$5$5 = /* @__PURE__ */ template(`<div class="space-y-2 pt-1"><div class="flex justify-between type-caption font-medium text-neutral-700"><span>Downloading update...</span><span class=font-telemetry>%</span></div><div class="w-full bg-neutral-200 h-2 rounded-full overflow-hidden border border-neutral-300/50"><div class="bg-neutral-900 h-full rounded-full transition-all duration-300 ease-out">`), _tmpl$6$4 = /* @__PURE__ */ template(`<div class="flex items-center gap-2 text-neutral-900 bg-neutral-100 border border-neutral-300 p-2.5 rounded-xl font-medium shadow-2xs"><span class="w-2 h-2 rounded-full bg-neutral-900 shrink-0"></span><span>Update downloaded and verified. Restart Apposition to apply changes.`), _tmpl$7$2 = /* @__PURE__ */ template(`<p class="type-telemetry font-telemetry text-neutral-600 bg-neutral-100 px-2 py-1 rounded">`), _tmpl$8$2 = /* @__PURE__ */ template(`<div class="space-y-1.5 bg-white border border-neutral-200 p-2.5 rounded-xl shadow-2xs"><p class="font-medium text-neutral-900">Version <!> is available for manual download.`), _tmpl$9 = /* @__PURE__ */ template(`<p class="text-red-600 font-medium type-caption">`), _tmpl$0 = /* @__PURE__ */ template(`<div class="bg-neutral-50/60 border border-neutral-200/80 rounded-xl p-4 space-y-3 shadow-2xs select-none"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="type-ui font-semibold text-neutral-900">Application Updates</span><span class="type-telemetry font-medium text-neutral-600 bg-white border border-neutral-200 px-2 py-0.5 rounded-md shadow-2xs font-telemetry">v</span></div></div><div class="type-caption text-neutral-600">`);
+var _tmpl$$a = /* @__PURE__ */ template(`<p class="type-caption text-neutral-400 mt-1 pl-3 font-telemetry">`), _tmpl$2$a = /* @__PURE__ */ template(`<div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-neutral-900"></span><span class="font-medium text-neutral-800">`), _tmpl$3$a = /* @__PURE__ */ template(`<p class=text-neutral-500>Contacting release server for latest version information...`), _tmpl$4$7 = /* @__PURE__ */ template(`<div class=space-y-1><p class="font-medium text-neutral-900">A new version (<!>) is ready to download.</p><p class="text-neutral-500 type-caption">Download and install to receive the latest features, improvements, and fixes.`), _tmpl$5$5 = /* @__PURE__ */ template(`<div class="space-y-2 pt-1"><div class="flex justify-between type-caption font-medium text-neutral-700"><span>Downloading update...</span><span class=font-telemetry>%</span></div><div class="w-full bg-neutral-200 h-2 rounded-full overflow-hidden border border-neutral-300/50"><div class="bg-neutral-900 h-full rounded-full transition-all duration-300 ease-out">`), _tmpl$6$4 = /* @__PURE__ */ template(`<div class="flex items-center gap-2 text-neutral-900 bg-neutral-100 border border-neutral-300 p-2.5 rounded-xl font-medium shadow-2xs"><span class="w-2 h-2 rounded-full bg-neutral-900 shrink-0"></span><span>Update downloaded and verified. Restart Apposition to apply changes.`), _tmpl$7$2 = /* @__PURE__ */ template(`<p class="text-red-600 font-medium type-caption">`), _tmpl$8$2 = /* @__PURE__ */ template(`<div class="bg-neutral-50/60 border border-neutral-200/80 rounded-xl p-4 space-y-3 shadow-2xs select-none"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="type-ui font-semibold text-neutral-900">Application Updates</span><span class="type-telemetry font-medium text-neutral-600 bg-white border border-neutral-200 px-2 py-0.5 rounded-md shadow-2xs font-telemetry">v</span></div></div><div class="type-caption text-neutral-600">`);
 function UpdateCard() {
   onMount(() => {
     initUpdateStore();
   });
   return (() => {
-    var _el$ = _tmpl$0(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling;
+    var _el$ = _tmpl$8$2(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling;
     _el$5.firstChild;
     var _el$7 = _el$2.nextSibling;
     insert(_el$5, () => updateStore.currentVersion, null);
@@ -173,32 +161,12 @@ function UpdateCard() {
           }
         }), createComponent(Match, {
           get when() {
-            return updateStore.status === "manual-action-required";
-          },
-          get children() {
-            var _el$25 = _tmpl$8$2(), _el$26 = _el$25.firstChild, _el$27 = _el$26.firstChild, _el$29 = _el$27.nextSibling;
-            _el$29.nextSibling;
-            insert(_el$26, () => updateStore.targetVersion, _el$29);
-            insert(_el$25, createComponent(Show, {
-              get when() {
-                return updateStore.terminalCommand;
-              },
-              get children() {
-                var _el$30 = _tmpl$7$2();
-                insert(_el$30, () => updateStore.terminalCommand);
-                return _el$30;
-              }
-            }), null);
-            return _el$25;
-          }
-        }), createComponent(Match, {
-          get when() {
             return updateStore.status === "error";
           },
           get children() {
-            var _el$31 = _tmpl$9();
-            insert(_el$31, () => updateStore.message || "An error occurred while checking for updates.");
-            return _el$31;
+            var _el$25 = _tmpl$7$2();
+            insert(_el$25, () => updateStore.message || "An error occurred while checking for updates.");
+            return _el$25;
           }
         })];
       }
