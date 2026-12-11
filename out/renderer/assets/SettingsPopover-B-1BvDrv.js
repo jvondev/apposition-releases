@@ -1,81 +1,16 @@
-import { c as createComponent, S as Switch, M as Match, a as checkForUpdates, u as updateStore, d as downloadUpdate, i as insert, m as memo, b as isRestarting, e as createRenderEffect, f as className, g as applyUpdate, t as template, h as delegateEvents, o as onMount, j as initUpdateStore, k as Show, s as setStyleProperty, F as For, l as syncOverlayFocus, n as setLayoutStore, p as createSignal, q as setAttribute, r as layoutStore, W as WorkspaceIcon, v as createEffect, A as AppIcon, w as frecencyEngine, x as getAppNameFromUrl, y as addEventListener, z as getProviderDomain, B as canSwitchProfile, C as getSortedIdentities, D as canCreateProfile, P as ProfileForm, E as setActiveShortcuts, G as DEFAULT_SHORTCUTS, H as activeShortcuts, I as isMacPlatform, J as saveShortcut, K as onCleanup, L as style, N as use, O as Portal } from "./index-ZlQcqPzH.js";
-import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-ClHL5aDB.js";
-var _tmpl$$b = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 active:scale-[0.98] border border-neutral-300/80 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Check for Updates`), _tmpl$2$b = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 opacity-70 cursor-not-allowed"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-neutral-600"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>Checking...`), _tmpl$3$b = /* @__PURE__ */ template(`<button class="text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] px-3.5 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer">Download Update`), _tmpl$4$8 = /* @__PURE__ */ template(`<button disabled class="text-xs font-medium text-neutral-500 bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg opacity-80 cursor-not-allowed">Downloading...`), _tmpl$5$6 = /* @__PURE__ */ template(`<button>`), _tmpl$6$5 = /* @__PURE__ */ template(`<button class="text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 border border-neutral-300 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer">Retry Check`), _tmpl$7$3 = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class="animate-spin text-white"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">`), _tmpl$8$3 = /* @__PURE__ */ template(`<span>Restarting...`);
-function UpdateActionButton() {
-  const handleApply = async () => {
-    await applyUpdate();
-  };
-  return createComponent(Switch, {
-    get children() {
-      return [createComponent(Match, {
-        get when() {
-          return updateStore.status === "idle";
-        },
-        get children() {
-          var _el$ = _tmpl$$b();
-          _el$.$$click = () => checkForUpdates();
-          return _el$;
-        }
-      }), createComponent(Match, {
-        get when() {
-          return updateStore.status === "checking";
-        },
-        get children() {
-          return _tmpl$2$b();
-        }
-      }), createComponent(Match, {
-        get when() {
-          return updateStore.status === "available";
-        },
-        get children() {
-          var _el$3 = _tmpl$3$b();
-          _el$3.$$click = () => downloadUpdate();
-          return _el$3;
-        }
-      }), createComponent(Match, {
-        get when() {
-          return updateStore.status === "downloading";
-        },
-        get children() {
-          return _tmpl$4$8();
-        }
-      }), createComponent(Match, {
-        get when() {
-          return updateStore.status === "ready";
-        },
-        get children() {
-          var _el$5 = _tmpl$5$6();
-          _el$5.$$click = handleApply;
-          insert(_el$5, (() => {
-            var _c$ = memo(() => !!isRestarting());
-            return () => _c$() ? [_tmpl$7$3(), _tmpl$8$3()] : "Restart to Apply";
-          })());
-          createRenderEffect((_p$) => {
-            var _v$ = isRestarting(), _v$2 = `text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] border border-neutral-800 px-3.5 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5 ${isRestarting() ? "opacity-80 cursor-wait" : "cursor-pointer"}`;
-            _v$ !== _p$.e && (_el$5.disabled = _p$.e = _v$);
-            _v$2 !== _p$.t && className(_el$5, _p$.t = _v$2);
-            return _p$;
-          }, {
-            e: void 0,
-            t: void 0
-          });
-          return _el$5;
-        }
-      }), createComponent(Match, {
-        get when() {
-          return updateStore.status === "error";
-        },
-        get children() {
-          var _el$6 = _tmpl$6$5();
-          _el$6.$$click = () => checkForUpdates();
-          return _el$6;
-        }
-      })];
-    }
-  });
+import { o as onMount, i as initUpdateStore, a as insert, u as updateStore, c as createComponent, S as Switch, M as Match, b as Show, m as memo, d as createRenderEffect, s as setStyleProperty, t as template, F as For, e as className, f as delegateEvents, g as syncOverlayFocus, h as setLayoutStore, j as createSignal, k as setAttribute, l as layoutStore, W as WorkspaceIcon, n as createEffect, A as AppIcon, p as frecencyEngine, q as getAppNameFromUrl, r as addEventListener, v as getProviderDomain, w as canSwitchProfile, x as getSortedIdentities, y as canCreateProfile, P as ProfileForm, z as setActiveShortcuts, D as DEFAULT_SHORTCUTS, B as activeShortcuts, C as isMacPlatform, E as saveShortcut, G as onCleanup, H as style, I as use, J as Portal } from "./index-Bni-3Yt8.js";
+import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-B5uJo0yK.js";
+var _tmpl$$a = /* @__PURE__ */ template(`<p class="type-caption text-neutral-400 mt-1 pl-3 font-telemetry">`), _tmpl$2$a = /* @__PURE__ */ template(`<div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-neutral-900"></span><span class="font-medium text-neutral-800">`), _tmpl$3$a = /* @__PURE__ */ template(`<p class=text-neutral-500>Checking for a newer version…`), _tmpl$4$7 = /* @__PURE__ */ template(`<div class=space-y-1><p class="font-medium text-neutral-900">Version <!> is downloading quietly in the background.</p><p class="text-neutral-500 type-caption">You can keep working. The update installs itself when Apposition restarts.`), _tmpl$5$5 = /* @__PURE__ */ template(`<div class="space-y-2 pt-1"><div class="flex justify-between type-caption font-medium text-neutral-700"><span>Downloading update in the background…</span><span class=font-telemetry>%</span></div><div class="w-full bg-neutral-200 h-2 rounded-full overflow-hidden border border-neutral-300/50"><div class="bg-neutral-900 h-full rounded-full transition-all duration-300 ease-out">`), _tmpl$6$4 = /* @__PURE__ */ template(`<div class="flex items-center gap-2 text-neutral-900 bg-neutral-100 border border-neutral-300 p-2.5 rounded-xl font-medium shadow-2xs"><span class="w-2 h-2 rounded-full bg-neutral-900 shrink-0"></span><span>Version <!> is ready. It installs itself on the next restart.`), _tmpl$7$2 = /* @__PURE__ */ template(`<p class="text-neutral-700 font-medium type-caption">The update paused and retries on its own. Nothing is needed from you.`), _tmpl$8$2 = /* @__PURE__ */ template(`<div class="bg-neutral-50/60 border border-neutral-200/80 rounded-xl p-4 space-y-3 shadow-2xs select-none"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="type-ui font-semibold text-neutral-900">Application Updates</span><span class="type-telemetry font-medium text-neutral-600 bg-white border border-neutral-200 px-2 py-0.5 rounded-md shadow-2xs font-telemetry">v</span></div><span class="type-caption font-medium text-neutral-500">Automatic</span></div><div class="type-caption text-neutral-600">`);
+function checkedLabel(ts) {
+  if (!ts) return null;
+  const diff = Math.floor((Date.now() - ts) / 1e3);
+  if (diff < 60) return "Checked just now";
+  if (diff < 3600) return `Checked ${Math.floor(diff / 60)}m ago`;
+  return `Checked ${new Date(ts).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit"
+  })}`;
 }
-delegateEvents(["click"]);
-var _tmpl$$a = /* @__PURE__ */ template(`<p class="type-caption text-neutral-400 mt-1 pl-3 font-telemetry">`), _tmpl$2$a = /* @__PURE__ */ template(`<div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-neutral-900"></span><span class="font-medium text-neutral-800">`), _tmpl$3$a = /* @__PURE__ */ template(`<p class=text-neutral-500>Contacting release server for latest version information...`), _tmpl$4$7 = /* @__PURE__ */ template(`<div class=space-y-1><p class="font-medium text-neutral-900">A new version (<!>) is ready to download.</p><p class="text-neutral-500 type-caption">Download and install to receive the latest features, improvements, and fixes.`), _tmpl$5$5 = /* @__PURE__ */ template(`<div class="space-y-2 pt-1"><div class="flex justify-between type-caption font-medium text-neutral-700"><span>Downloading update...</span><span class=font-telemetry>%</span></div><div class="w-full bg-neutral-200 h-2 rounded-full overflow-hidden border border-neutral-300/50"><div class="bg-neutral-900 h-full rounded-full transition-all duration-300 ease-out">`), _tmpl$6$4 = /* @__PURE__ */ template(`<div class="flex items-center gap-2 text-neutral-900 bg-neutral-100 border border-neutral-300 p-2.5 rounded-xl font-medium shadow-2xs"><span class="w-2 h-2 rounded-full bg-neutral-900 shrink-0"></span><span>Update downloaded and verified. Restart Apposition to apply changes.`), _tmpl$7$2 = /* @__PURE__ */ template(`<p class="text-red-600 font-medium type-caption">`), _tmpl$8$2 = /* @__PURE__ */ template(`<div class="bg-neutral-50/60 border border-neutral-200/80 rounded-xl p-4 space-y-3 shadow-2xs select-none"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="type-ui font-semibold text-neutral-900">Application Updates</span><span class="type-telemetry font-medium text-neutral-600 bg-white border border-neutral-200 px-2 py-0.5 rounded-md shadow-2xs font-telemetry">v</span></div></div><div class="type-caption text-neutral-600">`);
 function UpdateCard() {
   onMount(() => {
     initUpdateStore();
@@ -85,7 +20,6 @@ function UpdateCard() {
     _el$5.firstChild;
     var _el$7 = _el$2.nextSibling;
     insert(_el$5, () => updateStore.currentVersion, null);
-    insert(_el$2, createComponent(UpdateActionButton, {}), null);
     insert(_el$7, createComponent(Switch, {
       get children() {
         return [createComponent(Match, {
@@ -94,24 +28,14 @@ function UpdateCard() {
           },
           get children() {
             var _el$8 = _tmpl$2$a(), _el$9 = _el$8.firstChild, _el$0 = _el$9.firstChild, _el$1 = _el$0.nextSibling;
-            insert(_el$1, () => updateStore.isDev ? "Running in development mode (updates disabled)." : "Apposition is up to date with the latest release.");
+            insert(_el$1, () => updateStore.isDev ? "Running in development mode (updates disabled)." : "Apposition keeps itself up to date. You never have to download anything.");
             insert(_el$8, createComponent(Show, {
               get when() {
-                return updateStore.lastCheckedAt;
+                return checkedLabel(updateStore.lastCheckedAt);
               },
               get children() {
                 var _el$10 = _tmpl$$a();
-                insert(_el$10, () => {
-                  const ts = updateStore.lastCheckedAt;
-                  if (!ts) return null;
-                  const diff = Math.floor((Date.now() - ts) / 1e3);
-                  if (diff < 60) return "Checked just now";
-                  if (diff < 3600) return `Checked ${Math.floor(diff / 60)}m ago`;
-                  return `Checked ${new Date(ts).toLocaleTimeString([], {
-                    hour: "numeric",
-                    minute: "2-digit"
-                  })}`;
-                });
+                insert(_el$10, () => checkedLabel(updateStore.lastCheckedAt));
                 return _el$10;
               }
             }), null);
@@ -157,16 +81,17 @@ function UpdateCard() {
             return updateStore.status === "ready";
           },
           get children() {
-            return _tmpl$6$4();
+            var _el$24 = _tmpl$6$4(), _el$25 = _el$24.firstChild, _el$26 = _el$25.nextSibling, _el$27 = _el$26.firstChild, _el$29 = _el$27.nextSibling;
+            _el$29.nextSibling;
+            insert(_el$26, () => updateStore.targetVersion, _el$29);
+            return _el$24;
           }
         }), createComponent(Match, {
           get when() {
             return updateStore.status === "error";
           },
           get children() {
-            var _el$25 = _tmpl$7$2();
-            insert(_el$25, () => updateStore.message || "An error occurred while checking for updates.");
-            return _el$25;
+            return _tmpl$7$2();
           }
         })];
       }

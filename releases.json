@@ -1,5 +1,52 @@
 [
   {
+    "version": "1.4.5",
+    "tag": "v1.4.5",
+    "title": "Silent Background Updates & Update Checks That Never Fail",
+    "publishedAt": "2026-12-11",
+    "categories": [
+      {
+        "category": "Improvements",
+        "items": [
+          {
+            "title": "Silent Background Updates",
+            "description": "Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."
+          },
+          {
+            "title": "Update Checks That Never Fail",
+            "description": "The \"download the update manually\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."
+          },
+          {
+            "title": "Smaller Windows Downloads",
+            "description": "Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."
+          },
+          {
+            "title": "Automatic Linux Updates",
+            "description": "Linux users who installed from a package now switch to a self-updating app file on the next launch, so their updates become automatic too."
+          },
+          {
+            "title": "One-Time Install For This Release",
+            "description": "If you are on 1.4.4 or older, this is the last release that needs to be installed by hand. Every update after it arrives automatically."
+          }
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "Silent Background Updates",
+        "description": "Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."
+      },
+      {
+        "title": "Update Checks That Never Fail",
+        "description": "The \"download the update manually\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."
+      },
+      {
+        "title": "Smaller Windows Downloads",
+        "description": "Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."
+      }
+    ]
+  },
+  {
     "version": "1.4.4",
     "tag": "v1.4.4",
     "title": "Captcha Clicks, Embedded Sign-Ins & Reliable Updates",
