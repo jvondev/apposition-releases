@@ -15,10 +15,13 @@ const crypto = require("crypto");
 const Sentry = require("@sentry/electron/main");
 const promises = require("fs/promises");
 const http = require("http");
-const server = require("@trpc/server");
 const zod = require("zod");
 const node_fs = require("node:fs");
 const node_path = require("node:path");
+const adblocker = require("@ghostery/adblocker");
+const node_crypto = require("node:crypto");
+const node_dns = require("node:dns");
+const server = require("@trpc/server");
 const node_zlib = require("node:zlib");
 const promises$1 = require("node:fs/promises");
 function _interopNamespaceDefault(e) {
@@ -86,16 +89,16 @@ class NoiseFilter {
   windowMs = 1e3;
   isBenignNoise(msg) {
     if (!msg) return true;
-    for (const pattern of BENIGN_NOISE_PATTERNS) {
-      if (pattern.test(msg)) return true;
+    for (const pattern2 of BENIGN_NOISE_PATTERNS) {
+      if (pattern2.test(msg)) return true;
     }
     return false;
   }
   redactSecrets(raw) {
     if (!raw || typeof raw !== "string") return raw;
     let redacted = raw;
-    for (const [pattern, replacement] of SECRET_PATTERNS) {
-      redacted = redacted.replace(pattern, replacement);
+    for (const [pattern2, replacement] of SECRET_PATTERNS) {
+      redacted = redacted.replace(pattern2, replacement);
     }
     return redacted;
   }
@@ -2066,84 +2069,6 @@ function getLastSplitSession(workspaceId) {
     return null;
   }
 }
-class ViewRegistryImpl {
-  activeViews = /* @__PURE__ */ new Map();
-  webContentsIdToPaneId = /* @__PURE__ */ new Map();
-  viewProfiles = /* @__PURE__ */ new Map();
-  stashedBounds = /* @__PURE__ */ new Map();
-  hibernatedViews = /* @__PURE__ */ new Map();
-  getView(paneId) {
-    return this.activeViews.get(paneId);
-  }
-  hasView(paneId) {
-    return this.activeViews.has(paneId);
-  }
-  registerView(paneId, view, profileId) {
-    this.activeViews.set(paneId, view);
-    this.webContentsIdToPaneId.set(view.webContents.id, paneId);
-    this.viewProfiles.set(paneId, profileId);
-  }
-  unregisterView(paneId, keepHibernated = false) {
-    const view = this.activeViews.get(paneId);
-    if (view) {
-      this.webContentsIdToPaneId.delete(view.webContents.id);
-      this.activeViews.delete(paneId);
-      if (!keepHibernated) {
-        this.viewProfiles.delete(paneId);
-        this.stashedBounds.delete(paneId);
-        this.hibernatedViews.delete(paneId);
-      }
-    }
-    return view;
-  }
-  getPaneIdByWebContentsId(wcId) {
-    return this.webContentsIdToPaneId.get(wcId);
-  }
-  getProfile(paneId) {
-    return this.viewProfiles.get(paneId);
-  }
-  setProfile(paneId, profileId) {
-    this.viewProfiles.set(paneId, profileId);
-  }
-  stashBounds(paneId, bounds) {
-    this.stashedBounds.set(paneId, bounds);
-  }
-  getStashedBounds(paneId) {
-    return this.stashedBounds.get(paneId);
-  }
-  setHibernated(paneId, data) {
-    this.hibernatedViews.set(paneId, data);
-  }
-  getHibernated(paneId) {
-    return this.hibernatedViews.get(paneId);
-  }
-  isHibernated(paneId) {
-    return this.hibernatedViews.has(paneId);
-  }
-  deleteHibernated(paneId) {
-    this.hibernatedViews.delete(paneId);
-  }
-  getAllActiveViews() {
-    return this.activeViews;
-  }
-}
-const viewRegistry = new ViewRegistryImpl();
-const activeViews = viewRegistry.activeViews;
-viewRegistry.webContentsIdToPaneId;
-const viewProfile = viewRegistry.viewProfiles;
-viewRegistry.stashedBounds;
-viewRegistry.hibernatedViews;
-function destroyAllViews() {
-  for (const [paneId, view] of Array.from(viewRegistry.activeViews.entries())) {
-    try {
-      viewRegistry.unregisterView(paneId);
-      if (!view.webContents.isDestroyed()) {
-        view.webContents.close();
-      }
-    } catch {
-    }
-  }
-}
 const FREE_CAPABILITIES = Object.freeze({
   tier: "free",
   maxWorkspaces: 5,
@@ -2155,7 +2080,8 @@ const FREE_CAPABILITIES = Object.freeze({
   autoTabHibernation: false,
   autoSessionRestore: false,
   maxDeviceSeats: 1,
-  dualDeviceSeats: false
+  dualDeviceSeats: false,
+  maxActivePowerUps: 2
 });
 const TIER_1_CAPABILITIES = Object.freeze({
   tier: "tier1",
@@ -2168,7 +2094,8 @@ const TIER_1_CAPABILITIES = Object.freeze({
   autoTabHibernation: true,
   autoSessionRestore: false,
   maxDeviceSeats: 1,
-  dualDeviceSeats: false
+  dualDeviceSeats: false,
+  maxActivePowerUps: 3
 });
 const TIER_2_CAPABILITIES = Object.freeze({
   tier: "tier2",
@@ -2181,7 +2108,8 @@ const TIER_2_CAPABILITIES = Object.freeze({
   autoTabHibernation: true,
   autoSessionRestore: true,
   maxDeviceSeats: 2,
-  dualDeviceSeats: true
+  dualDeviceSeats: true,
+  maxActivePowerUps: Infinity
 });
 const TIER_3_CAPABILITIES = Object.freeze({
   tier: "tier3",
@@ -2194,7 +2122,8 @@ const TIER_3_CAPABILITIES = Object.freeze({
   autoTabHibernation: true,
   autoSessionRestore: true,
   maxDeviceSeats: 5,
-  dualDeviceSeats: true
+  dualDeviceSeats: true,
+  maxActivePowerUps: Infinity
 });
 function toPhysicalRect(r, dpr) {
   return {
@@ -2250,6 +2179,7 @@ const IPC_CHANNELS = {
     REGISTER_WEB_CONTENTS: "view.registerWebContents",
     CREATE_PANE: "view.createPane",
     SET_BOUNDS: "view.setBounds",
+    SET_ALL_BOUNDS: "view.setAllBounds",
     DESTROY_PANE: "view.destroyPane",
     NAVIGATE: "view.navigate",
     FOCUS: "view.focusPane",
@@ -2323,8 +2253,26 @@ const IPC_CHANNELS = {
     GET_STATE: "updater.getState",
     OPEN_EXTERNAL: "updater.openExternal"
   },
+  PRIVACY: {
+    GET_STATE: "privacy.getState",
+    SET_ENABLED: "privacy.setEnabled",
+    SET_GLOBAL_ENABLED: "privacy.setGlobalEnabled",
+    SET_MODE: "privacy.setMode",
+    PAUSE_SITE: "privacy.pauseSite",
+    RESUME_SITE: "privacy.resumeSite",
+    ALLOW_SITE: "privacy.allowSite",
+    DISALLOW_SITE: "privacy.disallowSite",
+    RETRY_PACK: "privacy.retryPack",
+    SHADOW_DIFF: "privacy.shadowDiff",
+    PICK_ELEMENT: "privacy.pickElement",
+    PICKED_LIST: "privacy.pickedList",
+    CLEAR_PICKED: "privacy.clearPicked"
+  },
   EVENTS: {
+    FULLSCREEN_CHANGED: "window:fullscreen-changed",
+    MAXIMIZE_CHANGED: "window:maximize-changed",
     UPDATE_STATE_CHANGED: "app:update-state-changed",
+    PRIVACY_CHANGED: "app:privacy-changed",
     VIEW_NAVIGATED: "view.navigated",
     VIEW_MEDIA_STATUS: "view.media-status",
     VIEW_CRASHED: "view.crashed",
@@ -2335,6 +2283,84 @@ const IPC_CHANNELS = {
     PANE_FIRST_PAINT: "pane.first-paint"
   }
 };
+class ViewRegistryImpl {
+  activeViews = /* @__PURE__ */ new Map();
+  webContentsIdToPaneId = /* @__PURE__ */ new Map();
+  viewProfiles = /* @__PURE__ */ new Map();
+  stashedBounds = /* @__PURE__ */ new Map();
+  hibernatedViews = /* @__PURE__ */ new Map();
+  getView(paneId) {
+    return this.activeViews.get(paneId);
+  }
+  hasView(paneId) {
+    return this.activeViews.has(paneId);
+  }
+  registerView(paneId, view, profileId) {
+    this.activeViews.set(paneId, view);
+    this.webContentsIdToPaneId.set(view.webContents.id, paneId);
+    this.viewProfiles.set(paneId, profileId);
+  }
+  unregisterView(paneId, keepHibernated = false) {
+    const view = this.activeViews.get(paneId);
+    if (view) {
+      this.webContentsIdToPaneId.delete(view.webContents.id);
+      this.activeViews.delete(paneId);
+      if (!keepHibernated) {
+        this.viewProfiles.delete(paneId);
+        this.stashedBounds.delete(paneId);
+        this.hibernatedViews.delete(paneId);
+      }
+    }
+    return view;
+  }
+  getPaneIdByWebContentsId(wcId) {
+    return this.webContentsIdToPaneId.get(wcId);
+  }
+  getProfile(paneId) {
+    return this.viewProfiles.get(paneId);
+  }
+  setProfile(paneId, profileId) {
+    this.viewProfiles.set(paneId, profileId);
+  }
+  stashBounds(paneId, bounds) {
+    this.stashedBounds.set(paneId, bounds);
+  }
+  getStashedBounds(paneId) {
+    return this.stashedBounds.get(paneId);
+  }
+  setHibernated(paneId, data) {
+    this.hibernatedViews.set(paneId, data);
+  }
+  getHibernated(paneId) {
+    return this.hibernatedViews.get(paneId);
+  }
+  isHibernated(paneId) {
+    return this.hibernatedViews.has(paneId);
+  }
+  deleteHibernated(paneId) {
+    this.hibernatedViews.delete(paneId);
+  }
+  getAllActiveViews() {
+    return this.activeViews;
+  }
+}
+const viewRegistry = new ViewRegistryImpl();
+const activeViews = viewRegistry.activeViews;
+const webContentsIdToPaneId = viewRegistry.webContentsIdToPaneId;
+const viewProfile = viewRegistry.viewProfiles;
+viewRegistry.stashedBounds;
+viewRegistry.hibernatedViews;
+function destroyAllViews() {
+  for (const [paneId, view] of Array.from(viewRegistry.activeViews.entries())) {
+    try {
+      viewRegistry.unregisterView(paneId);
+      if (!view.webContents.isDestroyed()) {
+        view.webContents.close();
+      }
+    } catch {
+    }
+  }
+}
 function normalizeUrl(url) {
   if (!url) return "";
   try {
@@ -3576,13 +3602,38 @@ function hitTestPaneAtPhysical(s, cssX, cssY, dpr) {
       return { paneId: s.communicator.id, cssLeft: cr.cssLeft, cssTop: cr.cssTop };
     }
   }
-  let hit;
+  let bestHit;
+  let maxDepth = -Infinity;
   for (const [paneId, r] of s.panes) {
     if (r.x <= -5e3 || r.width <= 1 || r.height <= 1) continue;
     const inside = px >= r.x && px < r.x + r.width && py >= r.y && py < r.y + r.height;
-    if (inside) hit = { paneId, cssLeft: r.cssLeft, cssTop: r.cssTop };
+    if (inside) {
+      const depth = Math.min(
+        px - r.x,
+        r.x + r.width - px,
+        py - r.y,
+        r.y + r.height - py
+      );
+      if (depth > maxDepth) {
+        maxDepth = depth;
+        bestHit = { paneId, cssLeft: r.cssLeft, cssTop: r.cssTop };
+      }
+    }
   }
-  return hit;
+  if (!bestHit) {
+    let minEdgeDist = Infinity;
+    for (const [paneId, r] of s.panes) {
+      if (r.x <= -5e3 || r.width <= 1 || r.height <= 1) continue;
+      const dx = px < r.x ? r.x - px : px > r.x + r.width ? px - (r.x + r.width) : 0;
+      const dy = py < r.y ? r.y - py : py > r.y + r.height ? py - (r.y + r.height) : 0;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 2 * scale && dist < minEdgeDist) {
+        minEdgeDist = dist;
+        bestHit = { paneId, cssLeft: r.cssLeft, cssTop: r.cssTop };
+      }
+    }
+  }
+  return bestHit;
 }
 function devicePixelRatioFor(win) {
   try {
@@ -4051,7 +4102,24 @@ function initPointerForwarder(getWindow) {
   electron.ipcMain.on(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, (_e, msg) => {
     const win = getWindow();
     if (!win) return;
-    const hit = hitTestPaneAt(win, msg.x, msg.y, devicePixelRatioFor(win));
+    const s = composers.get(win.id);
+    let hit;
+    if (msg.targetPaneId && s?.views.has(msg.targetPaneId) && !s.hidden.has(msg.targetPaneId)) {
+      const v = s.views.get(msg.targetPaneId);
+      if (v && !v.webContents.isDestroyed()) {
+        const css = s.paneCss.get(msg.targetPaneId);
+        const phys = s.stack.panes.get(msg.targetPaneId);
+        hit = {
+          paneId: msg.targetPaneId,
+          view: v,
+          cssLeft: css?.x ?? phys?.cssLeft ?? 0,
+          cssTop: css?.y ?? phys?.cssTop ?? 0
+        };
+      }
+    }
+    if (!hit) {
+      hit = hitTestPaneAt(win, msg.x, msg.y, devicePixelRatioFor(win));
+    }
     if (!hit) {
       setHoveredPaneId(void 0);
       multiClickStateByWin.delete(win.id);
@@ -4061,7 +4129,7 @@ function initPointerForwarder(getWindow) {
     if (msg.type !== "mousemove" || Boolean(msg.buttons && msg.buttons > 0)) {
       hibernationEngine.registerActivity(hit.paneId);
     }
-    const view = composers.get(win.id)?.views.get(hit.paneId);
+    const view = hit.view;
     if (!view || view.webContents.isDestroyed()) return;
     const bounds = view.getBounds();
     const originX = bounds.width > 0 ? bounds.x : hit.cssLeft;
@@ -4416,7 +4484,7 @@ class AudioMatrixService {
   handleAudioStarted(paneId, wc) {
     if (wc.isDestroyed()) return;
     this.allPanes.set(paneId, { webContents: wc });
-    const info = {
+    const info2 = {
       paneId,
       title: wc.getTitle() || "Audio Stream",
       url: wc.getURL() || "",
@@ -4424,7 +4492,7 @@ class AudioMatrixService {
       isMuted: wc.isAudioMuted(),
       lastAudibleAt: Date.now()
     };
-    this.sources.set(paneId, info);
+    this.sources.set(paneId, info2);
     this.broadcastChanges();
   }
   handleAudioStopped(paneId) {
@@ -4449,9 +4517,9 @@ class AudioMatrixService {
     if (!pane || pane.webContents.isDestroyed()) return false;
     const nextMuted = !pane.webContents.isAudioMuted();
     pane.webContents.setAudioMuted(nextMuted);
-    const info = this.sources.get(paneId);
-    if (info) {
-      info.isMuted = nextMuted;
+    const info2 = this.sources.get(paneId);
+    if (info2) {
+      info2.isMuted = nextMuted;
       this.broadcastChanges();
     }
     return nextMuted;
@@ -4460,9 +4528,9 @@ class AudioMatrixService {
     const pane = this.allPanes.get(paneId);
     if (!pane || pane.webContents.isDestroyed()) return;
     pane.webContents.setAudioMuted(muted);
-    const info = this.sources.get(paneId);
-    if (info) {
-      info.isMuted = muted;
+    const info2 = this.sources.get(paneId);
+    if (info2) {
+      info2.isMuted = muted;
       this.broadcastChanges();
     }
   }
@@ -4471,8 +4539,8 @@ class AudioMatrixService {
     for (const [paneId, { webContents: wc }] of this.allPanes.entries()) {
       if (!wc.isDestroyed()) {
         wc.setAudioMuted(this.masterMuted);
-        const info = this.sources.get(paneId);
-        if (info) info.isMuted = this.masterMuted;
+        const info2 = this.sources.get(paneId);
+        if (info2) info2.isMuted = this.masterMuted;
       }
     }
     this.broadcastChanges();
@@ -5379,8 +5447,8 @@ const FEED_URLS = [
   "https://github.com/jvondev/apposition-releases/releases/latest/download/releases.json",
   "https://raw.githubusercontent.com/jvondev/apposition-releases/main/releases.json"
 ];
-function isFeedFresh(cache, now) {
-  return Boolean(cache && cache.entries.length > 0 && now - cache.fetchedAt < FEED_TTL_MS);
+function isFeedFresh(cache2, now) {
+  return Boolean(cache2 && cache2.entries.length > 0 && now - cache2.fetchedAt < FEED_TTL_MS);
 }
 function normaliseEntries(payload) {
   if (!Array.isArray(payload)) return [];
@@ -5428,34 +5496,34 @@ async function loadFeed(options) {
   const now = options.now ?? Date.now();
   const fetchImpl = options.fetchImpl ?? fetch;
   const urls = options.urls ?? FEED_URLS;
-  const cached = options.store.read();
-  if (!options.force && isFeedFresh(cached, now)) {
-    return { entries: cached.entries, source: "cache", fetchedAt: cached.fetchedAt };
+  const cached2 = options.store.read();
+  if (!options.force && isFeedFresh(cached2, now)) {
+    return { entries: cached2.entries, source: "cache", fetchedAt: cached2.fetchedAt };
   }
   for (const url of urls) {
-    const etag = cached && cached.url === url ? cached.etag : null;
-    const result = await requestManifest(url, etag, fetchImpl);
-    if (!result) continue;
-    if (result.status === 304 && cached) {
-      const touched = { ...cached, fetchedAt: now };
+    const etag = cached2 && cached2.url === url ? cached2.etag : null;
+    const result2 = await requestManifest(url, etag, fetchImpl);
+    if (!result2) continue;
+    if (result2.status === 304 && cached2) {
+      const touched = { ...cached2, fetchedAt: now };
       options.store.write(touched);
-      return { entries: cached.entries, source: "cache", fetchedAt: now };
+      return { entries: cached2.entries, source: "cache", fetchedAt: now };
     }
-    if (result.entries.length > 0) {
-      const fresh = { url, etag: result.etag, fetchedAt: now, entries: result.entries };
+    if (result2.entries.length > 0) {
+      const fresh = { url, etag: result2.etag, fetchedAt: now, entries: result2.entries };
       options.store.write(fresh);
       return { entries: fresh.entries, source: "network", fetchedAt: now };
     }
   }
-  if (cached && cached.entries.length > 0) {
-    return { entries: cached.entries, source: "stale", fetchedAt: cached.fetchedAt };
+  if (cached2 && cached2.entries.length > 0) {
+    return { entries: cached2.entries, source: "stale", fetchedAt: cached2.fetchedAt };
   }
   return null;
 }
 function isCacheShape(value) {
   if (!value || typeof value !== "object") return false;
-  const cache = value;
-  return typeof cache.fetchedAt === "number" && typeof cache.url === "string" && (cache.etag === null || typeof cache.etag === "string") && Array.isArray(cache.entries);
+  const cache2 = value;
+  return typeof cache2.fetchedAt === "number" && typeof cache2.url === "string" && (cache2.etag === null || typeof cache2.etag === "string") && Array.isArray(cache2.entries);
 }
 function createFileFeedStore(fileName = "update-feed.json") {
   const file = path.join(electron.app.getPath("userData"), fileName);
@@ -5468,10 +5536,10 @@ function createFileFeedStore(fileName = "update-feed.json") {
         return null;
       }
     },
-    write(cache) {
+    write(cache2) {
       try {
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, JSON.stringify(cache));
+        fs.writeFileSync(file, JSON.stringify(cache2));
       } catch {
       }
     }
@@ -6247,12 +6315,12 @@ class UpdateEngine {
       }
       this.broadcast({ status: "checking", currentVersion, isDev: isDev2, tier: 1 });
       try {
-        const result = await this.driver.checkForUpdates().catch(async (err) => {
+        const result2 = await this.driver.checkForUpdates().catch(async (err) => {
           logger$1.warn("Native feed unavailable, using direct release feed", err?.message);
           this.retry.noteFailure();
           return fallbackEngine.checkForUpdates();
         });
-        if (!result.hasUpdate || !result.version) {
+        if (!result2.hasUpdate || !result2.version) {
           this.retry.reset();
           const idleState = { status: "idle", currentVersion, lastCheckedAt: Date.now(), isDev: false };
           this.broadcast(idleState);
@@ -6262,15 +6330,15 @@ class UpdateEngine {
         const availableState = {
           status: "available",
           currentVersion,
-          targetVersion: result.version,
-          releaseNotes: result.releaseNotes,
-          downloadUrl: result.downloadUrl,
+          targetVersion: result2.version,
+          releaseNotes: result2.releaseNotes,
+          downloadUrl: result2.downloadUrl,
           isDev: false,
-          tier: result.rescueUrl ? 2 : 1
+          tier: result2.rescueUrl ? 2 : 1
         };
         this.broadcast(availableState);
         this.downloadUpdate().catch((e) => logger$1.warn("Auto-download failed", e?.message));
-        return { success: true, hasUpdate: true, version: result.version, state: availableState };
+        return { success: true, hasUpdate: true, version: result2.version, state: availableState };
       } catch (err) {
         this.retry.noteFailure();
         logger$1.warn("Update check failed", err?.message || err);
@@ -6854,7 +6922,7 @@ async function activateFreemiusInstallation(licenseKey, machineGuid, deviceLabel
       const errMsg = formatFreemiusErrorMessage(data, response.status);
       return { success: false, data, error: errMsg };
     }
-    const installId = data.id || data.install_id;
+    const installId2 = data.id || data.install_id;
     if (data.is_active === false) {
       return {
         success: false,
@@ -6866,7 +6934,7 @@ async function activateFreemiusInstallation(licenseKey, machineGuid, deviceLabel
       success: true,
       data: {
         ...data,
-        id: installId,
+        id: installId2,
         plan_id: data.plan_id || data.license_plan_id
       }
     };
@@ -8478,7 +8546,7 @@ function decryptEntry(code, payloadBase64) {
     return null;
   }
 }
-const registry = registryData;
+const registry$1 = registryData;
 function isAppSumoCode(rawKey) {
   if (!rawKey) return false;
   const clean = rawKey.trim().toUpperCase();
@@ -8488,7 +8556,7 @@ function resolveAppSumoKey(rawKey, targetTier = 1) {
   if (!rawKey) return null;
   const clean = rawKey.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
   const hash = hashLookup(clean);
-  const encryptedPayload = registry[hash];
+  const encryptedPayload = registry$1[hash];
   if (!encryptedPayload || typeof encryptedPayload !== "string") return null;
   const entry = decryptEntry(clean, encryptedPayload);
   if (!entry) return null;
@@ -8546,9 +8614,9 @@ function getCurrentCapabilities() {
     return FREE_CAPABILITIES;
   }
   const lease = getHardwareLease();
-  const cached = getSavedLicenseState();
-  const isActivated = Boolean(cached?.activated || lease && lease.isActive);
-  const planId = lease?.planId ?? cached?.planId ?? null;
+  const cached2 = getSavedLicenseState();
+  const isActivated = Boolean(cached2?.activated || lease && lease.isActive);
+  const planId = lease?.planId ?? cached2?.planId ?? null;
   return resolveCapabilities(planId, isActivated);
 }
 const OFFLINE_GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1e3;
@@ -8628,8 +8696,8 @@ async function validateLicenseKey(key) {
   if (!key || key.trim() === "") return { success: false, error: "License key is required." };
   const cleanKey = key.trim();
   const lease = getHardwareLease();
-  const cached = getSavedLicenseState();
-  const installationId = lease?.installationId || cached?.installationId;
+  const cached2 = getSavedLicenseState();
+  const installationId = lease?.installationId || cached2?.installationId;
   if (installationId) {
     const apiRes = await validateFreemiusInstallation(installationId);
     if (apiRes.success && apiRes.data) {
@@ -8644,16 +8712,16 @@ async function validateLicenseKey(key) {
           signature: signHardwarePayload(payload, guid)
         });
       }
-      const updatedPlanId = apiRes.data.plan_id || cached?.planId || null;
+      const updatedPlanId = apiRes.data.plan_id || cached2?.planId || null;
       saveLicenseKey(cleanKey);
       saveLicenseState({
-        ...cached,
+        ...cached2,
         activated: true,
         lastChecked: now,
         key: cleanKey,
         installationId,
         planId: updatedPlanId,
-        expiresAt: apiRes.data.expiration || cached?.expiresAt || null,
+        expiresAt: apiRes.data.expiration || cached2?.expiresAt || null,
         graceExpiresAt: now + OFFLINE_GRACE_PERIOD_MS,
         isGracePeriod: false,
         isAppSumo: isAppSumoPlan(updatedPlanId),
@@ -8670,20 +8738,20 @@ async function validateLicenseKey(key) {
 }
 function evaluateOfflineGrace(key) {
   const lease = getHardwareLease();
-  const cached = getSavedLicenseState();
+  const cached2 = getSavedLicenseState();
   if (lease && lease.isActive && lease.licenseKey === key) {
     const guid = getMachineGuid();
     const payload = `${key}:${lease.installationId}:${lease.planId || null}:${lease.machineGuid}:${lease.lastValidatedAt}`;
     if (lease.machineGuid === guid && verifyHardwareSignature(payload, guid, lease.signature)) {
       if (Date.now() - lease.lastValidatedAt <= OFFLINE_GRACE_PERIOD_MS) {
-        if (cached) saveLicenseState({ ...cached, isGracePeriod: true });
+        if (cached2) saveLicenseState({ ...cached2, isGracePeriod: true });
         return { success: true, isPremium: true };
       }
       return { success: false, error: "Offline grace period expired. Please connect to the internet." };
     }
   }
-  if (cached && cached.activated && cached.key === key) {
-    if (Date.now() - (cached.lastChecked || 0) <= OFFLINE_GRACE_PERIOD_MS) {
+  if (cached2 && cached2.activated && cached2.key === key) {
+    if (Date.now() - (cached2.lastChecked || 0) <= OFFLINE_GRACE_PERIOD_MS) {
       return { success: true, isPremium: true };
     }
     return { success: false, error: "Offline grace period expired. Please connect to the internet." };
@@ -8692,10 +8760,10 @@ function evaluateOfflineGrace(key) {
 }
 async function deactivateLicenseKey() {
   const lease = getHardwareLease();
-  const cached = getSavedLicenseState();
-  const installationId = lease?.installationId || cached?.installationId;
+  const cached2 = getSavedLicenseState();
+  const installationId = lease?.installationId || cached2?.installationId;
   if (installationId) {
-    const key = lease?.licenseKey || cached?.key || getSavedLicenseKey();
+    const key = lease?.licenseKey || cached2?.key || getSavedLicenseKey();
     const guid = lease?.machineGuid || getMachineGuid();
     await deactivateFreemiusInstallation(installationId, key || void 0, guid).catch(() => {
     });
@@ -8708,13 +8776,13 @@ async function checkPremiumStatus() {
     if (shouldBypassGatekeep()) return true;
     const key = getSavedLicenseKey();
     if (!key) return false;
-    const cached = getSavedLicenseState();
-    if (!cached || !cached.activated) return false;
+    const cached2 = getSavedLicenseState();
+    if (!cached2 || !cached2.activated) return false;
     if (process.env.FORCE_GATEKEEP === "1") {
       const validation2 = await validateLicenseKey(key);
       return validation2.success;
     }
-    if (Date.now() - (cached.lastChecked || 0) < ONLINE_CHECK_INTERVAL_MS) return true;
+    if (Date.now() - (cached2.lastChecked || 0) < ONLINE_CHECK_INTERVAL_MS) return true;
     const validation = await validateLicenseKey(key);
     return validation.success;
   } catch (e) {
@@ -8741,14 +8809,14 @@ const handleDeepLink = (url) => {
       const key = urlObj.searchParams.get("key") || urlObj.searchParams.get("license_key");
       const email = urlObj.searchParams.get("email") || urlObj.searchParams.get("user_email") || void 0;
       if (key) {
-        activateLicenseKey(key, email).then((result) => {
+        activateLicenseKey(key, email).then((result2) => {
           if (global.appOverlayView && !global.appOverlayView.webContents.isDestroyed()) {
             global.appOverlayView.webContents.send("app.deep-link.license", {
               key,
               email,
-              success: result.success,
-              requiresEmail: result.requiresEmail,
-              error: result.error
+              success: result2.success,
+              requiresEmail: result2.requiresEmail,
+              error: result2.error
             });
           }
         });
@@ -8927,9 +8995,9 @@ async function extractFromMatchingPane(ses, domainFragment, extractorScript, tim
         const timeoutPromise = new Promise(
           (resolve) => setTimeout(() => resolve(null), timeoutMs)
         );
-        const result = await Promise.race([evalPromise, timeoutPromise]);
-        if (typeof result === "string" && result.trim()) {
-          return result.trim();
+        const result2 = await Promise.race([evalPromise, timeoutPromise]);
+        if (typeof result2 === "string" && result2.trim()) {
+          return result2.trim();
         }
       }
     }
@@ -10098,38 +10166,38 @@ function generateClientHints(chromeVersion = DEFAULT_CHROME_VERSION, platform = 
 }
 function sanitizeRequestHeaders(headers, clientHints, targetUrl) {
   if (!headers || typeof headers !== "object") return {};
-  const result = { ...headers };
+  const result2 = { ...headers };
   if (targetUrl && isGoogleAuthUrl(targetUrl)) {
-    const uaKey2 = Object.keys(result).find((k) => k.toLowerCase() === "user-agent") || "User-Agent";
-    result[uaKey2] = FIREFOX_AUTH_UA;
-    for (const key of Object.keys(result)) {
+    const uaKey2 = Object.keys(result2).find((k) => k.toLowerCase() === "user-agent") || "User-Agent";
+    result2[uaKey2] = FIREFOX_AUTH_UA;
+    for (const key of Object.keys(result2)) {
       if (key.toLowerCase().startsWith("sec-ch-ua")) {
-        delete result[key];
+        delete result2[key];
       }
     }
-    return result;
+    return result2;
   }
-  const uaKey = Object.keys(result).find((k) => k.toLowerCase() === "user-agent") || "User-Agent";
-  result[uaKey] = cleanUserAgent(result[uaKey]);
+  const uaKey = Object.keys(result2).find((k) => k.toLowerCase() === "user-agent") || "User-Agent";
+  result2[uaKey] = cleanUserAgent(result2[uaKey]);
   const clientHintKeys = /* @__PURE__ */ new Set([
     "sec-ch-ua",
     "sec-ch-ua-mobile",
     "sec-ch-ua-platform",
     "sec-ch-ua-full-version-list"
   ]);
-  for (const key of Object.keys(result)) {
+  for (const key of Object.keys(result2)) {
     const lower = key.toLowerCase();
     if (clientHintKeys.has(lower) && lower !== key) {
-      delete result[key];
+      delete result2[key];
     }
   }
-  result["sec-ch-ua"] = clientHints["sec-ch-ua"];
-  result["sec-ch-ua-mobile"] = clientHints["sec-ch-ua-mobile"];
-  result["sec-ch-ua-platform"] = clientHints["sec-ch-ua-platform"];
-  result["sec-ch-ua-full-version-list"] = clientHints["sec-ch-ua-full-version-list"];
-  const langKey = Object.keys(result).find((k) => k.toLowerCase() === "accept-language") || "Accept-Language";
-  result[langKey] = "en-US,en;q=0.9";
-  return result;
+  result2["sec-ch-ua"] = clientHints["sec-ch-ua"];
+  result2["sec-ch-ua-mobile"] = clientHints["sec-ch-ua-mobile"];
+  result2["sec-ch-ua-platform"] = clientHints["sec-ch-ua-platform"];
+  result2["sec-ch-ua-full-version-list"] = clientHints["sec-ch-ua-full-version-list"];
+  const langKey = Object.keys(result2).find((k) => k.toLowerCase() === "accept-language") || "Accept-Language";
+  result2[langKey] = "en-US,en;q=0.9";
+  return result2;
 }
 let activeAuthWindow = null;
 function isProviderAuthComplete(providerId, url) {
@@ -10543,10 +10611,10 @@ class MultiPaneSearchCoordinator {
       }
     }
   }
-  handlePaneResult(paneId, result) {
-    const total = typeof result.matches === "number" ? result.matches : typeof result.numberOfMatches === "number" ? result.numberOfMatches : 0;
-    const active = result.activeMatchOrdinal || 0;
-    const reqId = result.requestId || 0;
+  handlePaneResult(paneId, result2) {
+    const total = typeof result2.matches === "number" ? result2.matches : typeof result2.numberOfMatches === "number" ? result2.numberOfMatches : 0;
+    const active = result2.activeMatchOrdinal || 0;
+    const reqId = result2.requestId || 0;
     const existing = this.paneResults.get(paneId);
     if (existing && reqId > 0 && existing.requestId > 0 && reqId < existing.requestId) {
       return this.aggregateResults();
@@ -11193,11 +11261,11 @@ function evaluateWindowOpenRequest(url, disposition, features) {
 function generateCodeVerifier(length = 64) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
   const bytes = crypto.randomBytes(length);
-  let result = "";
+  let result2 = "";
   for (let i = 0; i < length; i++) {
-    result += chars[bytes[i] % chars.length];
+    result2 += chars[bytes[i] % chars.length];
   }
-  return result;
+  return result2;
 }
 function generateCodeChallenge(verifier) {
   return crypto.createHash("sha256").update(verifier).digest("base64url");
@@ -11827,6 +11895,46 @@ function cleanupRelay(state) {
     }
   }
 }
+const PROXY_SUFFIX = ".translate.goog";
+const PROXY_QUERY_PREFIX = "_x_tr_";
+function isValidHostname(host) {
+  if (host.length < 3 || host.length > 253) return false;
+  const labels = host.split(".");
+  if (labels.length < 2) return false;
+  if (labels.some((label) => label.length === 0 || label.length > 63)) return false;
+  const tld = labels[labels.length - 1];
+  if (!/^[a-z]{2,63}$/.test(tld) && !/^xn--[a-z0-9-]+$/.test(tld)) return false;
+  return labels.every((label) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(label));
+}
+function decodeTranslateProxyHost(rawHost) {
+  const host = rawHost.toLowerCase();
+  if (!host.endsWith(PROXY_SUFFIX)) return null;
+  const encoded = host.slice(0, -PROXY_SUFFIX.length);
+  if (!encoded || !encoded.includes("-")) return null;
+  const decoded = encoded.replace(/--/g, "\0").replace(/-/g, ".").replace(/\u0000/g, "-");
+  return isValidHostname(decoded) ? decoded : null;
+}
+function unwrapTranslateProxyUrl(raw) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const host = decodeTranslateProxyHost(url.hostname);
+  if (!host) return null;
+  url.protocol = "https:";
+  url.hostname = host;
+  url.port = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (key.toLowerCase().startsWith(PROXY_QUERY_PREFIX)) url.searchParams.delete(key);
+  }
+  return url.toString();
+}
+function resolveTranslateProxy(raw) {
+  return unwrapTranslateProxyUrl(raw) ?? raw;
+}
 const SYSTEM_PROTOCOLS = [
   "mailto:",
   "tel:",
@@ -11850,9 +11958,10 @@ function sendToOverlay(channel, ...args) {
 }
 function handleLinkOpenIntent(intent) {
   if (!intent.url || !intent.url.trim()) return;
-  const urlLower = intent.url.trim().toLowerCase();
+  const url = resolveTranslateProxy(intent.url.trim());
+  const urlLower = url.toLowerCase();
   if (SYSTEM_PROTOCOLS.some((proto) => urlLower.startsWith(proto))) {
-    electron.shell.openExternal(intent.url).catch(() => {
+    electron.shell.openExternal(url).catch(() => {
     });
     return;
   }
@@ -11861,7 +11970,7 @@ function handleLinkOpenIntent(intent) {
     sourcePaneId = viewRegistry.getPaneIdByWebContentsId(intent.sourceWebContentsId);
   }
   sendToOverlay("open-in-new-pane", {
-    url: intent.url,
+    url,
     sourcePaneId,
     disposition: intent.disposition || "split-or-tab",
     isBackground: intent.isBackground ?? false
@@ -11885,14 +11994,15 @@ function initLinkIntentRouter() {
 }
 function handleWebContentsWindowOpen(webContents) {
   webContents.setWindowOpenHandler((details) => {
+    const targetUrl = resolveTranslateProxy(details.url);
     const decision = evaluateWindowOpenRequest(
-      details.url,
+      targetUrl,
       details.disposition,
       details.features
     );
     if (decision.type === "SYSTEM_AUTH_RELAY") {
-      startAuthRelay(details.url).catch(() => {
-        electron.shell.openExternal(details.url);
+      startAuthRelay(targetUrl).catch(() => {
+        electron.shell.openExternal(targetUrl);
       });
       return { action: "deny" };
     }
@@ -11915,7 +12025,7 @@ function handleWebContentsWindowOpen(webContents) {
             __dirname,
             process.platform === "linux" ? "../../assets/icon.png" : "../../assets/icon.ico"
           ),
-          userAgent: isGoogleAuthUrl(details.url) ? FIREFOX_AUTH_UA : void 0,
+          userAgent: isGoogleAuthUrl(targetUrl) ? FIREFOX_AUTH_UA : void 0,
           webPreferences: {
             // EXPERIMENT (uncommitted): document-start passkey suppression,
             // same main-world preload rationale as googleAuthModal.ts.
@@ -12307,14 +12417,14 @@ function findPaneIdBySender(panes2, senderId) {
 }
 function registerPaneIpcHandlers(panes2) {
   electron.ipcMain.on(IPC_CHANNELS.VIEW.SET_AUDIO_MUTED, (_e, id, muted) => {
-    panes2.get(id)?.webContents.setAudioMuted(muted);
+    panes2.get(id)?.webContents?.setAudioMuted(muted);
   });
   electron.ipcMain.on(IPC_CHANNELS.VIEW.RELOAD, (_e, id) => {
-    panes2.get(id)?.webContents.reload();
+    panes2.get(id)?.webContents?.reload();
   });
   electron.ipcMain.on(IPC_CHANNELS.VIEW.GO_BACK, (_e, id) => {
     const v = panes2.get(id);
-    if (!v || v.webContents.isDestroyed()) return;
+    if (!v || !v.webContents || v.webContents.isDestroyed()) return;
     const nav = v.webContents.navigationHistory;
     if (nav && typeof nav.canGoBack === "function" && nav.canGoBack()) {
       const all = nav.getAllEntries();
@@ -12330,7 +12440,7 @@ function registerPaneIpcHandlers(panes2) {
   });
   electron.ipcMain.on(IPC_CHANNELS.VIEW.GO_FORWARD, (_e, id) => {
     const v = panes2.get(id);
-    if (!v || v.webContents.isDestroyed()) return;
+    if (!v || !v.webContents || v.webContents.isDestroyed()) return;
     const nav = v.webContents.navigationHistory;
     if (nav && typeof nav.canGoForward === "function" && nav.canGoForward()) {
       const all = nav.getAllEntries();
@@ -12346,7 +12456,7 @@ function registerPaneIpcHandlers(panes2) {
   });
   electron.ipcMain.on(IPC_CHANNELS.VIEW.GO_TO_INDEX, (_e, id, index) => {
     const v = panes2.get(id);
-    if (v && !v.webContents.isDestroyed() && typeof index === "number") {
+    if (v && v.webContents && !v.webContents.isDestroyed() && typeof index === "number") {
       const nav = v.webContents.navigationHistory;
       if (nav && typeof nav.goToIndex === "function") {
         nav.goToIndex(index);
@@ -12355,7 +12465,7 @@ function registerPaneIpcHandlers(panes2) {
   });
   electron.ipcMain.handle(IPC_CHANNELS.VIEW.GET_NAV_HISTORY, (_e, id) => {
     const v = panes2.get(id);
-    if (!v || v.webContents.isDestroyed()) {
+    if (!v || !v.webContents || v.webContents.isDestroyed()) {
       const desc = cryoVault.retrieveDescriptor(id);
       if (desc?.navEntries && desc.navEntries.length > 0) {
         const activeIdx = desc.navActiveIndex ?? desc.navEntries.length - 1;
@@ -12394,20 +12504,20 @@ function registerPaneIpcHandlers(panes2) {
   });
   electron.ipcMain.on("view.zoomIn", (_e, id) => {
     const v = panes2.get(id);
-    if (v) v.webContents.setZoomLevel(v.webContents.getZoomLevel() + 0.5);
+    if (v?.webContents) v.webContents.setZoomLevel(v.webContents.getZoomLevel() + 0.5);
   });
   electron.ipcMain.on("view.zoomOut", (_e, id) => {
     const v = panes2.get(id);
-    if (v) v.webContents.setZoomLevel(v.webContents.getZoomLevel() - 0.5);
+    if (v?.webContents) v.webContents.setZoomLevel(v.webContents.getZoomLevel() - 0.5);
   });
   electron.ipcMain.on("view.zoomReset", (_e, id) => {
-    panes2.get(id)?.webContents.setZoomLevel(0);
+    panes2.get(id)?.webContents?.setZoomLevel(0);
   });
   electron.ipcMain.on("view.findInPage", (_e, id, text, opts) => {
-    panes2.get(id)?.webContents.findInPage(text, opts);
+    panes2.get(id)?.webContents?.findInPage(text, opts);
   });
   electron.ipcMain.on("view.stopFindInPage", (_e, id, action) => {
-    panes2.get(id)?.webContents.stopFindInPage(action);
+    panes2.get(id)?.webContents?.stopFindInPage(action);
   });
   electron.ipcMain.on("pane.media-timestamp", (e, p) => {
     const id = findPaneIdBySender(panes2, e.sender.id);
@@ -12526,7 +12636,7 @@ function createPane(win, req) {
   bindGuestCursor(view.webContents, req.paneId);
   forwardGuestEvents(win, req.paneId, view, req.partition);
   panes.set(req.paneId, view);
-  viewRegistry.registerView(req.paneId, view, req.partition);
+  viewRegistry.registerView(req.paneId, view, pId || "main");
   audioMatrix.registerPane(req.paneId, view.webContents);
   let finalUrl = req.url;
   let navEntries = req.navEntries;
@@ -12541,6 +12651,7 @@ function createPane(win, req) {
     navEntries = desc.navEntries;
     navActiveIndex = desc.navActiveIndex ?? navActiveIndex;
   }
+  if (finalUrl) finalUrl = resolveTranslateProxy(finalUrl);
   hibernationEngine.registerPane(req.paneId, finalUrl, req.partition);
   hibernationEngine.registerActivity(req.paneId);
   viewRegistry.deleteHibernated(req.paneId);
@@ -12566,7 +12677,7 @@ function createPane(win, req) {
 }
 function setPaneBounds(win, paneId, rect) {
   const view = panes.get(paneId);
-  if (!view) return;
+  if (!view || !view.webContents || view.webContents.isDestroyed()) return;
   const isHidden = rect.x <= -5e3 || rect.width <= 1 || rect.height <= 1;
   if (isHidden) {
     ghostPool.stashPane(win, paneId, view.webContents.getURL());
@@ -12578,7 +12689,9 @@ function setPaneBounds(win, paneId, rect) {
   const dpr = devicePixelRatioFor(win);
   const phys = toPhysicalRect(rect, dpr);
   placePane(win, paneId, view, { ...phys, cssLeft: rect.x, cssTop: rect.y });
-  view.webContents.invalidate();
+}
+function setAllPaneBounds(win, boundsMap) {
+  for (const [paneId, rect] of Object.entries(boundsMap)) setPaneBounds(win, paneId, rect);
 }
 function destroyPane(win, paneId, keepHibernated = false) {
   const view = panes.get(paneId);
@@ -12642,6 +12755,10 @@ function initPaneLifecycle(getWindow) {
     const w = getWindow();
     if (w) setPaneBounds(w, paneId, rect);
   });
+  electron.ipcMain.on(IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, (_e, boundsMap) => {
+    const w = getWindow();
+    if (w) setAllPaneBounds(w, boundsMap);
+  });
   electron.ipcMain.on(IPC_CHANNELS.VIEW.DESTROY_PANE, (_e, paneId) => {
     const w = getWindow();
     if (w) destroyPane(w, paneId);
@@ -12650,8 +12767,9 @@ function initPaneLifecycle(getWindow) {
     const w = getWindow();
     if (w) updatePaneProfile(w, paneId, profileId);
   });
-  electron.ipcMain.on(IPC_CHANNELS.VIEW.NAVIGATE, async (_e, id, url) => {
-    if (!url?.trim()) return;
+  electron.ipcMain.on(IPC_CHANNELS.VIEW.NAVIGATE, async (_e, id, rawUrl) => {
+    if (!rawUrl?.trim()) return;
+    const url = resolveTranslateProxy(rawUrl.trim());
     const w = getWindow();
     hibernationEngine.updatePaneUrl(id, url);
     hibernationEngine.setActivePane(id);
@@ -12693,12 +12811,3558 @@ function initPaneLifecycle(getWindow) {
   initPaneSuperpowerIpc(panes, getWindow);
   initShadowStateIpc();
 }
+function trackerHostsFromText(text) {
+  const hosts = /* @__PURE__ */ new Set();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("!") || line.startsWith("[") || line.startsWith("@@")) continue;
+    if (!line.startsWith("||")) continue;
+    const match = /^\|\|([a-z0-9.-]+)(?:[\^/]|$)/i.exec(line);
+    if (match) hosts.add(match[1].toLowerCase());
+  }
+  return hosts;
+}
+const MAX_VENDORS_PER_CLIENT = 2e3;
+const MAX_RECENT_PER_CLIENT = 48;
+const FLUSH_EVERY$1 = 64;
+function evictIfNeeded(rows) {
+  if (rows.size <= MAX_VENDORS_PER_CLIENT) return;
+  let oldestKey = null;
+  let oldestAt = Number.POSITIVE_INFINITY;
+  for (const [key, row] of rows) {
+    if (row.lastSeen < oldestAt) {
+      oldestAt = row.lastSeen;
+      oldestKey = key;
+    }
+  }
+  if (oldestKey !== null) rows.delete(oldestKey);
+}
+function emptyClient() {
+  return { rows: /* @__PURE__ */ new Map(), recent: [], inspected: 0, dirty: 0 };
+}
+function createLedger(store2) {
+  const clients = /* @__PURE__ */ new Map();
+  function ledgerFor(clientId) {
+    const existing = clients.get(clientId);
+    if (existing) return existing;
+    const created = emptyClient();
+    clients.set(clientId, created);
+    try {
+      const saved = store2?.load(clientId);
+      if (saved) {
+        created.inspected = saved.inspected;
+        for (const row of saved.vendors) {
+          created.rows.set(row.vendor.toLowerCase(), {
+            vendor: row.vendor.toLowerCase(),
+            blocked: row.blocked,
+            allowed: row.allowed,
+            lastSeen: row.lastSeen
+          });
+        }
+      }
+    } catch {
+      clients.set(clientId, created);
+    }
+    return created;
+  }
+  function flush(clientId) {
+    if (!store2) return;
+    const client = clients.get(clientId);
+    if (!client || client.dirty === 0) return;
+    const vendors = [...client.rows.values()].sort((a, b) => b.blocked - a.blocked).slice(0, 200).map((row) => Object.freeze({ ...row }));
+    let blocked = 0;
+    let allowed = 0;
+    for (const row of client.rows.values()) {
+      blocked += row.blocked;
+      allowed += row.allowed;
+    }
+    try {
+      store2.save(clientId, { blocked, allowed, inspected: client.inspected, vendors });
+      client.dirty = 0;
+    } catch {
+      client.dirty = 0;
+    }
+  }
+  return {
+    record(clientId, vendor, blocked, at, detail) {
+      const client = ledgerFor(clientId);
+      const key = vendor.toLowerCase();
+      const row = client.rows.get(key) ?? { vendor: key, blocked: 0, allowed: 0, lastSeen: at };
+      client.rows.set(key, {
+        vendor: row.vendor,
+        blocked: row.blocked + (blocked ? 1 : 0),
+        allowed: row.allowed + (blocked ? 0 : 1),
+        lastSeen: Math.max(row.lastSeen, at)
+      });
+      client.inspected += 1;
+      client.dirty += 1;
+      client.recent.unshift({
+        host: key,
+        blocked,
+        source: detail?.source ?? (blocked ? "ruleset" : "none"),
+        ruleId: detail?.ruleId ?? null,
+        packId: detail?.packId ?? null,
+        signals: detail?.signals ?? [],
+        at
+      });
+      if (client.recent.length > MAX_RECENT_PER_CLIENT) client.recent.length = MAX_RECENT_PER_CLIENT;
+      evictIfNeeded(client.rows);
+      if (client.dirty >= FLUSH_EVERY$1) flush(clientId);
+    },
+    snapshot(clientId) {
+      const client = ledgerFor(clientId);
+      return [...client.rows.values()].map((row) => Object.freeze({ ...row })).sort((a, b) => b.blocked - a.blocked || a.vendor.localeCompare(b.vendor));
+    },
+    totals(clientId) {
+      const client = ledgerFor(clientId);
+      let blocked = 0;
+      let allowed = 0;
+      for (const row of client.rows.values()) {
+        blocked += row.blocked;
+        allowed += row.allowed;
+      }
+      return { blocked, allowed, inspected: client.inspected };
+    },
+    recent(clientId) {
+      const client = ledgerFor(clientId);
+      const blocked = client.recent.filter((entry) => entry.blocked);
+      const allowed = client.recent.filter((entry) => !entry.blocked);
+      return [...blocked, ...allowed].slice(0, 24).map((entry) => Object.freeze({ ...entry }));
+    },
+    flush,
+    flushAll() {
+      for (const clientId of clients.keys()) flush(clientId);
+    },
+    forget(clientId) {
+      clients.set(clientId, emptyClient());
+      try {
+        store2?.save(clientId, { blocked: 0, allowed: 0, inspected: 0, vendors: [] });
+      } catch {
+        return;
+      }
+    }
+  };
+}
+function matchesDomain(host, domain) {
+  if (host === domain) return true;
+  if (!host.endsWith(domain)) return false;
+  const boundary = host.length - domain.length - 1;
+  return boundary >= 0 && host[boundary] === ".";
+}
+function isSameSiteHost(host, topHost) {
+  if (!host || !topHost) return false;
+  const a = host.toLowerCase();
+  const b = topHost.toLowerCase();
+  return a === b || matchesDomain(a, b);
+}
+function hostInSet(host, set) {
+  const labels = host.toLowerCase().split(".");
+  for (let i = 0; i < labels.length; i += 1) {
+    if (set.has(labels.slice(i).join("."))) return true;
+  }
+  return false;
+}
+function canonicalHosts(hosts) {
+  if (!hosts?.length) return [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const host of hosts) {
+    const normalised = host.trim().toLowerCase();
+    if (normalised) seen.add(normalised);
+  }
+  return Object.freeze([...seen].sort());
+}
+function createPolicy(input) {
+  const mode = input.mode ?? "standard";
+  return Object.freeze({
+    clientId: input.clientId,
+    mode,
+    enabled: input.enabled ?? true,
+    pausedHosts: canonicalHosts(input.pausedHosts),
+    allowedHosts: canonicalHosts(input.allowedHosts),
+    blockEvidence: input.blockEvidence ?? (mode === "strict" || mode === "aggressive")
+  });
+}
+function coversHost$1(hosts, host) {
+  const target = host.toLowerCase();
+  return hosts.some((entry) => matchesDomain(target, entry));
+}
+function isPausedFor(policy, host) {
+  return coversHost$1(policy.pausedHosts, host);
+}
+function isAllowedFor(policy, host) {
+  return coversHost$1(policy.allowedHosts, host);
+}
+function withPausedHost(policy, host) {
+  return createPolicy({
+    clientId: policy.clientId,
+    mode: policy.mode,
+    enabled: policy.enabled,
+    pausedHosts: [...policy.pausedHosts, host],
+    allowedHosts: policy.allowedHosts,
+    blockEvidence: policy.blockEvidence
+  });
+}
+function withoutPausedHost(policy, host) {
+  const target = host.toLowerCase();
+  return createPolicy({
+    clientId: policy.clientId,
+    mode: policy.mode,
+    enabled: policy.enabled,
+    pausedHosts: policy.pausedHosts.filter((entry) => entry !== target),
+    allowedHosts: policy.allowedHosts,
+    blockEvidence: policy.blockEvidence
+  });
+}
+function withAllowedHost(policy, host) {
+  return createPolicy({
+    clientId: policy.clientId,
+    mode: policy.mode,
+    enabled: policy.enabled,
+    pausedHosts: policy.pausedHosts,
+    allowedHosts: [...policy.allowedHosts, host],
+    blockEvidence: policy.blockEvidence
+  });
+}
+function withoutAllowedHost(policy, host) {
+  const target = host.toLowerCase();
+  return createPolicy({
+    clientId: policy.clientId,
+    mode: policy.mode,
+    enabled: policy.enabled,
+    pausedHosts: policy.pausedHosts,
+    allowedHosts: policy.allowedHosts.filter((entry) => entry !== target),
+    blockEvidence: policy.blockEvidence
+  });
+}
+const SEED_ADVERTISING_RULES = `
+! Curated advertising, analytics and session-replay hosts.
+! The signed list bundle replaces this seed; the app always falls back to it.
+! Advertising exchanges and networks
+||doubleclick.net^
+||googleadservices.com^
+||googlesyndication.com^
+||googleadmod.com^
+||2mdn.net^
+||adnxs.com^
+||adsrvr.org^
+||casalemedia.com^
+||criteo.com^
+||criteo.net^
+||taboola.com^
+||outbrain.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||smartadserver.com^
+||teads.tv^
+||spotxchange.com^
+||sharethrough.net^
+||bidswitch.net^
+||33across.com^
+||amazon-adsystem.com^
+||media.net^
+||advertising.com^
+||serving-sys.com^
+||adform.net^
+||adcolony.com^
+||applovin.com^
+||inmobi.com^
+||unityads.unity3d.com^
+||vungle.com^
+||chartboost.com^
+||ironsrc.com^
+||mopub.com^
+||tapjoy.com^
+||supersonicads.com^
+||moloco.com^
+||liftoff.io^
+||admob.com^
+||adsense.com^
+||adroll.com^
+||yieldmo.com^
+||gumgum.com^
+||sovrn.com^
+||lijit.com^
+||indexexchange.com^
+||33across.co.uk^
+||triplelift.com^
+||conversantmedia.com^
+||tremorhub.com^
+||telaria.com^
+||undertone.com^
+||districtm.io^
+||stickyadstv.com^
+||emxdgt.com^
+||gammassp.com^
+||ibillboard.com^
+||zedo.com^
+||adap.tv^
+||tribalfusion.com^
+||exponential.com^
+||valueclick.com^
+||fastclick.net^
+||buysellads.com^
+||carbonads.net^
+||revcontent.com^
+||mgid.com^
+||bidvertiser.com^
+||propellerads.com^
+||popads.net^
+||exoclick.com^
+||juicyads.com^
+||trafficjunky.net^
+||adsterra.com^
+||hilltopads.net^
+||clickadu.com^
+! Measurement, verification and attribution
+||moatads.com^
+||doubleverify.com^
+||adsafeprotected.com^
+||imasdk.googleapis.com^
+||scorecardresearch.com^
+||comscore.com^
+||nielsen.com^
+||quantcast.com^
+||quantserve.com^
+||adloox.com^
+||meetrics.net^
+||adverline.com^
+||adkernel.com^
+||adlightning.com^
+||confiant.com^
+||geoedge.be^
+||pixalate.com^
+||clean.gg^
+`;
+const SEED_ANALYTICS_RULES = `
+! Analytics and product telemetry
+||google-analytics.com^
+||googletagmanager.com^
+||googletagservices.com^
+||analytics.google.com^
+||stats.g.doubleclick.net^
+||hotjar.com^
+||hotjar.io^
+||clarity.ms^
+||mixpanel.com^
+||segment.io^
+||segment.com^
+||amplitude.com^
+||heapanalytics.com^
+||fullstory.com^
+||mouseflow.com^
+||crazyegg.com^
+||optimizely.com^
+||chartbeat.com^
+||statcounter.com^
+||matomo.cloud^
+||plausible.io^
+||kissmetrics.com^
+||woopra.com^
+||newrelic.com^
+||nr-data.net^
+||datadoghq-browser-agent.com^
+||bugsnag.com^
+||rollbar.com^
+||sentry.io^
+||logrocket.com^
+||lr-ingest.io^
+||smartlook.com^
+||inspectlet.com^
+||luckyorange.com^
+||sessioncam.com^
+||decibelinsight.com^
+||contentsquare.net^
+||quantummetric.com^
+||glassboxdigital.io^
+||clicktale.net^
+||userzoom.com^
+||vwo.com^
+||abtasty.com^
+||kameleoon.com^
+||dynamicyield.com^
+||hubspot.com^
+||hs-scripts.com^
+||hs-analytics.net^
+||hsforms.net^
+||marketo.net^
+||mktoresp.com^
+||pardot.com^
+||salesforce.com^
+||intercom.io^
+||intercomcdn.com^
+||drift.com^
+||livechatinc.com^
+||zendesk.com^
+||zdassets.com^
+||tawk.to^
+||crisp.chat^
+||olark.com^
+||tidio.com^
+! Tag managers and first-party proxies
+||tagcommander.com^
+||commandersact.com^
+||tealium.com^
+||tealiumiq.com^
+||ensighten.com^
+||signal.co^
+||boomerang.com^
+`;
+const SEED_IDENTITY_RULES = `
+! Identity, data brokers and audience sync
+||demdex.net^
+||omtrdc.net^
+||everesttech.net^
+||adobedtm.com^
+||2o7.net^
+||krxd.net^
+||rlcdn.com^
+||liveintent.com^
+||liveramp.com^
+||tapad.com^
+||thetradedesk.com^
+||adsrvr.com^
+||bluekai.com^
+||exelator.com^
+||agkn.com^
+||mathtag.com^
+||turn.com^
+||zeotap.com^
+||neustar.biz^
+||id5-sync.com^
+||sharedid.org^
+||crwdcntrl.net^
+||lotame.com^
+||addthis.com^
+||sharethis.com^
+||exactag.com^
+||pippio.com^
+||adsymptotic.com^
+||sitescout.com^
+||simpli.fi^
+||eyeota.net^
+||audienceproject.com^
+||pushnami.com^
+||onesignal.com^
+! Social pixels and embeds (subdomains only, never the platform itself)
+||connect.facebook.net^
+||graph.facebook.com^
+||pixel.facebook.com^
+||analytics.tiktok.com^
+||business-api.tiktok.com^
+||ads-twitter.com^
+||static.ads-twitter.com^
+||analytics.twitter.com^
+||ads.linkedin.com^
+||px.ads.linkedin.com^
+||snap.licdn.com^
+||sc-static.net^
+||tr.snapchat.com^
+||ct.pinterest.com^
+||log.pinterest.com^
+`;
+const SEED_COMMERCE_RULES = `
+! Affiliate and conversion tracking
+||appsflyer.com^
+||adjust.com^
+||branch.io^
+||kochava.com^
+||singular.net^
+||tenjin.io^
+||impact.com^
+||impactradius.com^
+||cj.com^
+||commission-junction.com^
+||rakutenadvertising.com^
+||shareasale.com^
+||awin.com^
+||tradedoubler.com^
+||partnerize.com^
+||clickbank.net^
+||refersion.com^
+||postaffiliatepro.com^
+! Content recommendation and native ads
+||zergnet.com^
+||revcontent.com^
+||nativo.com^
+||plista.com^
+||dianomi.com^
+||ligatus.com^
+||content.ad^
+||adblade.com^
+! Push, pop and interstitial
+||pushengage.com^
+||izooto.com^
+||webpushr.com^
+||cleverpush.com^
+||sendpulse.com^
+||popcash.net^
+||adcash.com^
+! Misc trackers seen in agency stacks
+||adobeflash.com^
+||omappapi.com^
+||optinmonster.com^
+||sumo.com^
+||clickfunnels.com^
+||leadpages.net^
+||unbounce.com^
+||instapage.com^
+||proofpoint.com^
+||cloudfront-labs.amazonaws.com^
+`;
+const SEED_RULES = [
+  SEED_ADVERTISING_RULES,
+  SEED_ANALYTICS_RULES,
+  SEED_IDENTITY_RULES,
+  SEED_COMMERCE_RULES
+].join("\n");
+const EVIDENCE_BLOCK_THRESHOLD = 0.7;
+const EVIDENCE_OBSERVE_THRESHOLD = 0.4;
+const IDENTIFIER_PARAMS = /* @__PURE__ */ new Set([
+  "gclid",
+  "fbclid",
+  "msclkid",
+  "ttclid",
+  "dclid",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "_ga",
+  "cid",
+  "uid",
+  "sid",
+  "client_id"
+]);
+const OPAQUE_VALUE = /^[A-Za-z0-9_-]{16,}$/;
+function hasIdentifierParam(url) {
+  const queryStart = url.indexOf("?");
+  if (queryStart < 0) return false;
+  for (const pair of url.slice(queryStart + 1).split("&")) {
+    const key = pair.split("=")[0]?.toLowerCase();
+    if (key && IDENTIFIER_PARAMS.has(key)) return true;
+  }
+  return false;
+}
+function hasOpaqueParam(url) {
+  const queryStart = url.indexOf("?");
+  if (queryStart < 0) return false;
+  for (const pair of url.slice(queryStart + 1).split("&")) {
+    const value = pair.slice(pair.indexOf("=") + 1);
+    if (pair.includes("=") && OPAQUE_VALUE.test(value)) return true;
+  }
+  return false;
+}
+function scoreEvidence(input) {
+  const signals = [];
+  let score = 0;
+  if (!isSameSiteHost(input.context.host, input.context.topHost)) {
+    score += 0.1;
+    signals.push("third_party");
+  }
+  if (input.context.initiatorKind === "script" && !input.context.userGesture) {
+    score += 0.1;
+    signals.push("script_without_gesture");
+  }
+  if (hostInSet(input.context.host, input.knownTrackerHosts)) {
+    score += 0.25;
+    signals.push("tracker_family");
+  }
+  if (hasIdentifierParam(input.context.url)) {
+    score += 0.2;
+    signals.push("identifier_param");
+  }
+  if (hasOpaqueParam(input.context.url)) {
+    score += 0.1;
+    signals.push("opaque_param");
+  }
+  if (input.response && input.response.byteLength > 0 && input.response.byteLength < 2048) {
+    score += 0.1;
+    signals.push("tiny_response");
+  }
+  if (input.response?.setsCookie) {
+    score += 0.15;
+    signals.push("sets_cookie");
+  }
+  if (input.context.duringUnload) {
+    score += 0.1;
+    signals.push("during_unload");
+  }
+  if (input.response?.cnameTarget && hostInSet(input.response.cnameTarget, input.knownTrackerHosts)) {
+    score += 0.35;
+    signals.push("cname_to_tracker");
+  }
+  if (input.context.initiatorHost && hostInSet(input.context.initiatorHost, input.knownTrackerHosts)) {
+    score += 0.3;
+    signals.push("tracker_initiator");
+  }
+  if (input.prior?.trackerish) {
+    score += 0.25;
+    signals.push("prior_tracker_behaviour");
+  }
+  if (input.tagServerSignature) {
+    score += 0.55;
+    signals.push("first_party_tag_server");
+  }
+  return { score: Math.min(1, Number(score.toFixed(2))), signals };
+}
+const TAG_SERVER_THRESHOLD = 0.75;
+const GA_PATH = /\/(g|j|r|api)?\/?(collect|gtag\/js|gtm\.js|pagead\/)/i;
+const GA_QUERY = /(^|&)(tid|en|measurement_id|client_id|session_id|_ga|dl|dt|sid)=/i;
+function pathAndQuery(url) {
+  const queryStart = url.indexOf("?");
+  return {
+    path: queryStart < 0 ? url : url.slice(0, queryStart),
+    query: queryStart < 0 ? "" : `&${url.slice(queryStart + 1)}`
+  };
+}
+function detectTagServer(input) {
+  const { path: path2, query } = pathAndQuery(input.url);
+  const signals = [];
+  let score = 0;
+  if (GA_PATH.test(path2) || GA_QUERY.test(query)) {
+    score += 0.35;
+    signals.push("tag_payload_shape");
+  }
+  if ((input.method ?? "GET").toUpperCase() === "POST") {
+    score += 0.15;
+    signals.push("tag_post");
+  }
+  if (input.prior?.returnsJson) {
+    score += 0.2;
+    signals.push("tag_json_prior");
+  }
+  if (input.prior?.setsLongCookie) {
+    score += 0.2;
+    signals.push("tag_cookie_prior");
+  }
+  if (input.prior?.tagServer) {
+    score += 0.6;
+    signals.push("tag_server_prior");
+  }
+  const capped = Math.min(1, Number(score.toFixed(2)));
+  return { matched: capped >= TAG_SERVER_THRESHOLD, score: capped, signals };
+}
+const ALLOW$1 = { action: "allow", source: "none", observed: false };
+function isSameSite(host, topHost) {
+  return isSameSiteHost(host, topHost);
+}
+function decide(input) {
+  const { context, policy, matcher, evidence } = input;
+  if (policy.mode === "off" || !policy.enabled) {
+    return { action: "allow", source: "mode", observed: false };
+  }
+  if (!context.host) {
+    return ALLOW$1;
+  }
+  if (context.isMainFrame || context.resourceType === "document") {
+    return { action: "allow", source: "main_frame", observed: false };
+  }
+  if (isAllowedFor(policy, context.topHost) || isAllowedFor(policy, context.host)) {
+    return { action: "allow", source: "allowlist", observed: false };
+  }
+  if (isPausedFor(policy, context.topHost)) {
+    return { action: "allow", source: "pause", observed: false };
+  }
+  const match = matcher.matchRequest ? matcher.matchRequest({
+    url: context.url,
+    host: context.host,
+    sourceUrl: context.referrerUrl ?? null,
+    type: context.resourceType
+  }) : matcher.match(context.host);
+  const packId = match?.blocked && !match.exception ? input.packForRule?.(match.ruleId) ?? null : null;
+  if (isSameSite(context.host, context.topHost)) {
+    if (match?.blocked && !match.exception && packId) {
+      return {
+        action: "block",
+        source: "ruleset",
+        ruleId: match.ruleId,
+        packId,
+        observed: false
+      };
+    }
+    const verdict = detectTagServer({
+      url: context.url,
+      method: context.method,
+      prior: evidence?.prior ?? null
+    });
+    if (verdict.matched && (policy.mode === "strict" || policy.mode === "aggressive")) {
+      return {
+        action: "block",
+        source: "tag_server",
+        score: verdict.score,
+        signals: verdict.signals,
+        observed: true
+      };
+    }
+    return { ...ALLOW$1, score: verdict.score, signals: verdict.signals };
+  }
+  if (match?.exception) {
+    return { action: "allow", source: "exception", ruleId: match.ruleId, observed: false };
+  }
+  if (match?.blocked) {
+    return {
+      action: "block",
+      source: "ruleset",
+      ruleId: match.ruleId,
+      packId: packId ?? void 0,
+      observed: false
+    };
+  }
+  if (policy.mode === "light") {
+    return ALLOW$1;
+  }
+  if (!evidence) {
+    return ALLOW$1;
+  }
+  const { score, signals } = scoreEvidence(evidence);
+  if (score >= EVIDENCE_BLOCK_THRESHOLD && policy.blockEvidence) {
+    return { action: "block", source: "evidence", score, signals, observed: true };
+  }
+  if (score >= EVIDENCE_OBSERVE_THRESHOLD) {
+    return { action: "allow", source: "none", score, signals, observed: true };
+  }
+  return { ...ALLOW$1, score, signals };
+}
+function shouldRecord(context, decision) {
+  if (decision.source === "mode" || decision.source === "main_frame") return false;
+  if (decision.source === "pause" || decision.source === "allowlist") return false;
+  if (context.isMainFrame) return false;
+  return Boolean(decision.packId) || !isSameSite(context.host, context.topHost);
+}
+function recordDecision(ledger, clientId, context, decision, at) {
+  if (!shouldRecord(context, decision)) return;
+  ledger.record(clientId, context.host, decision.action === "block", at, {
+    source: decision.source,
+    ruleId: decision.ruleId,
+    packId: decision.packId,
+    signals: decision.signals
+  });
+}
+const modeSchema = zod.z.enum([
+  "off",
+  "standard",
+  "strict",
+  "light",
+  "balanced",
+  "aggressive"
+]);
+const policySchema = zod.z.object({
+  clientId: zod.z.string().min(1),
+  mode: modeSchema,
+  enabled: zod.z.boolean().default(true),
+  pausedHosts: zod.z.array(zod.z.string()).default([]),
+  allowedHosts: zod.z.array(zod.z.string()).default([]),
+  blockEvidence: zod.z.boolean().default(false)
+});
+const globalSchema = zod.z.object({
+  enabled: zod.z.boolean(),
+  strictByDefault: zod.z.boolean().optional()
+});
+const DEFAULT_GLOBAL = Object.freeze({ enabled: true });
+function parseGlobal(raw) {
+  if (!raw) return DEFAULT_GLOBAL;
+  try {
+    const parsed = globalSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return DEFAULT_GLOBAL;
+    return Object.freeze({ enabled: parsed.data.enabled });
+  } catch {
+    return DEFAULT_GLOBAL;
+  }
+}
+function serializeGlobal(settings) {
+  return JSON.stringify({ enabled: settings.enabled });
+}
+function parsePolicy(raw, clientId) {
+  if (!raw) return createPolicy({ clientId });
+  try {
+    const parsed = policySchema.safeParse(JSON.parse(raw));
+    if (!parsed.success || parsed.data.clientId !== clientId) return createPolicy({ clientId });
+    return createPolicy({
+      clientId,
+      mode: parsed.data.mode,
+      enabled: parsed.data.enabled,
+      pausedHosts: parsed.data.pausedHosts,
+      allowedHosts: parsed.data.allowedHosts,
+      blockEvidence: parsed.data.blockEvidence || parsed.data.mode === "strict" || parsed.data.mode === "aggressive"
+    });
+  } catch {
+    return createPolicy({ clientId });
+  }
+}
+function serializePolicy(policy) {
+  return JSON.stringify({
+    clientId: policy.clientId,
+    mode: policy.mode,
+    enabled: policy.enabled,
+    pausedHosts: policy.pausedHosts,
+    allowedHosts: policy.allowedHosts,
+    blockEvidence: policy.blockEvidence
+  });
+}
+const GLOBAL_KEY = "privacy:v1:global";
+function policyKey(clientId) {
+  return `privacy:v2:policy:${clientId}`;
+}
+function legacyPolicyKey(clientId) {
+  return `privacy:v1:policy:${clientId}`;
+}
+function createPolicyStore(meta2) {
+  return {
+    global() {
+      return parseGlobal(meta2.get(GLOBAL_KEY));
+    },
+    setGlobal(settings) {
+      meta2.set(GLOBAL_KEY, serializeGlobal(settings));
+    },
+    policy(clientId) {
+      if (!clientId) return createPolicy({ clientId: "default" });
+      const current = meta2.get(policyKey(clientId));
+      if (current) return parsePolicy(current, clientId);
+      return parsePolicy(meta2.get(legacyPolicyKey(clientId)), clientId);
+    },
+    savePolicy(policy) {
+      meta2.set(policyKey(policy.clientId), serializePolicy(policy));
+    }
+  };
+}
+function createPolicyCache(store2) {
+  const policies = /* @__PURE__ */ new Map();
+  let settings = null;
+  return {
+    global() {
+      if (settings === null) settings = store2.global();
+      return settings;
+    },
+    policy(clientId) {
+      const cached2 = policies.get(clientId);
+      if (cached2) return cached2;
+      const next = store2.policy(clientId);
+      policies.set(clientId, next);
+      return next;
+    },
+    isEnabled(clientId) {
+      if (!this.global().enabled) return false;
+      return this.policy(clientId).enabled;
+    },
+    invalidate(clientId) {
+      policies.delete(clientId);
+    },
+    invalidateGlobal() {
+      settings = null;
+    },
+    clear() {
+      policies.clear();
+      settings = null;
+    }
+  };
+}
+const GESTURE_WINDOW_MS = 1200;
+function createGestureTracker(windowMs = GESTURE_WINDOW_MS) {
+  const last = /* @__PURE__ */ new Map();
+  return {
+    note(id, at) {
+      last.set(id, at);
+    },
+    hasRecent(id, at) {
+      const seen = last.get(id);
+      if (seen === void 0) return false;
+      return at - seen >= 0 && at - seen <= windowMs;
+    },
+    forget(id) {
+      last.delete(id);
+    },
+    size: () => last.size
+  };
+}
+function initiatorKindFor(resourceType) {
+  if (resourceType === "xhr" || resourceType === "fetch" || resourceType === "ping") return "script";
+  if (resourceType === "mainFrame" || resourceType === "subFrame") return "user";
+  if (resourceType === "script" || resourceType === "image" || resourceType === "stylesheet" || resourceType === "font" || resourceType === "media") {
+    return "markup";
+  }
+  return null;
+}
+const MAX_HOSTS = 4e3;
+const HOST_TTL_MS = 6 * 60 * 60 * 1e3;
+function trackerish(row) {
+  return row.responses >= 2 && (row.json >= 2 || row.longCookie) && row.cookies >= 1;
+}
+function evict(rows, now) {
+  if (rows.size <= MAX_HOSTS) return;
+  let oldestKey = null;
+  let oldestAt = Number.POSITIVE_INFINITY;
+  for (const [key, row] of rows) {
+    if (row.lastAt < oldestAt) {
+      oldestAt = row.lastAt;
+      oldestKey = key;
+    }
+  }
+  if (oldestKey !== null) rows.delete(oldestKey);
+  for (const [key, row] of rows) {
+    if (now - row.lastAt > HOST_TTL_MS) rows.delete(key);
+  }
+}
+function createHostReputation() {
+  const rows = /* @__PURE__ */ new Map();
+  return {
+    observe(host, signals, tagServer, at) {
+      const key = host.toLowerCase();
+      const row = rows.get(key) ?? {
+        responses: 0,
+        tiny: 0,
+        cookies: 0,
+        json: 0,
+        longCookie: false,
+        tagServer: false,
+        lastAt: at
+      };
+      row.responses += 1;
+      if (signals.byteLength > 0 && signals.byteLength < 2048) row.tiny += 1;
+      if (signals.setsCookie) row.cookies += 1;
+      if (signals.isJson) row.json += 1;
+      if ((signals.cookieMaxAgeDays ?? 0) >= 180) row.longCookie = true;
+      if (tagServer) row.tagServer = true;
+      row.lastAt = at;
+      rows.set(key, row);
+      evict(rows, at);
+    },
+    get(host, at) {
+      const row = rows.get(host.toLowerCase());
+      if (!row) return null;
+      if (at - row.lastAt > HOST_TTL_MS) {
+        rows.delete(host.toLowerCase());
+        return null;
+      }
+      return Object.freeze({
+        responses: row.responses,
+        trackerish: trackerish(row),
+        returnsJson: row.json > 0,
+        setsLongCookie: row.longCookie,
+        tagServer: row.tagServer
+      });
+    },
+    forget(host) {
+      rows.delete(host.toLowerCase());
+    },
+    size: () => rows.size
+  };
+}
+const COSMETIC_LINE = /^([a-z0-9.*-]+)?#(@)?#(.+)$/i;
+function parseCosmeticRules(text) {
+  const rules = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("!") || line.startsWith("[")) continue;
+    const match = COSMETIC_LINE.exec(line);
+    if (!match) continue;
+    const selector = match[3].trim();
+    if (!selector || selector === "#") continue;
+    const host = match[1] ? match[1].toLowerCase() : null;
+    rules.push({ host, selector, exception: match[2] === "@" });
+  }
+  return { rules };
+}
+function hostMatches$1(ruleHost, host) {
+  return isSameSiteHost(host, ruleHost) || matchesDomain(host, ruleHost);
+}
+function buildCosmeticCss(host, ruleset) {
+  if (!host) return null;
+  const blocked = /* @__PURE__ */ new Set();
+  const exceptions = /* @__PURE__ */ new Set();
+  for (const rule of ruleset.rules) {
+    if (rule.host && !hostMatches$1(rule.host, host)) continue;
+    if (rule.exception) exceptions.add(rule.selector);
+    else blocked.add(rule.selector);
+  }
+  const selectors = [...blocked].filter((selector) => !exceptions.has(selector));
+  if (selectors.length === 0) return null;
+  return `${selectors.join(",\n")}{display:none!important}`;
+}
+async function applyCosmetics(target, css) {
+  if (!css) return false;
+  try {
+    if (target.isDestroyed()) return false;
+    await target.insertCSS(css, { cssOrigin: "user" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+const SEED_COSMETIC_RULES = `
+! Ad container shells that only exist to hold an ad
+##ins.adsbygoogle
+##.adsbygoogle
+##iframe[id^="google_ads_iframe"]
+##div[id^="google_ads_"]
+##div[id^="div-gpt-ad"]
+##div[id^="gpt-passback"]
+##[id^="taboola-"]
+##[id^="outbrain_widget"]
+##.trc_related_container
+##[id^="amzn_assoc_ad"]
+##[data-ad-slot]
+`;
+function headerValues(headers, name) {
+  const wanted = name.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === wanted) return headers[key] ?? [];
+  }
+  return [];
+}
+function cookieMaxAgeDays(headers) {
+  let days = 0;
+  for (const cookie of headerValues(headers, "set-cookie")) {
+    const maxAge = /max-age\s*=\s*(\d+)/i.exec(cookie);
+    if (maxAge) days = Math.max(days, Number(maxAge[1]) / 86400);
+    const expires = /expires\s*=\s*([^;]+)/i.exec(cookie);
+    if (expires) {
+      const at = Date.parse(expires[1]);
+      if (Number.isFinite(at)) days = Math.max(days, (at - Date.now()) / 864e5);
+    }
+  }
+  return Math.round(days);
+}
+function signalsFromResponse(input) {
+  const headers = input.responseHeaders ?? {};
+  const length = Number(headerValues(headers, "content-length")[0] ?? 0);
+  const type = headerValues(headers, "content-type")[0]?.toLowerCase() ?? "";
+  const cookies = headerValues(headers, "set-cookie");
+  return {
+    status: input.statusCode ?? 0,
+    byteLength: Number.isFinite(length) ? length : 0,
+    setsCookie: cookies.length > 0,
+    isJson: type.includes("json"),
+    cnameTarget: null,
+    cookieMaxAgeDays: cookies.length > 0 ? cookieMaxAgeDays(headers) : 0
+  };
+}
+function stripsCookies(signals) {
+  return signals.setsCookie && (signals.cookieMaxAgeDays ?? 0) >= 30;
+}
+function stripSetCookies(headers) {
+  const next = {};
+  let stripped = 0;
+  for (const [key, value] of Object.entries(headers)) {
+    const lower = key.toLowerCase();
+    if (lower === "set-cookie" || lower === "set-cookie2") {
+      stripped += value.length;
+      continue;
+    }
+    next[key] = value;
+  }
+  return { headers: next, stripped };
+}
+const LEDGER_SAVE_VENDORS = 200;
+function ledgerKey(clientId) {
+  return `privacy:v1:ledger:${clientId}`;
+}
+function isSnapshot(value) {
+  if (!value || typeof value !== "object") return false;
+  const row = value;
+  return typeof row.blocked === "number" && typeof row.allowed === "number" && typeof row.inspected === "number" && Array.isArray(row.vendors);
+}
+function parseLedgerSnapshot(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!isSnapshot(parsed)) return null;
+    const vendors = parsed.vendors.filter(
+      (row) => row && typeof row.vendor === "string" && typeof row.blocked === "number" && typeof row.allowed === "number" && typeof row.lastSeen === "number"
+    ).slice(0, LEDGER_SAVE_VENDORS);
+    return {
+      blocked: parsed.blocked,
+      allowed: parsed.allowed,
+      inspected: parsed.inspected,
+      vendors
+    };
+  } catch {
+    return null;
+  }
+}
+function serializeLedgerSnapshot(snapshot) {
+  return JSON.stringify({
+    blocked: snapshot.blocked,
+    allowed: snapshot.allowed,
+    inspected: snapshot.inspected,
+    vendors: snapshot.vendors.slice(0, LEDGER_SAVE_VENDORS)
+  });
+}
+function createLedgerStore(meta2) {
+  return {
+    load(clientId) {
+      return parseLedgerSnapshot(meta2.get(ledgerKey(clientId)));
+    },
+    save(clientId, snapshot) {
+      meta2.set(ledgerKey(clientId), serializeLedgerSnapshot(snapshot));
+    }
+  };
+}
+const LEVEL_RANK = {
+  light: 0,
+  balanced: 1,
+  aggressive: 2
+};
+function packLevelOf(mode) {
+  if (mode === "light") return "light";
+  if (mode === "aggressive" || mode === "strict") return "aggressive";
+  return "balanced";
+}
+function levelAllows(mode, min) {
+  return LEVEL_RANK[packLevelOf(mode)] >= LEVEL_RANK[min];
+}
+const YOUTUBE_FIXTURE = {
+  title: "YouTube: shells removed, skip clicked, video kept",
+  html: `<!doctype html><html><body>
+  <div id="player-ads">ad</div>
+  <div class="ytp-ad-overlay-container">overlay</div>
+  <ytd-display-ad-renderer>feed ad</ytd-display-ad-renderer>
+  <button class="ytp-ad-skip-button" onclick="window.__clicks=(window.__clicks||0)+1">skip</button>
+  <div id="content">video</div>
+</body></html>`,
+  expect: `document.querySelector("#player-ads") === null && document.querySelector("ytd-display-ad-renderer") === null && window.__clicks === 1 && document.querySelector("#content") !== null`
+};
+const WALLS_FIXTURE = {
+  title: "Wall: overlay removed, scroll restored, article kept",
+  html: `<!doctype html><html><body style="overflow:hidden">
+  <div id="adblock-modal" style="position:fixed;top:0;left:0;width:900px;height:700px;background:#fff;z-index:9">
+    Please disable your ad blocker to read this article.
+  </div>
+  <div id="article">the article</div>
+</body></html>`,
+  expect: `document.querySelector("#adblock-modal") === null && document.body.style.overflow !== "hidden" && document.querySelector("#article") !== null`
+};
+const REDDIT_FIXTURE = {
+  title: "Reddit: promoted post hidden by structure, renamed ad hidden by label, normal post kept",
+  html: `<!doctype html><html><body>
+  <shreddit-ad-post id="structured"><a slot="title" href="/user/x/comments/1">ExitLag</a><span>Ad</span></shreddit-ad-post>
+  <shreddit-post id="renamed"><a slot="title" href="/r/pics/comments/2">Deal</a><span class="promoted-label">Promoted</span></shreddit-post>
+  <shreddit-post id="real"><a slot="title" href="/r/pics/comments/3">My cat</a><span>r/pics</span></shreddit-post>
+  <article id="comment"><span>Ad</span><p>the comment text that mentions an ad</p></article>
+</body></html>`,
+  expect: `document.getElementById("structured").style.display === "none" && document.getElementById("renamed").style.display === "none" && document.getElementById("real").style.display !== "none" && document.getElementById("comment").style.display !== "none"`
+};
+const SOCIAL_FIXTURE = {
+  title: "Feed: sponsored post hidden, normal post kept",
+  html: `<!doctype html><html><body>
+  <div role="article" id="ad-post"><span dir="auto">Sponsored</span><p>buy</p></div>
+  <div role="article" id="real-post"><span dir="auto">My phone arrived</span></div>
+</body></html>`,
+  expect: `document.getElementById("ad-post").style.display === "none" && document.getElementById("real-post").style.display !== "none"`
+};
+const SPONSORED_SCRIPT = `(() => {
+  const LABELS = /^(sponsored|gesponsert|patrocinado|sponsorisé|anzeige|promoted|paid partnership)$/i;
+  const UNITS = '[role="article"], article, [data-pagelet^="FeedUnit"], [data-e2e="recommend-list-item-container"]';
+  const out = { hidden: 0 };
+  const hideUnit = (node) => {
+    const unit = node.closest ? node.closest(UNITS) : null;
+    if (unit && unit.style.display !== "none") {
+      unit.style.display = "none";
+      out.hidden += 1;
+    }
+  };
+  const scan = (root) => {
+    let nodes = [];
+    try {
+      nodes = root.querySelectorAll('span[dir="auto"], div[dir="auto"], a[role="link"] span, [data-e2e="video-desc"]');
+    } catch (_) {
+      return;
+    }
+    for (const node of nodes) {
+      const text = (node.textContent || "").trim();
+      if (text.length <= 24 && LABELS.test(text)) hideUnit(node);
+    }
+  };
+  scan(document);
+  let seen = 0;
+  const observer = new MutationObserver(() => {
+    if (typeof document === "undefined" || !document.documentElement) {
+      observer.disconnect();
+      return;
+    }
+    seen += 1;
+    if (seen > 3000) { observer.disconnect(); return; }
+    scan(document);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+  return out;
+})()`;
+const SOCIAL_PACK = {
+  id: "social",
+  title: "Sponsored feed posts",
+  minLevel: "balanced",
+  hosts: ["facebook.com", "instagram.com", "tiktok.com"],
+  network: [],
+  cosmetics: [],
+  hooks: [{ id: "social.sponsored", script: SPONSORED_SCRIPT, maxMutations: 3e3 }],
+  fixture: SOCIAL_FIXTURE
+};
+const REDDIT_PROMOTED_SCRIPT = `(() => {
+  const out = { hidden: 0 };
+  const UNITS = "shreddit-ad-post, shreddit-comments-page-ad, [data-ad-click-location], [data-before-content=\\"advertisement\\"]";
+  const POSTS = "shreddit-post, shreddit-ad-post, shreddit-comments-page-ad, article, [role=article]";
+  const LABELS = /^(ad|ads|promoted|promoted post|sponsored)$/i;
+  const hide = (node) => {
+    if (!node || !node.style) return;
+    if (node.style.getPropertyValue("display") === "none") return;
+    node.style.setProperty("display", "none", "important");
+    out.hidden += 1;
+  };
+  const sweep = () => {
+    try {
+      for (const node of document.querySelectorAll(UNITS)) hide(node);
+      const labels = document.querySelectorAll("span, div, a");
+      for (const node of labels) {
+        if (node.children.length > 2) continue;
+        const text = (node.textContent || "").trim();
+        if (text.length === 0 || text.length > 18 || !LABELS.test(text)) continue;
+        const unit = node.closest(POSTS);
+        if (unit && unit.querySelector("[slot=title], h1, h2, [data-testid=post-title]")) hide(unit);
+      }
+    } catch (_) {}
+  };
+  sweep();
+  let seen = 0;
+  const observer = new MutationObserver(() => {
+    if (typeof document === "undefined" || !document.documentElement) {
+      observer.disconnect();
+      return;
+    }
+    seen += 1;
+    if (seen > 2500) { observer.disconnect(); return; }
+    sweep();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+  return out;
+})()`;
+const REDDIT_PACK = {
+  id: "reddit",
+  title: "Reddit promoted posts",
+  minLevel: "balanced",
+  hosts: ["reddit.com"],
+  network: [
+    "||alb.reddit.com^",
+    "||redditstatic.com/ads/",
+    "||reddit.com/static/pixel.png$image"
+  ],
+  cosmetics: [
+    "reddit.com##shreddit-ad-post",
+    "reddit.com##shreddit-comments-page-ad",
+    "reddit.com##[data-ad-click-location]",
+    'reddit.com##[data-before-content="advertisement"]'
+  ],
+  hooks: [{ id: "reddit.promoted", script: REDDIT_PROMOTED_SCRIPT, maxMutations: 2500 }],
+  fixture: REDDIT_FIXTURE
+};
+const WALL_SCRIPT = `(() => {
+  const TEXT = /(ad ?block(er|ing)?|disable.{0,24}ad|turn off.{0,24}ad|whitelist|allow.{0,16}ads)/i;
+  const CANDIDATES = [
+    "[id*=adblock]", "[class*=adblock]",
+    "[id*=ad-block]", "[class*=ad-block]",
+    "[id*=adguard]", "[class*=overlay]",
+    "[role=dialog]", "dialog"
+  ];
+  const out = { removed: 0 };
+  const bigEnough = (el) => {
+    const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    if (!rect || !rect.width || !rect.height) return false;
+    const screen = (window.innerWidth || 1024) * (window.innerHeight || 768);
+    return rect.width * rect.height >= screen * 0.2;
+  };
+  const seen = new Set();
+  for (const selector of CANDIDATES) {
+    for (const el of document.querySelectorAll(selector)) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const style = window.getComputedStyle(el);
+      if (style.position !== "fixed" && style.position !== "absolute") continue;
+      if (!bigEnough(el)) continue;
+      if (!TEXT.test(el.textContent || "")) continue;
+      el.remove();
+      out.removed += 1;
+      document.documentElement.style.overflow = "";
+      if (document.body) document.body.style.overflow = "";
+      return out;
+    }
+  }
+  return out;
+})()`;
+const WALLS_PACK = {
+  id: "walls",
+  title: "Adblock walls",
+  minLevel: "balanced",
+  hosts: ["*"],
+  network: [],
+  cosmetics: [],
+  hooks: [{ id: "walls.remove", script: WALL_SCRIPT, maxMutations: 1 }],
+  fixture: WALLS_FIXTURE
+};
+const YOUTUBE_SKIP_SCRIPT = `(() => {
+  const SKIP = ".ytp-ad-skip-button,.ytp-skip-ad-button,.ytp-ad-skip-button-modern";
+  const SHELLS = [
+    "#player-ads",
+    ".ytp-ad-overlay-container",
+    ".ytp-ad-module",
+    "#masthead-ad",
+    "ytd-display-ad-renderer",
+    "ytd-ad-slot-renderer",
+    "ytd-in-feed-ad-layout-renderer",
+    "ytd-promoted-video-renderer",
+    "ytd-compact-promoted-video-renderer"
+  ];
+  const out = { clicks: 0, removed: 0 };
+  const sweep = () => {
+    try {
+      if (out.clicks < 12) {
+        const button = document.querySelector(SKIP);
+        if (button) { button.click(); out.clicks += 1; }
+      }
+      for (const selector of SHELLS) {
+        for (const node of document.querySelectorAll(selector)) {
+          if (node.parentNode) { node.parentNode.removeChild(node); out.removed += 1; }
+        }
+      }
+    } catch (_) {}
+  };
+  sweep();
+  let seen = 0;
+  const observer = new MutationObserver(() => {
+    seen += 1;
+    if (seen > 2000) { observer.disconnect(); return; }
+    sweep();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+  return out;
+})()`;
+const YOUTUBE_PACK = {
+  id: "youtube",
+  title: "YouTube ads",
+  minLevel: "balanced",
+  hosts: ["youtube.com", "youtu.be"],
+  network: [
+    "||youtube.com/api/stats/ads",
+    "||youtube.com/pagead/",
+    "||youtube.com/ptracking",
+    "||youtube.com/get_midroll_info$xhr"
+  ],
+  cosmetics: [
+    "youtube.com##.ytp-ad-module",
+    "youtube.com##.ytp-ad-overlay-container",
+    "youtube.com###player-ads",
+    "youtube.com###masthead-ad",
+    "youtube.com##ytd-display-ad-renderer",
+    "youtube.com##ytd-ad-slot-renderer",
+    "youtube.com##ytd-in-feed-ad-layout-renderer",
+    "youtube.com##ytd-promoted-video-renderer",
+    "youtube.com##ytd-compact-promoted-video-renderer",
+    "youtube.com##ytd-banner-promo-renderer",
+    "youtube.com##ytd-statement-banner-renderer",
+    "youtube.com##.ytp-suggested-action",
+    "youtube.com##.ytp-featured-product"
+  ],
+  hooks: [
+    { id: "youtube.skip", script: YOUTUBE_SKIP_SCRIPT, maxMutations: 2e3 }
+  ],
+  fixture: YOUTUBE_FIXTURE
+};
+const PACKS = [YOUTUBE_PACK, WALLS_PACK, SOCIAL_PACK, REDDIT_PACK];
+function packById(id) {
+  return PACKS.find((pack) => pack.id === id) ?? null;
+}
+const HOOK_PACK = new Map(
+  PACKS.flatMap((pack) => pack.hooks.map((hook) => [hook.id, pack.id]))
+);
+function packForHook(hookId) {
+  return HOOK_PACK.get(hookId) ?? null;
+}
+function packNetworkRules(packs = PACKS) {
+  return packs.flatMap((pack) => pack.network);
+}
+function packCosmeticRules(packs = PACKS) {
+  return packs.flatMap((pack) => pack.cosmetics);
+}
+function coversHost(pack, host) {
+  return pack.hosts.includes("*") || pack.hosts.some((entry) => isSameSiteHost(host, entry));
+}
+function hooksForHost(host, mode, packs = PACKS) {
+  if (!host) return [];
+  const target = host.toLowerCase();
+  return packs.filter((pack) => levelAllows(mode, pack.minLevel) && coversHost(pack, target)).flatMap((pack) => pack.hooks);
+}
+function packsForHost(host, mode, packs = PACKS) {
+  const target = host.toLowerCase();
+  return packs.filter((pack) => levelAllows(mode, pack.minLevel) && coversHost(pack, target));
+}
+[SEED_RULES, ...packNetworkRules(), SEED_COSMETIC_RULES].join("\n");
+function engineCorpus(bundled, extra) {
+  const parts = [SEED_RULES, ...packNetworkRules()];
+  const bundledText = bundled?.trim();
+  if (bundledText) parts.push(bundledText);
+  const extraText = extra?.trim();
+  if (extraText) parts.push(extraText);
+  parts.push(...packCosmeticRules(), SEED_COSMETIC_RULES);
+  return parts.join("\n");
+}
+function countRules(text) {
+  let count = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("!") || line.startsWith("[")) continue;
+    count += 1;
+  }
+  return count;
+}
+function corpusHash(text) {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return `${hash.toString(16).padStart(8, "0")}-${text.length.toString(16)}`;
+}
+function createFileEngineCache(path2) {
+  return {
+    read() {
+      try {
+        if (!node_fs.existsSync(path2)) return null;
+        const buffer = node_fs.readFileSync(path2);
+        return buffer.byteLength > 0 ? new Uint8Array(buffer) : null;
+      } catch {
+        return null;
+      }
+    },
+    write(data) {
+      node_fs.mkdirSync(node_path.dirname(path2), { recursive: true });
+      const temp = `${path2}.tmp`;
+      node_fs.writeFileSync(temp, data);
+      node_fs.renameSync(temp, path2);
+    }
+  };
+}
+const REQUEST_TYPES = {
+  document: "document",
+  script: "script",
+  image: "image",
+  xhr: "xhr",
+  ping: "ping",
+  media: "media",
+  font: "font",
+  style: "stylesheet",
+  other: "other"
+};
+function describe(filter) {
+  if (!filter) return "";
+  const value = filter;
+  return typeof value.rawLine === "string" && value.rawLine ? value.rawLine : String(filter);
+}
+function countSelectors(css) {
+  return css.split("{").length - 1;
+}
+function createEngineMatcher(input) {
+  const parsed = input.engine ?? adblocker.FiltersEngine.parse(input.corpus);
+  const matcher = {
+    ruleCount: input.ruleCount,
+    listHash: input.listHash,
+    matchRequest(request) {
+      const raw = adblocker.Request.fromRawDetails({
+        url: request.url,
+        sourceUrl: request.sourceUrl ?? void 0,
+        type: REQUEST_TYPES[request.type] ?? "other"
+      });
+      if (!raw.isSupported) return null;
+      const result2 = parsed.match(raw, true);
+      if (result2.exception) {
+        return { blocked: false, exception: true, ruleId: describe(result2.exception) };
+      }
+      if (result2.match && result2.filter) {
+        return { blocked: true, exception: false, ruleId: describe(result2.filter) };
+      }
+      return null;
+    },
+    match(host) {
+      return matcher.matchRequest({
+        url: `https://${host}/`,
+        host,
+        sourceUrl: null,
+        type: "other"
+      });
+    },
+    cosmeticCss(query) {
+      const result2 = parsed.getCosmeticsFilters({
+        url: query.url,
+        hostname: query.hostname,
+        domain: null,
+        classes: query.classes ?? [],
+        ids: query.ids ?? [],
+        getBaseRules: true,
+        getInjectionRules: false,
+        getExtendedRules: false,
+        getRulesFromDOM: true,
+        getRulesFromHostname: true
+      });
+      const css = typeof result2.styles === "string" && result2.styles.length > 0 ? result2.styles : null;
+      return { css, selectors: css ? countSelectors(css) : 0 };
+    },
+    serialize() {
+      return parsed.serialize();
+    }
+  };
+  return matcher;
+}
+const MAGIC = "APE1";
+const HEADER_OFFSET = 8;
+const MAX_ARTIFACT_HEADER_BYTES = 4 * 1024;
+const MAX_ARTIFACT_BYTES$1 = 32 * 1024 * 1024;
+const encoder$1 = new TextEncoder();
+const decoder$2 = new TextDecoder();
+function packArtifact(artifact) {
+  const header = encoder$1.encode(
+    JSON.stringify({ listHash: artifact.listHash, bytes: artifact.engine.byteLength })
+  );
+  const out = new Uint8Array(HEADER_OFFSET + header.byteLength + artifact.engine.byteLength);
+  out.set(encoder$1.encode(MAGIC), 0);
+  new DataView(out.buffer).setUint32(4, header.byteLength);
+  out.set(header, HEADER_OFFSET);
+  out.set(artifact.engine, HEADER_OFFSET + header.byteLength);
+  return out;
+}
+function unpackArtifact(data, listHash) {
+  if (!data || data.byteLength <= HEADER_OFFSET || data.byteLength > MAX_ARTIFACT_BYTES$1) {
+    return null;
+  }
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const headerLength = view.getUint32(4);
+  if (headerLength === 0 || headerLength > MAX_ARTIFACT_HEADER_BYTES) return null;
+  const payloadStart = HEADER_OFFSET + headerLength;
+  if (payloadStart > data.byteLength) return null;
+  if (decoder$2.decode(data.subarray(0, 4)) !== MAGIC) return null;
+  let header;
+  try {
+    header = JSON.parse(decoder$2.decode(data.subarray(HEADER_OFFSET, payloadStart)));
+  } catch {
+    return null;
+  }
+  if (typeof header !== "object" || header === null) return null;
+  if (typeof header.listHash !== "string" || header.listHash !== listHash) return null;
+  const engine = data.slice(payloadStart);
+  if (header.bytes !== engine.byteLength || engine.byteLength === 0) return null;
+  return engine;
+}
+function tryWrite(port, data) {
+  try {
+    port.write(data);
+  } catch {
+    return;
+  }
+}
+function cachedEngine(port, listHash) {
+  const payload = unpackArtifact(port.read(), listHash);
+  if (!payload) return null;
+  try {
+    return adblocker.FiltersEngine.deserialize(payload);
+  } catch {
+    return null;
+  }
+}
+function loadEngineMatcherFromArtifact(packed, listHash, ruleCount) {
+  const payload = unpackArtifact(packed, listHash);
+  if (!payload) return null;
+  try {
+    const engine = adblocker.FiltersEngine.deserialize(payload);
+    return createEngineMatcher({ corpus: "", listHash, ruleCount, engine });
+  } catch {
+    return null;
+  }
+}
+function loadEngineMatcher(corpus, port) {
+  const listHash = corpusHash(corpus);
+  const ruleCount = countRules(corpus);
+  const engine = port ? cachedEngine(port, listHash) : null;
+  const matcher = createEngineMatcher({ corpus, listHash, ruleCount, engine: engine ?? void 0 });
+  if (!engine && port) tryWrite(port, packArtifact({ listHash, engine: matcher.serialize() }));
+  return matcher;
+}
+const EMPTY_INVENTORY = { classes: [], ids: [] };
+const MAX_CLASSES = 400;
+const MAX_IDS = 200;
+const INVENTORY_SCRIPT = `(() => {
+  const classes = new Set();
+  const ids = new Set();
+  const nodes = document.querySelectorAll("[class],[id]");
+  for (const node of nodes) {
+    if (classes.size < ${MAX_CLASSES}) {
+      for (const name of node.classList || []) classes.add(name);
+    }
+    if (ids.size < ${MAX_IDS} && node.id) ids.add(node.id);
+    if (classes.size >= ${MAX_CLASSES} && ids.size >= ${MAX_IDS}) break;
+  }
+  return { classes: Array.from(classes), ids: Array.from(ids) };
+})()`;
+function readStrings(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item) => typeof item === "string" && item.length > 0);
+}
+async function collectCosmeticInventory(target) {
+  try {
+    if (target.isDestroyed()) return EMPTY_INVENTORY;
+    const result2 = await target.executeJavaScript(INVENTORY_SCRIPT);
+    if (!result2) return EMPTY_INVENTORY;
+    return { classes: readStrings(result2.classes), ids: readStrings(result2.ids) };
+  } catch {
+    return EMPTY_INVENTORY;
+  }
+}
+const RESOURCE_TYPES = {
+  mainFrame: "document",
+  subFrame: "document",
+  script: "script",
+  image: "image",
+  xhr: "xhr",
+  fetch: "xhr",
+  ping: "ping",
+  media: "media",
+  font: "font",
+  stylesheet: "style",
+  stylesheetList: "style"
+};
+const ALLOW = {};
+const FILTER$1 = { urls: ["http://*/*", "https://*/*"] };
+function toResourceType(electronType) {
+  return RESOURCE_TYPES[electronType] ?? "other";
+}
+function hostOf$2(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+function withHost(url, host) {
+  try {
+    const parsed = new URL(url);
+    parsed.hostname = host;
+    return parsed.toString();
+  } catch {
+    return `https://${host}/`;
+  }
+}
+function shouldUncloak(options, target, context, host) {
+  if (!options.cname) return false;
+  if (target.policy.mode !== "aggressive") return false;
+  if (context.resourceType === "document") return false;
+  if (!isSameSiteHost(host, target.topHost)) return false;
+  return host !== target.topHost.toLowerCase();
+}
+async function resolveCloakedHost(options, target, context, host) {
+  const resolver = options.cname;
+  if (!resolver) return null;
+  const real = await resolver.resolve(host);
+  if (!real || real === host) return null;
+  if (hostInSet(real, options.engine.trackerHosts)) return real;
+  const probe = options.engine.decideFor(
+    target.policy,
+    { ...context, host: real, url: withHost(context.url, real) },
+    null
+  );
+  return probe.action === "block" ? real : null;
+}
+function installSessionGate(port, options) {
+  const now = options.now ?? Date.now;
+  const onRequest = (details, callback) => {
+    try {
+      options.observer?.request(details.url, details.resourceType);
+      const host = hostOf$2(details.url);
+      if (!host) {
+        callback(ALLOW);
+        return;
+      }
+      const target = options.resolve(details.webContentsId ?? -1);
+      if (!target || target.policy.mode === "off" || !options.isEnabled(target.policy.clientId)) {
+        callback(ALLOW);
+        return;
+      }
+      const isMainFrame = details.resourceType === "mainFrame";
+      const resourceType = toResourceType(details.resourceType);
+      const context = {
+        url: details.url,
+        host,
+        topHost: target.topHost,
+        resourceType,
+        initiatorHost: details.referrer ? hostOf$2(details.referrer) : null,
+        initiatorKind: initiatorKindFor(details.resourceType),
+        userGesture: options.gestures.hasRecent(details.webContentsId ?? -1, now()),
+        duringUnload: resourceType === "ping",
+        method: details.method ?? "GET",
+        isMainFrame,
+        referrerHost: details.referrer ? hostOf$2(details.referrer) : null,
+        referrerUrl: details.referrer ?? null
+      };
+      const evidence = isMainFrame ? null : {
+        context,
+        response: null,
+        knownTrackerHosts: options.engine.trackerHosts,
+        tagServerSignature: false,
+        prior: options.reputation.get(host, now())
+      };
+      const decision = options.engine.decideFor(target.policy, context, evidence);
+      options.engine.record(target.policy.clientId, context, decision, now());
+      if (decision.action === "block") {
+        try {
+          options.observer?.blocked?.(details.url);
+        } catch {
+        }
+        callback({ cancel: true });
+        return;
+      }
+      if (!shouldUncloak(options, target, context, host)) {
+        callback(ALLOW);
+        return;
+      }
+      void resolveCloakedHost(options, target, context, host).then((real) => {
+        if (real) {
+          const cloaked = {
+            action: "block",
+            source: "cname",
+            ruleId: real,
+            observed: true
+          };
+          options.engine.record(target.policy.clientId, context, cloaked, now());
+        }
+        callback(real ? { cancel: true } : ALLOW);
+      }).catch(() => callback(ALLOW));
+    } catch {
+      callback(ALLOW);
+    }
+  };
+  const onHeaders = (details, callback) => {
+    try {
+      options.observer?.response(details.url, details.responseHeaders);
+      const host = hostOf$2(details.url);
+      const target = host ? options.resolve(details.webContentsId ?? -1) : null;
+      if (!host || !target || target.policy.mode === "off" || !options.isEnabled(target.policy.clientId)) {
+        callback(ALLOW);
+        return;
+      }
+      const at = now();
+      const sameSite = isSameSiteHost(host, target.topHost);
+      const signals = signalsFromResponse(details);
+      const verdict = detectTagServer({
+        url: details.url,
+        method: details.method,
+        prior: options.reputation.get(host, at)
+      });
+      options.reputation.observe(host, signals, sameSite && verdict.matched, at);
+      if (sameSite || !signals.setsCookie || !stripsCookies(signals)) {
+        callback(ALLOW);
+        return;
+      }
+      const suspected = hostInSet(host, options.engine.trackerHosts) || (options.reputation.get(host, at)?.trackerish ?? false);
+      if (!suspected || !details.responseHeaders) {
+        callback(ALLOW);
+        return;
+      }
+      const { headers, stripped } = stripSetCookies(details.responseHeaders);
+      callback(stripped > 0 ? { responseHeaders: headers } : ALLOW);
+    } catch {
+      callback(ALLOW);
+    }
+  };
+  port.onBeforeRequest(FILTER$1, onRequest);
+  port.onHeadersReceived?.(FILTER$1, onHeaders);
+  return () => {
+    port.onBeforeRequest(FILTER$1, null);
+    port.onHeadersReceived?.(FILTER$1, null);
+  };
+}
+function normalize(rule) {
+  return rule.trim().toLowerCase().replace(/\^/g, "");
+}
+function createPackAttribution(packs = PACKS) {
+  const rules = /* @__PURE__ */ new Map();
+  const hooks = /* @__PURE__ */ new Map();
+  const levels = /* @__PURE__ */ new Map();
+  for (const pack of packs) {
+    levels.set(pack.id, pack.minLevel);
+    for (const line of pack.network) {
+      const key = normalize(line);
+      if (key && !rules.has(key)) rules.set(key, pack.id);
+    }
+    for (const hook of pack.hooks) {
+      if (!hooks.has(hook.id)) hooks.set(hook.id, pack.id);
+    }
+  }
+  function packForRule(ruleId) {
+    if (!ruleId) return null;
+    return rules.get(normalize(ruleId)) ?? null;
+  }
+  return {
+    packCount: packs.length,
+    packForRule,
+    minLevelForRule(ruleId) {
+      const id = packForRule(ruleId);
+      return id ? levels.get(id) ?? null : null;
+    },
+    activePackForRule(ruleId, mode) {
+      const id = packForRule(ruleId);
+      if (!id) return null;
+      const min = levels.get(id);
+      return min && levelAllows(mode, min) ? id : null;
+    },
+    packOfHook(hookId) {
+      return hooks.get(hookId) ?? null;
+    }
+  };
+}
+function fallbackMatcher(bootstrap, engineCache, rulesText) {
+  let corpus = rulesText;
+  try {
+    const candidate = bootstrap.fallbackCorpus();
+    if (candidate) corpus = candidate;
+  } catch {
+  }
+  return loadEngineMatcher(corpus, engineCache);
+}
+function createPrivacyEngine(rulesText = SEED_RULES, ledgerStore, engineCache, bootstrap, decisionLog) {
+  const fromArtifact = bootstrap ? loadEngineMatcherFromArtifact(
+    bootstrap.packedArtifact,
+    bootstrap.listHash,
+    bootstrap.ruleCount
+  ) : null;
+  const engine = fromArtifact ?? (bootstrap ? fallbackMatcher(bootstrap, engineCache, rulesText) : loadEngineMatcher(rulesText, engineCache));
+  const matcher = engine;
+  const known = trackerHostsFromText(rulesText);
+  const ledger = createLedger(ledgerStore);
+  const attribution = createPackAttribution();
+  return {
+    matcher,
+    ledger,
+    trackerHosts: known,
+    decideFor(policy, context, evidence) {
+      const input = {
+        context,
+        policy,
+        matcher,
+        evidence,
+        packForRule: (ruleId) => attribution.activePackForRule(ruleId, policy.mode)
+      };
+      return decide(input);
+    },
+    record(clientId, context, decision, at) {
+      recordDecision(ledger, clientId, context, decision, at);
+      decisionLog?.note(context.url, context.resourceType, decision.action === "block");
+    },
+    totals: (clientId) => ledger.totals(clientId),
+    snapshot: (clientId) => ledger.snapshot(clientId),
+    recent: (clientId) => ledger.recent(clientId),
+    cosmeticCss(url, host, inventory) {
+      const result2 = engine.cosmeticCss({
+        url,
+        hostname: host,
+        classes: inventory.classes,
+        ids: inventory.ids
+      });
+      return result2.css;
+    }
+  };
+}
+const DECISION_KEY = "privacy.decisions";
+const MAX_DECISIONS = 1e3;
+const FLUSH_EVERY = 200;
+const MAX_URL$1 = 400;
+const FORMAT = 1;
+function createDecisionLog(port, max = MAX_DECISIONS) {
+  let rows = null;
+  let dirty = 0;
+  function load2() {
+    if (rows) return rows;
+    rows = [];
+    try {
+      const raw = port.get(DECISION_KEY);
+      if (!raw) return rows;
+      const parsed = JSON.parse(raw);
+      if (parsed.v !== FORMAT || !Array.isArray(parsed.rows)) return rows;
+      for (const item of parsed.rows.slice(-max)) {
+        if (!Array.isArray(item) || item.length !== 3) continue;
+        const [url, type, flag] = item;
+        if (typeof url !== "string" || url.length > MAX_URL$1) continue;
+        if (typeof type !== "string" || flag !== 0 && flag !== 1) continue;
+        rows.push([url, type, flag]);
+      }
+    } catch {
+      rows = [];
+    }
+    return rows;
+  }
+  function flush() {
+    if (!rows || dirty === 0) return;
+    try {
+      port.set(DECISION_KEY, JSON.stringify({ v: FORMAT, rows: rows.slice(-max) }));
+      dirty = 0;
+    } catch {
+    }
+  }
+  return {
+    note(url, type, blocked) {
+      if (!url || url.length > MAX_URL$1) return;
+      const list = load2();
+      list.push([url, type, blocked ? 1 : 0]);
+      if (list.length > max) list.splice(0, list.length - max);
+      dirty += 1;
+      if (dirty >= FLUSH_EVERY) flush();
+    },
+    recent(limit = max) {
+      const list = load2();
+      return list.slice(-limit).map(([url, type, flag]) => ({ url, type, blocked: flag === 1 }));
+    },
+    flush,
+    clear() {
+      rows = [];
+      dirty = 0;
+      try {
+        port.set(DECISION_KEY, JSON.stringify({ v: FORMAT, rows: [] }));
+      } catch {
+      }
+    }
+  };
+}
+function createNodeFetch(options = {}) {
+  const timeoutMs = options.timeoutMs ?? 8e3;
+  const userAgent = options.userAgent ?? "Apposition-Privacy";
+  return {
+    async get(url, maxBytes) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, {
+          signal: controller.signal,
+          redirect: "follow",
+          headers: { "user-agent": userAgent, accept: "*/*" }
+        });
+        if (response.status !== 200) return null;
+        const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
+        if (Number.isFinite(declared) && declared > maxBytes) return null;
+        const buffer = new Uint8Array(await response.arrayBuffer());
+        if (buffer.byteLength === 0 || buffer.byteLength > maxBytes) return null;
+        return buffer;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  };
+}
+const MAX_FILE$1 = 33 * 1024 * 1024;
+function createFilePort(dir) {
+  return {
+    read(name) {
+      try {
+        const path2 = node_path.join(dir, name);
+        if (!node_fs.existsSync(path2)) return null;
+        const buffer = node_fs.readFileSync(path2);
+        if (buffer.byteLength === 0 || buffer.byteLength > MAX_FILE$1) return null;
+        return new Uint8Array(buffer);
+      } catch {
+        return null;
+      }
+    },
+    write(name, data) {
+      node_fs.mkdirSync(dir, { recursive: true });
+      const path2 = node_path.join(dir, name);
+      const temp = `${path2}.tmp`;
+      node_fs.writeFileSync(temp, data);
+      node_fs.renameSync(temp, path2);
+    },
+    remove(name) {
+      try {
+        node_fs.rmSync(node_path.join(dir, name), { force: true });
+      } catch {
+      }
+    }
+  };
+}
+function canonicalJson(value) {
+  return JSON.stringify(sortValue(value));
+}
+function sortValue(value) {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (!value || typeof value !== "object") return value;
+  const record = value;
+  const out = {};
+  for (const key of Object.keys(record).sort()) out[key] = sortValue(record[key]);
+  return out;
+}
+function signedPayload(manifest) {
+  const { signature, ...rest } = manifest;
+  return canonicalJson(rest);
+}
+const MAX_MANIFEST_BYTES$1 = 64 * 1024;
+const MAX_ARTIFACT_BYTES = 32 * 1024 * 1024;
+const VERSION = /^[0-9A-Za-z.-]{1,40}$/;
+const FILE = /^[A-Za-z0-9._-]{1,80}\.bin$/;
+const HASH = /^[0-9a-f]{64}$/;
+const LIST_HASH = /^[0-9a-f]{8}-[0-9a-f]{1,16}$/;
+function sha256Hex(bytes) {
+  return node_crypto.createHash("sha256").update(bytes).digest("hex");
+}
+function field(value, ok) {
+  return ok && value !== void 0;
+}
+function parseManifest(raw, publicKeyPem) {
+  if (!publicKeyPem) return { manifest: null, error: "no update key pinned" };
+  if (!raw || typeof raw !== "object") return { manifest: null, error: "manifest is not an object" };
+  const record = raw;
+  const version2 = record.version;
+  const createdAt = record.createdAt;
+  const ruleCount = record.ruleCount;
+  const listHash = record.listHash;
+  const artifactFile = record.artifactFile;
+  const artifactSha256 = record.artifactSha256;
+  const artifactBytes = record.artifactBytes;
+  const canary = record.canaryPercent;
+  const signature = record.signature;
+  const valid = field(version2, typeof version2 === "string" && VERSION.test(version2)) && field(createdAt, typeof createdAt === "string" && !Number.isNaN(Date.parse(createdAt))) && field(ruleCount, typeof ruleCount === "number" && Number.isInteger(ruleCount) && ruleCount > 0 && ruleCount < 1e7) && field(listHash, typeof listHash === "string" && LIST_HASH.test(listHash)) && field(artifactFile, typeof artifactFile === "string" && FILE.test(artifactFile)) && field(artifactSha256, typeof artifactSha256 === "string" && HASH.test(artifactSha256)) && field(artifactBytes, typeof artifactBytes === "number" && Number.isInteger(artifactBytes) && artifactBytes > 0 && artifactBytes <= MAX_ARTIFACT_BYTES) && field(canary, typeof canary === "number" && Number.isInteger(canary) && canary >= 1 && canary <= 100) && field(signature, typeof signature === "string" && signature.length > 0 && signature.length <= 512);
+  if (!valid) return { manifest: null, error: "manifest fields are out of range" };
+  let key;
+  try {
+    key = node_crypto.createPublicKey({ key: publicKeyPem, format: "pem" });
+  } catch {
+    return { manifest: null, error: "pinned key does not parse" };
+  }
+  let ok = false;
+  try {
+    ok = node_crypto.verify(null, Buffer.from(signedPayload(record)), key, Buffer.from(signature, "base64"));
+  } catch {
+    ok = false;
+  }
+  if (!ok) return { manifest: null, error: "signature does not match" };
+  return {
+    manifest: {
+      version: version2,
+      createdAt,
+      ruleCount,
+      listHash,
+      artifactFile,
+      artifactSha256,
+      artifactBytes,
+      canaryPercent: canary,
+      revoked: record.revoked === true,
+      signature
+    },
+    error: null
+  };
+}
+function isNewer(candidate, active) {
+  if (!active) return true;
+  return Date.parse(candidate.createdAt) > Date.parse(active.createdAt);
+}
+const SHADOW_MAX_RATE = 0.05;
+const SHADOW_MIN_SAMPLES = 50;
+function hostOf$1(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+function blockedBy(matcher, sample, host) {
+  try {
+    return matcher.matchRequest({ url: sample.url, host, sourceUrl: null, type: sample.type })?.blocked ?? false;
+  } catch {
+    return false;
+  }
+}
+function shadowAgreement(current, next, samples, maxRate = SHADOW_MAX_RATE, minSamples = SHADOW_MIN_SAMPLES) {
+  let compared = 0;
+  let disagree = 0;
+  for (const sample of samples) {
+    const host = hostOf$1(sample.url);
+    if (!host) continue;
+    compared += 1;
+    if (blockedBy(current, sample, host) !== blockedBy(next, sample, host)) disagree += 1;
+  }
+  const rate = compared === 0 ? 0 : disagree / compared;
+  if (compared < minSamples) {
+    return {
+      samples: compared,
+      disagree,
+      rate,
+      ok: false,
+      reason: `only ${compared} local decisions, need ${minSamples}`
+    };
+  }
+  if (rate > maxRate) {
+    return {
+      samples: compared,
+      disagree,
+      rate,
+      ok: false,
+      reason: `${disagree} of ${compared} decisions changed`
+    };
+  }
+  return {
+    samples: compared,
+    disagree,
+    rate,
+    ok: true,
+    reason: `${disagree} of ${compared} decisions changed`
+  };
+}
+const decoder$1 = new TextDecoder();
+function canaryBucket(installId2) {
+  let hash = 2166136261;
+  for (let i = 0; i < installId2.length; i += 1) {
+    hash ^= installId2.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash % 100;
+}
+function result(status, reason, version2 = null, shadowRate = null) {
+  return { status, reason, version: version2, shadowRate };
+}
+async function runUpdateCheck(deps) {
+  if (!deps.baseUrl || !deps.publicKeyPem) return result("skipped", "updates are not configured");
+  const base = deps.baseUrl.replace(/\/+$/, "");
+  const manifestBytes = await deps.fetch.get(`${base}/manifest.json`, MAX_MANIFEST_BYTES$1);
+  if (!manifestBytes) return result("skipped", "no manifest at the update location");
+  let raw;
+  try {
+    raw = JSON.parse(decoder$1.decode(manifestBytes));
+  } catch {
+    return result("rejected", "manifest is not JSON");
+  }
+  const parsed = parseManifest(raw, deps.publicKeyPem);
+  if (!parsed.manifest) return result("rejected", parsed.error ?? "manifest did not verify");
+  const manifest = parsed.manifest;
+  const active = deps.store.activeManifest();
+  if (manifest.revoked) {
+    if (active && active.version === manifest.version) {
+      deps.store.rollback();
+      return result("revoked", "the signed manifest revoked the active delta", manifest.version);
+    }
+    return result("skipped", "nothing to revoke", manifest.version);
+  }
+  if (!isNewer(manifest, active)) return result("skipped", "the active delta is already this new", manifest.version);
+  if (canaryBucket(deps.installId) >= manifest.canaryPercent) {
+    return result("staged", `canary covers ${manifest.canaryPercent}% of installs`, manifest.version);
+  }
+  const artifact = await deps.fetch.get(`${base}/${manifest.artifactFile}`, MAX_ARTIFACT_BYTES);
+  if (!artifact) return result("failed", "artifact did not download", manifest.version);
+  if (artifact.byteLength !== manifest.artifactBytes) return result("rejected", "artifact length differs from the manifest", manifest.version);
+  if (sha256Hex(artifact) !== manifest.artifactSha256) return result("rejected", "artifact hash differs from the manifest", manifest.version);
+  const next = deps.loadMatcher(artifact, manifest);
+  if (!next) return result("rejected", "artifact does not load", manifest.version);
+  const verdict = shadowAgreement(deps.current, next, deps.decisions, 0.05, deps.minSamples ?? 50);
+  if (!verdict.ok) return result("rejected", `shadow test: ${verdict.reason}`, manifest.version, verdict.rate);
+  try {
+    deps.store.install(manifest, artifact, (deps.now ?? Date.now)());
+  } catch {
+    return result("failed", "could not write the update to disk", manifest.version);
+  }
+  return result("updated", "signed delta passed the shadow test", manifest.version, verdict.rate);
+}
+const INSTALL_ID_KEY = "privacy.install_id";
+function installId(port) {
+  try {
+    const existing = port.get(INSTALL_ID_KEY);
+    if (existing && /^[0-9a-f-]{36}$/.test(existing)) {
+      return { id: existing, bucket: canaryBucket(existing) };
+    }
+  } catch {
+  }
+  const id = node_crypto.randomUUID();
+  try {
+    port.set(INSTALL_ID_KEY, id);
+  } catch {
+  }
+  return { id, bucket: canaryBucket(id) };
+}
+const UPDATE_PUBLIC_KEY_PEM = [].join("\n");
+const UPDATE_BASE_URL = "https://github.com/jvondev/apposition/releases/latest/download";
+const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1e3;
+function artifactMatcher(artifact, manifest) {
+  return loadEngineMatcherFromArtifact(artifact, manifest.listHash, manifest.ruleCount);
+}
+async function checkRuntimeUpdates(input) {
+  if (!input.baseUrl || !input.publicKeyPem) return null;
+  const interval = input.intervalMs;
+  if (input.now() - input.lastCheckedAt < interval) return null;
+  return runUpdateCheck({
+    baseUrl: input.baseUrl,
+    publicKeyPem: input.publicKeyPem,
+    store: input.store,
+    fetch: input.fetch,
+    loadMatcher: artifactMatcher,
+    current: input.current,
+    decisions: input.decisions,
+    installId: input.installId,
+    now: input.now,
+    minSamples: input.minSamples
+  });
+}
+const ACTIVE_JSON = "active.json";
+const ACTIVE_BIN = "active.bin";
+const PREVIOUS_JSON = "previous.json";
+const PREVIOUS_BIN = "previous.bin";
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+function validStored(value) {
+  if (!value || typeof value !== "object") return false;
+  const row = value;
+  if (typeof row.installedAt !== "number" || !Number.isFinite(row.installedAt)) return false;
+  return Boolean(row.manifest && typeof row.manifest === "object");
+}
+function readPair(files, jsonName, binName) {
+  try {
+    const metaBytes = files.read(jsonName);
+    const artifact = files.read(binName);
+    if (!metaBytes || !artifact) return null;
+    const parsed = JSON.parse(decoder.decode(metaBytes));
+    if (!validStored(parsed)) return null;
+    const { manifest, installedAt } = parsed;
+    if (artifact.byteLength !== manifest.artifactBytes) return null;
+    if (sha256Hex(artifact) !== manifest.artifactSha256) return null;
+    return { manifest, artifact, installedAt };
+  } catch {
+    return null;
+  }
+}
+function createUpdateStore(files) {
+  function writePair(manifest, artifact, installedAt) {
+    files.write(ACTIVE_JSON, encoder.encode(JSON.stringify({ manifest, installedAt })));
+    files.write(ACTIVE_BIN, artifact);
+  }
+  return {
+    readActive: () => readPair(files, ACTIVE_JSON, ACTIVE_BIN),
+    readPrevious: () => readPair(files, PREVIOUS_JSON, PREVIOUS_BIN),
+    activeManifest() {
+      try {
+        const raw = files.read(ACTIVE_JSON);
+        if (!raw) return null;
+        const parsed = JSON.parse(decoder.decode(raw));
+        return validStored(parsed) ? parsed.manifest : null;
+      } catch {
+        return null;
+      }
+    },
+    install(manifest, artifact, at) {
+      const active = readPair(files, ACTIVE_JSON, ACTIVE_BIN);
+      if (active) {
+        files.write(PREVIOUS_JSON, encoder.encode(JSON.stringify({ manifest: active.manifest, installedAt: active.installedAt })));
+        files.write(PREVIOUS_BIN, active.artifact);
+      }
+      writePair(manifest, artifact, at);
+    },
+    rollback() {
+      const previous = readPair(files, PREVIOUS_JSON, PREVIOUS_BIN);
+      if (!previous) {
+        files.remove(ACTIVE_JSON);
+        files.remove(ACTIVE_BIN);
+        return;
+      }
+      writePair(previous.manifest, previous.artifact, previous.installedAt);
+      files.remove(PREVIOUS_JSON);
+      files.remove(PREVIOUS_BIN);
+    },
+    clearActive() {
+      files.remove(ACTIVE_JSON);
+      files.remove(ACTIVE_BIN);
+    }
+  };
+}
+const meta$2 = { get: getAppMeta, set: setAppMeta };
+let decisions = null;
+let store = null;
+let info;
+function privacyDecisions() {
+  if (!decisions) decisions = createDecisionLog(meta$2);
+  return decisions;
+}
+function updatesDir() {
+  return node_path.join(electron.app.getPath("userData"), "privacy", "updates");
+}
+function privacyUpdates() {
+  if (!store) store = createUpdateStore(createFilePort(updatesDir()));
+  return store;
+}
+function activeUpdate() {
+  try {
+    return privacyUpdates().readActive();
+  } catch {
+    return null;
+  }
+}
+function activeUpdateInfo(refresh = false) {
+  if (info !== void 0 && !refresh) return info;
+  try {
+    const update = activeUpdate();
+    info = update ? { version: update.manifest.version, installedAt: update.installedAt } : null;
+  } catch {
+    info = null;
+  }
+  return info;
+}
+async function scheduledUpdateCheck(current) {
+  const result2 = await checkRuntimeUpdates({
+    baseUrl: UPDATE_BASE_URL,
+    publicKeyPem: UPDATE_PUBLIC_KEY_PEM,
+    store: privacyUpdates(),
+    fetch: createNodeFetch(),
+    decisions: privacyDecisions().recent(),
+    installId: installId(meta$2).id,
+    current,
+    now: Date.now,
+    lastCheckedAt: Number(getAppMeta("privacy.update_checked_at") ?? 0),
+    intervalMs: UPDATE_CHECK_INTERVAL_MS
+  });
+  if (!result2) return null;
+  setAppMeta("privacy.update_checked_at", String(Date.now()));
+  return { status: result2.status, reason: result2.reason };
+}
+const MAX_EXTRA_LIST_BYTES = 8 * 1024 * 1024;
+const MAX_BUNDLED_LIST_BYTES = 8 * 1024 * 1024;
+const MAX_ENGINE_ARTIFACT_BYTES = 32 * 1024 * 1024;
+const MAX_PROCEDURAL_BYTES = 1024 * 1024;
+const MAX_PROCEDURAL_RULES = 4e3;
+const MAX_MANIFEST_BYTES = 4 * 1024;
+const BUNDLED_LIST_NAMES = [
+  "easylist.txt",
+  "easyprivacy.txt",
+  "cookie.txt"
+];
+function extraListPath() {
+  return node_path.join(electron.app.getPath("userData"), "privacy", "lists.txt");
+}
+function privacyAssetsDir() {
+  const root = typeof electron.app?.getAppPath === "function" ? electron.app.getAppPath() : process.cwd();
+  return node_path.join(root, "assets", "privacy");
+}
+function bundledListsDir(dir = privacyAssetsDir()) {
+  return node_path.join(dir, "lists");
+}
+function bundledArtifactPath(dir = privacyAssetsDir()) {
+  return node_path.join(dir, "engine.bin");
+}
+function bundledManifestPath(dir = privacyAssetsDir()) {
+  return node_path.join(dir, "manifest.json");
+}
+function fileSize(path2, max) {
+  try {
+    if (!node_fs.existsSync(path2)) return null;
+    const size = node_fs.statSync(path2).size;
+    if (size <= 0 || size > max) return null;
+    return size;
+  } catch {
+    return null;
+  }
+}
+function readExtraList(path2) {
+  try {
+    if (fileSize(path2, MAX_EXTRA_LIST_BYTES) === null) return null;
+    const extra = node_fs.readFileSync(path2, "utf8");
+    if (!extra || extra.length > MAX_EXTRA_LIST_BYTES) return null;
+    return extra;
+  } catch {
+    return null;
+  }
+}
+function readBundledLists(dir = privacyAssetsDir()) {
+  try {
+    const listDir = bundledListsDir(dir);
+    let out = "";
+    for (const name of BUNDLED_LIST_NAMES) {
+      const path2 = node_path.join(listDir, name);
+      if (fileSize(path2, MAX_BUNDLED_LIST_BYTES) === null) return null;
+      const text = node_fs.readFileSync(path2, "utf8");
+      if (!text || !text.startsWith("[Adblock Plus")) return null;
+      out += (out ? "\n" : "") + text;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+function readBundledManifest(dir = privacyAssetsDir()) {
+  try {
+    const path2 = bundledManifestPath(dir);
+    if (fileSize(path2, MAX_MANIFEST_BYTES) === null) return null;
+    const parsed = JSON.parse(node_fs.readFileSync(path2, "utf8"));
+    if (typeof parsed.listHash !== "string" || parsed.listHash.length === 0 || parsed.listHash.length > 64) {
+      return null;
+    }
+    if (typeof parsed.ruleCount !== "number" || !Number.isInteger(parsed.ruleCount) || parsed.ruleCount <= 0) {
+      return null;
+    }
+    if (typeof parsed.bytes !== "number" || !Number.isInteger(parsed.bytes) || parsed.bytes <= 0) {
+      return null;
+    }
+    return { listHash: parsed.listHash, ruleCount: parsed.ruleCount, bytes: parsed.bytes };
+  } catch {
+    return null;
+  }
+}
+function readBundledArtifact(dir = privacyAssetsDir()) {
+  try {
+    const path2 = bundledArtifactPath(dir);
+    if (fileSize(path2, MAX_ENGINE_ARTIFACT_BYTES) === null) return null;
+    const data = node_fs.readFileSync(path2);
+    return data.byteLength > 0 ? new Uint8Array(data) : null;
+  } catch {
+    return null;
+  }
+}
+function readBundledProcedural(dir = privacyAssetsDir()) {
+  try {
+    const path2 = node_path.join(dir, "procedural.json");
+    if (fileSize(path2, MAX_PROCEDURAL_BYTES) === null) return null;
+    const parsed = JSON.parse(node_fs.readFileSync(path2, "utf8"));
+    if (parsed.version !== 1 || !Array.isArray(parsed.rules)) return null;
+    const rules = [];
+    for (const item of parsed.rules.slice(0, MAX_PROCEDURAL_RULES)) {
+      if (!item || typeof item !== "object") continue;
+      const { hosts, selector } = item;
+      if (!Array.isArray(hosts) || typeof selector !== "string") continue;
+      if (!selector || selector.length > 800) continue;
+      const cleanHosts = hosts.filter(
+        (host) => typeof host === "string" && host.length > 0 && host.length <= 200
+      );
+      if (cleanHosts.length === 0 || cleanHosts.length > 40) continue;
+      rules.push({ hosts: cleanHosts, selector });
+    }
+    return rules;
+  } catch {
+    return null;
+  }
+}
+function readBundledBootstrap(dir = privacyAssetsDir()) {
+  const manifest = readBundledManifest(dir);
+  if (!manifest) return null;
+  const artifact = readBundledArtifact(dir);
+  if (!artifact || artifact.byteLength !== manifest.bytes) return null;
+  return { artifact, listHash: manifest.listHash, ruleCount: manifest.ruleCount };
+}
+function corpusFromParts(bundled, extra) {
+  return engineCorpus(bundled, extra);
+}
+function loadRulesCorpus() {
+  return engineCorpus(readBundledLists(), readExtraList(extraListPath()));
+}
+const meta$1 = { get: getAppMeta, set: setAppMeta };
+function createRuntimeEngine() {
+  const ledger = createLedgerStore(meta$1);
+  const cache2 = createFileEngineCache(node_path.join(electron.app.getPath("userData"), "privacy", "engine.bin"));
+  const bundled = readBundledLists();
+  const extra = readExtraList(extraListPath());
+  if (extra) {
+    return createPrivacyEngine(corpusFromParts(bundled, extra), ledger, cache2, null, privacyDecisions());
+  }
+  const update = activeUpdate();
+  const boot = update ? {
+    artifact: update.artifact,
+    listHash: update.manifest.listHash,
+    ruleCount: update.manifest.ruleCount
+  } : readBundledBootstrap();
+  if (boot) {
+    const bootstrap = {
+      packedArtifact: boot.artifact,
+      listHash: boot.listHash,
+      ruleCount: boot.ruleCount,
+      fallbackCorpus: () => corpusFromParts(bundled, null)
+    };
+    return createPrivacyEngine(SEED_RULES, ledger, cache2, bootstrap, privacyDecisions());
+  }
+  return createPrivacyEngine(loadRulesCorpus(), ledger, cache2, null, privacyDecisions());
+}
+const MAX_SCRIPT_BYTES$2 = 16 * 1024;
+function activeHooks(hooks, options) {
+  if (!options?.isPackActive) return hooks;
+  return hooks.filter((hook) => {
+    const packId = packForHook(hook.id);
+    return packId ? options.isPackActive?.(packId) !== false : true;
+  });
+}
+function buildHookScript(hooks) {
+  if (hooks.length === 0) return null;
+  const body = hooks.map((hook) => `try { out[${JSON.stringify(hook.id)}] = (${hook.script})(); } catch (_) {}`).join("\n");
+  const script = `(() => { const out = {};
+${body}
+return out; })()`;
+  return script.length <= MAX_SCRIPT_BYTES$2 ? script : null;
+}
+async function applyPackHooks(target, host, mode, options) {
+  const hooks = activeHooks(hooksForHost(host, mode), options);
+  const script = buildHookScript(hooks);
+  if (!script) return [];
+  try {
+    if (target.isDestroyed()) return [];
+    await target.executeJavaScript(script);
+    return hooks.map((hook) => hook.id);
+  } catch {
+    return [];
+  }
+}
+const PLAYER_PATCH_SCRIPT = `(() => {
+  if (window.__appoPlayerPatch) return { installed: false, stripped: 0 };
+  window.__appoPlayerPatch = true;
+  const AD = new Set(["adPlacements", "playerAds", "adSlots", "adBreakHeartbeatParams"]);
+  const PLAYER = /\\/youtubei\\/v1\\/(player|next|reel|get_watch)/;
+  let stripped = 0;
+  const walk = (value, depth, budget) => {
+    if (depth > 6 || budget.nodes > 20000) return;
+    if (Array.isArray(value)) {
+      for (const item of value) { budget.nodes += 1; walk(item, depth + 1, budget); }
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const key of Object.keys(value)) {
+      budget.nodes += 1;
+      if (AD.has(key)) { delete value[key]; budget.removed += 1; continue; }
+      walk(value[key], depth + 1, budget);
+    }
+  };
+  const strip = (data) => {
+    const budget = { nodes: 0, removed: 0 };
+    try { walk(data, 0, budget); } catch (_) { return 0; }
+    return budget.removed;
+  };
+  try {
+    if (window.ytInitialPlayerResponse) stripped += strip(window.ytInitialPlayerResponse);
+  } catch (_) {}
+  const original = window.fetch;
+  if (typeof original === "function") {
+    window.fetch = async (...args) => {
+      const response = await original.apply(window, args);
+      try {
+        const input = args[0];
+        const url = typeof input === "string" ? input : input && input.url ? input.url : "";
+        if (!PLAYER.test(url)) return response;
+        const copy = response.clone();
+        const data = JSON.parse(await copy.text());
+        const removed = strip(data);
+        if (!removed) return response;
+        stripped += removed;
+        const headers = new Headers(response.headers);
+        headers.delete("content-length");
+        headers.delete("content-encoding");
+        return new Response(JSON.stringify(data), {
+          status: response.status,
+          statusText: response.statusText,
+          headers,
+        });
+      } catch (_) {
+        return response;
+      }
+    };
+  }
+  return { installed: true, stripped };
+})()`;
+const MAX_SCRIPT_BYTES$1 = 16 * 1024;
+function playerPatchAllowed(host, mode, isPackActive) {
+  if (!host) return false;
+  return packsForHost(host, mode).some(
+    (pack) => pack.id === "youtube" && (isPackActive?.(pack.id) ?? true)
+  );
+}
+async function applyPlayerPatch(target) {
+  if (PLAYER_PATCH_SCRIPT.length > MAX_SCRIPT_BYTES$1) return false;
+  try {
+    if (target.isDestroyed()) return false;
+    const result2 = await target.executeJavaScript(PLAYER_PATCH_SCRIPT);
+    return result2?.installed === true;
+  } catch {
+    return false;
+  }
+}
+function hostMatches(pattern2, host) {
+  if (pattern2 === "*") return true;
+  if (pattern2.includes("*")) {
+    const escaped = pattern2.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    try {
+      return new RegExp(`^${escaped}$`).test(host);
+    } catch {
+      return false;
+    }
+  }
+  return isSameSiteHost(host, pattern2) || matchesDomain(host, pattern2);
+}
+function selectProceduralRules(host, rules) {
+  if (!host) return [];
+  const target = host.toLowerCase();
+  const selected = [];
+  for (const rule of rules) {
+    if (rule.hosts.some((pattern2) => hostMatches(pattern2, target))) selected.push(rule);
+    if (selected.length >= 80) break;
+  }
+  return selected;
+}
+function buildProceduralScript(rules) {
+  if (rules.length === 0) return null;
+  const payload = JSON.stringify(rules.map((rule) => rule.selector));
+  if (payload.length > 100 * 1024) return null;
+  return `(() => {
+  const RULES = ${payload};
+  const out = { hidden: 0, skipped: 0, seen: 0 };
+  if (!document.documentElement) return out;
+  const cache = new Map();
+  const MAX_NODES = 4000;
+  const parse = (selector) => {
+    const hit = cache.get(selector);
+    if (hit) return hit;
+    const parsed = { base: "", texts: [], has: [], styles: [], remove: false, attrs: [], classes: [], bad: false };
+    let i = 0;
+    while (i < selector.length) {
+      const m = /^:(has-text|contains|has|style|remove-attr|remove-class|remove|upward|xpath|matches-attr|matches-css)\\(/i.exec(selector.slice(i));
+      if (!m) { parsed.base += selector[i]; i += 1; continue; }
+      const name = m[1].toLowerCase();
+      let depth = 1;
+      let j = i + m[0].length;
+      let quote = "";
+      while (j < selector.length && depth > 0) {
+        const c = selector[j];
+        if (quote) {
+          if (c === "\\\\") { j += 2; continue; }
+          if (c === quote) quote = "";
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === "(") depth += 1;
+        else if (c === ")") depth -= 1;
+        j += 1;
+      }
+      if (depth !== 0) { parsed.bad = true; break; }
+      const arg = selector.slice(i + m[0].length, j - 1).trim();
+      if (name === "has-text" || name === "contains") parsed.texts.push({ arg, ci: name === "has-text" });
+      else if (name === "has") parsed.has.push(arg);
+      else if (name === "style") parsed.styles.push(arg);
+      else if (name === "remove") parsed.remove = true;
+      else if (name === "remove-attr") parsed.attrs.push(arg);
+      else if (name === "remove-class") parsed.classes.push(arg);
+      else parsed.bad = true;
+      i = j;
+    }
+    parsed.base = parsed.base.trim();
+    if (!parsed.base) parsed.bad = true;
+    cache.set(selector, parsed);
+    return parsed;
+  };
+  const textOk = (node, rule) => {
+    const text = node.textContent || "";
+    let arg = rule.arg;
+    if (!arg) return false;
+    if (arg.length > 2 && arg[0] === "/" && arg.lastIndexOf("/") > 0) {
+      const end = arg.lastIndexOf("/");
+      try {
+        return new RegExp(arg.slice(1, end), arg.slice(end + 1).replace(/[gy]/g, "")).test(text);
+      } catch (_) { return false; }
+    }
+    if ((arg[0] === '"' && arg.endsWith('"')) || (arg[0] === "'" && arg.endsWith("'"))) {
+      arg = arg.slice(1, -1);
+    }
+    if (arg.length > 200) return false;
+    return rule.ci ? text.toLowerCase().includes(arg.toLowerCase()) : text.includes(arg);
+  };
+  const matches = (node, selector) => {
+    const p = parse(selector);
+    if (p.bad) return false;
+    if (p.base) {
+      try { if (!node.matches(p.base)) return false; } catch (_) { return false; }
+    }
+    for (const rule of p.texts) if (!textOk(node, rule)) return false;
+    for (const inner of p.has) {
+      let candidates = [];
+      try { candidates = node.querySelectorAll("*"); } catch (_) { return false; }
+      let found = false;
+      for (const child of candidates) {
+        if (child !== node && matches(child, inner)) { found = true; break; }
+      }
+      if (!found) return false;
+    }
+    return true;
+  };
+  const applyStyle = (node, css) => {
+    for (const part of css.split(";")) {
+      const at = part.indexOf(":");
+      if (at <= 0) continue;
+      const name = part.slice(0, at).trim();
+      const value = part.slice(at + 1).replace(/!important\\s*$/i, "").trim();
+      if (!name || !value) continue;
+      try { node.style.setProperty(name, value, "important"); } catch (_) {}
+    }
+  };
+  for (const selector of RULES) {
+    const p = parse(selector);
+    if (p.bad) { out.skipped += 1; continue; }
+    let nodes = [];
+    try {
+      nodes = document.querySelectorAll(p.base);
+    } catch (_) {
+      out.skipped += 1;
+      continue;
+    }
+    let count = 0;
+    for (const node of nodes) {
+      if (count >= MAX_NODES) break;
+      count += 1;
+      if (!matches(node, selector)) continue;
+      out.seen += 1;
+      if (p.remove) {
+        if (node.parentNode) { node.parentNode.removeChild(node); out.hidden += 1; }
+        continue;
+      }
+      for (const attr of p.attrs) { try { node.removeAttribute(attr); } catch (_) {} }
+      for (const cls of p.classes) { try { node.classList.remove(cls); } catch (_) {} }
+      for (const css of p.styles) applyStyle(node, css);
+      if (p.styles.length === 0) {
+        try { node.style.setProperty("display", "none", "important"); } catch (_) {}
+      }
+      out.hidden += 1;
+    }
+  }
+  return out;
+})()`;
+}
+const MAX_SCRIPT_BYTES = 100 * 1024;
+const MAX_CACHED_HOSTS = 40;
+const scriptCache = /* @__PURE__ */ new Map();
+function scriptForHost(host, rules) {
+  const cached2 = scriptCache.get(host);
+  if (cached2 !== void 0) return cached2;
+  const script = buildProceduralScript(selectProceduralRules(host, rules));
+  if (scriptCache.size >= MAX_CACHED_HOSTS) scriptCache.clear();
+  scriptCache.set(host, script);
+  return script;
+}
+function readReport(value) {
+  if (!value || typeof value !== "object") return null;
+  const report = value;
+  if (typeof report.hidden !== "number" || typeof report.seen !== "number") return null;
+  return {
+    hidden: report.hidden,
+    seen: report.seen,
+    skipped: typeof report.skipped === "number" ? report.skipped : 0
+  };
+}
+async function applyProcedural(target, host, rules) {
+  if (!host || rules.length === 0) return null;
+  const script = scriptForHost(host.toLowerCase(), rules);
+  if (!script || script.length > MAX_SCRIPT_BYTES) return null;
+  try {
+    if (target.isDestroyed()) return null;
+    return readReport(await target.executeJavaScript(script));
+  } catch {
+    return null;
+  }
+}
+const MAX_SELECTORS_PER_HOST = 200;
+const MAX_SELECTOR_LENGTH = 400;
+let cache = null;
+function storePath() {
+  return node_path.join(electron.app.getPath("userData"), "privacy", "picked-elements.json");
+}
+function load() {
+  if (cache) return cache;
+  try {
+    const raw = node_fs.readFileSync(storePath(), "utf8");
+    const parsed = JSON.parse(raw);
+    cache = parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    cache = {};
+  }
+  return cache;
+}
+function persist() {
+  if (!cache) return;
+  try {
+    const path2 = storePath();
+    node_fs.mkdirSync(node_path.join(electron.app.getPath("userData"), "privacy"), { recursive: true });
+    const temp = `${path2}.tmp`;
+    node_fs.writeFileSync(temp, JSON.stringify(cache));
+    node_fs.renameSync(temp, path2);
+  } catch {
+  }
+}
+function readSelector(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_SELECTOR_LENGTH) return null;
+  if (/[{}<>;\r\n]/.test(trimmed)) return null;
+  return trimmed;
+}
+function pickedSelectors(clientId, host) {
+  const file = load();
+  const list = file[clientId]?.[host];
+  return Array.isArray(list) ? list.filter((item) => typeof item === "string") : [];
+}
+function addPicked(clientId, host, selector) {
+  const clean = readSelector(selector);
+  if (!clean || !clientId || !host) return false;
+  const file = load();
+  const byHost = file[clientId] ??= {};
+  const list = byHost[host] ??= [];
+  if (list.includes(clean)) return false;
+  if (list.length >= MAX_SELECTORS_PER_HOST) list.shift();
+  list.push(clean);
+  persist();
+  return true;
+}
+function clearPicked(clientId, host) {
+  const file = load();
+  if (!file[clientId]) return;
+  delete file[clientId][host];
+  persist();
+}
+function pickedCss(clientId, host) {
+  const selectors = pickedSelectors(clientId, host);
+  if (selectors.length === 0) return "";
+  return selectors.map((selector) => `${selector}{display:none !important}`).join("\n");
+}
+const cosmeticRuleset = parseCosmeticRules(SEED_COSMETIC_RULES);
+let proceduralRules = null;
+function proceduralRuleset() {
+  if (!proceduralRules) proceduralRules = readBundledProcedural() ?? [];
+  return proceduralRules;
+}
+async function decoratePage(contents, engine, policy, isPackActive) {
+  if (contents.isDestroyed()) return;
+  const host = hostOf$2(contents.getURL());
+  if (!host || isPausedFor(policy, host)) return;
+  const inventory = await collectCosmeticInventory(contents);
+  if (contents.isDestroyed()) return;
+  const engineCss = engine.cosmeticCss(contents.getURL(), host, inventory);
+  await applyCosmetics(contents, engineCss ?? buildCosmeticCss(host, cosmeticRuleset));
+  const picked = pickedCss(policy.clientId, host);
+  if (picked) {
+    try {
+      await contents.insertCSS(picked);
+    } catch {
+    }
+  }
+  await applyPackHooks(
+    contents,
+    host,
+    policy.mode,
+    isPackActive ? { isPackActive } : void 0
+  );
+  if (playerPatchAllowed(host, policy.mode, isPackActive)) {
+    await applyPlayerPatch(contents);
+  }
+  await applyProcedural(contents, host, proceduralRuleset());
+}
+function createDecorateQueue(run) {
+  const running = /* @__PURE__ */ new Set();
+  const pending = /* @__PURE__ */ new Set();
+  const lastUrl = /* @__PURE__ */ new Map();
+  function start(contents) {
+    if (contents.isDestroyed()) {
+      running.delete(contents.id);
+      pending.delete(contents.id);
+      lastUrl.delete(contents.id);
+      return;
+    }
+    const id = contents.id;
+    if (running.has(id)) {
+      pending.add(id);
+      return;
+    }
+    let url = "";
+    try {
+      url = contents.getURL();
+    } catch {
+      return;
+    }
+    if (lastUrl.get(id) === url) return;
+    running.add(id);
+    void run(contents).catch(() => void 0).finally(() => {
+      running.delete(id);
+      lastUrl.set(id, url);
+      if (pending.delete(id)) start(contents);
+    });
+  }
+  return {
+    schedule(contents) {
+      start(contents);
+    }
+  };
+}
+const QUARANTINE_THRESHOLD = 1;
+const MAX_PACKS = 64;
+const MAX_REASON$1 = 200;
+function readEntry(value) {
+  if (!value || typeof value !== "object") return null;
+  const row = value;
+  if (typeof row.fails !== "number" || !Number.isInteger(row.fails) || row.fails <= 0) return null;
+  if (typeof row.at !== "number" || !Number.isFinite(row.at)) return null;
+  return {
+    fails: Math.min(row.fails, 999),
+    at: row.at,
+    reason: typeof row.reason === "string" ? row.reason.slice(0, MAX_REASON$1) : ""
+  };
+}
+function parseState(value) {
+  const empty = { version: null, packs: {} };
+  if (!value || typeof value !== "object") return empty;
+  const raw = value;
+  const version2 = typeof raw.version === "string" && raw.version.length > 0 && raw.version.length <= 64 ? raw.version : null;
+  if (!raw.packs || typeof raw.packs !== "object") return { version: version2, packs: {} };
+  const packs = {};
+  for (const [packId, entry] of Object.entries(raw.packs)) {
+    if (Object.keys(packs).length >= MAX_PACKS) break;
+    if (!packId || packId.length > 64) continue;
+    const clean = readEntry(entry);
+    if (clean) packs[packId] = clean;
+  }
+  return { version: version2, packs };
+}
+function createQuarantine(port, threshold = QUARANTINE_THRESHOLD) {
+  let state = null;
+  function current() {
+    if (!state) {
+      try {
+        state = parseState(port.load());
+      } catch {
+        state = { version: null, packs: {} };
+      }
+    }
+    return state;
+  }
+  function write(next) {
+    state = next;
+    try {
+      port.save(next);
+    } catch {
+      return;
+    }
+  }
+  return {
+    isQuarantined(packId) {
+      const entry = current().packs[packId];
+      return Boolean(entry && entry.fails >= threshold);
+    },
+    record(packId, passed, at, reason = "") {
+      const now = current();
+      const packs = { ...now.packs };
+      if (passed) {
+        delete packs[packId];
+      } else {
+        const previous = packs[packId]?.fails ?? 0;
+        packs[packId] = {
+          fails: Math.min(previous + 1, 999),
+          at,
+          reason: reason.slice(0, MAX_REASON$1)
+        };
+      }
+      write({ version: now.version, packs });
+    },
+    setVersion(version2) {
+      write({ version: version2.slice(0, 64), packs: { ...current().packs } });
+    },
+    version() {
+      return current().version;
+    },
+    snapshot() {
+      return { version: current().version, packs: { ...current().packs } };
+    },
+    reset() {
+      write({ version: null, packs: {} });
+    }
+  };
+}
+const QUARANTINE_KEY = "privacy.pack_quarantine";
+function createAppQuarantine() {
+  return createQuarantine({
+    load() {
+      const raw = getAppMeta(QUARANTINE_KEY);
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    },
+    save(state) {
+      setAppMeta(QUARANTINE_KEY, JSON.stringify(state));
+    }
+  });
+}
+function createFixtureWindow() {
+  const window = new electron.BrowserWindow({
+    show: false,
+    width: 1024,
+    height: 768,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true
+    }
+  });
+  let loads = 0;
+  return {
+    async load(html) {
+      loads += 1;
+      const marker = `<!-- fixture ${loads} -->`;
+      const marked = html.includes("</body>") ? html.replace("</body>", `${marker}</body>`) : `${html}${marker}`;
+      await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(marked)}`);
+    },
+    evaluate(script) {
+      return window.webContents.executeJavaScript(script);
+    },
+    close() {
+      if (!window.isDestroyed()) window.destroy();
+    }
+  };
+}
+async function verifyOne(pack, window) {
+  const fixture = pack.fixture;
+  if (!fixture) return { packId: pack.id, passed: true, reason: "no fixture" };
+  try {
+    await window.load(fixture.html);
+    const script = buildHookScript(pack.hooks);
+    if (!script) {
+      return { packId: pack.id, passed: false, reason: "pack has no hooks to run" };
+    }
+    await window.evaluate(script);
+    const passed = await window.evaluate(`Boolean(${fixture.expect})`);
+    return passed ? { packId: pack.id, passed: true, reason: fixture.title } : { packId: pack.id, passed: false, reason: `effect missing: ${fixture.title}` };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { packId: pack.id, passed: false, reason: reason.slice(0, 160) };
+  }
+}
+async function verifyPacks(packs, window) {
+  const verdicts = [];
+  for (const pack of packs) {
+    if (!pack.fixture) continue;
+    verdicts.push(await verifyOne(pack, window));
+  }
+  return verdicts;
+}
+async function verifyPackNow(quarantine, packId, now = Date.now) {
+  const pack = packById(packId);
+  if (!pack) return null;
+  const window = createFixtureWindow();
+  try {
+    const [verdict] = await verifyPacks([pack], window);
+    if (!verdict) return null;
+    quarantine.record(verdict.packId, verdict.passed, now(), verdict.reason);
+    return verdict;
+  } finally {
+    window.close();
+  }
+}
+async function verifyPacksOnLaunch(quarantine, version2, now = Date.now) {
+  const state = quarantine.snapshot();
+  const healthy = Object.keys(state.packs).length === 0;
+  if (state.version === version2 && healthy) {
+    return { ran: false, skipped: true, verdicts: [] };
+  }
+  const window = createFixtureWindow();
+  try {
+    const verdicts = await verifyPacks(PACKS, window);
+    for (const verdict of verdicts) {
+      quarantine.record(verdict.packId, verdict.passed, now(), verdict.reason);
+    }
+    quarantine.setVersion(version2);
+    return { ran: true, skipped: false, verdicts };
+  } finally {
+    window.close();
+  }
+}
+const MAX_ROWS = 8;
+const MAX_REASON = 160;
+function quarantineRows(state, titleOf, max = MAX_ROWS) {
+  return Object.entries(state.packs).filter(([, entry]) => entry.fails > 0).sort((a, b) => b[1].at - a[1].at).slice(0, max).map(([packId, entry]) => ({
+    packId,
+    title: titleOf(packId) ?? packId,
+    reason: entry.reason.slice(0, MAX_REASON),
+    at: entry.at
+  }));
+}
+function createPackGuard() {
+  const quarantine = createAppQuarantine();
+  let verification = null;
+  return {
+    quarantine,
+    ensure() {
+      if (!verification) {
+        verification = verifyPacksOnLaunch(quarantine, electron.app.getVersion()).then(() => void 0).catch(() => void 0);
+      }
+      return verification;
+    },
+    isActive(packId) {
+      return !quarantine.isQuarantined(packId);
+    },
+    async retry(packId) {
+      const verdict = await verifyPackNow(quarantine, packId);
+      return verdict?.passed ?? false;
+    },
+    rows() {
+      return quarantineRows(quarantine.snapshot(), (id) => packById(id)?.title ?? null);
+    }
+  };
+}
+const ALLOWED_SCRIPTLETS = [
+  "set",
+  "set-constant",
+  "set-cookie",
+  "set-cookie-reload",
+  "cookie-remover",
+  "set-local-storage-item"
+];
+const ALLOWED = new Set(ALLOWED_SCRIPTLETS);
+function isAllowedScriptlet(name) {
+  return ALLOWED.has(name);
+}
+const MAX_SCRIPTLET_SCRIPT_BYTES = 32 * 1024;
+const BODY = `
+  if (window.__appoScriptlets) return { applied: 0, names: [] };
+  window.__appoScriptlets = true;
+  const HOST = (location.hostname || "").toLowerCase();
+  const out = { applied: 0, names: [] };
+  const hits = (entry) => {
+    try {
+      if (entry.startsWith("*.")) {
+        const base = entry.slice(2);
+        return HOST === base || HOST.endsWith("." + base);
+      }
+      if (entry.endsWith(".*")) {
+        const label = entry.slice(0, -2);
+        return HOST.split(".").includes(label);
+      }
+      return HOST === entry || HOST.endsWith("." + entry);
+    } catch (_) { return false; }
+  };
+  const coerce = (value) => {
+    if (value === "true") return true;
+    if (value === "false") return false;
+    if (value === "1") return 1;
+    if (value === "0") return 0;
+    return value;
+  };
+  const resolve = (path) => {
+    let parts = String(path).replace(/^window\\./i, "").split(".");
+    if (parts.length >= 3 && parts[1] === "prototype" && /^(Navigator|Document|Window|Location)$/i.test(parts[0])) {
+      parts = [parts[0].toLowerCase()].concat(parts.slice(2));
+    }
+    const key = parts.pop();
+    let target = window;
+    for (const part of parts) {
+      if (target === null || target === undefined) return null;
+      target = target[part];
+    }
+    return target && key ? { target: target, key: key } : null;
+  };
+  const define = (target, key, value, locked) => {
+    try {
+      Object.defineProperty(target, key, {
+        configurable: locked !== true,
+        get: () => value,
+        set: locked === true ? () => {} : undefined,
+      });
+      return true;
+    } catch (_) {
+      try { target[key] = value; return true; } catch (_) { return false; }
+    }
+  };
+  const apply = (rule) => {
+    if (!rule.hosts.some(hits)) return;
+    try {
+      if (rule.name === "set" || rule.name === "set-constant") {
+        const slot = resolve(rule.args[0]);
+        if (slot) define(slot.target, slot.key, coerce(rule.args[1]), rule.name === "set-constant");
+      } else if (rule.name === "set-cookie" || rule.name === "set-cookie-reload") {
+        const name = rule.args[0];
+        const value = rule.args[1] || "";
+        if (name) document.cookie = name + "=" + value + ";path=/;SameSite=Lax";
+      } else if (rule.name === "cookie-remover") {
+        const name = rule.args[0];
+        if (name) document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+      } else if (rule.name === "set-local-storage-item") {
+        const key = rule.args[0];
+        const value = rule.args[1];
+        if (key && value === "$remove$") window.localStorage.removeItem(key);
+        else if (key) window.localStorage.setItem(key, value);
+      }
+      out.applied += 1;
+      out.names.push(rule.name + ":" + rule.args[0]);
+    } catch (_) {}
+  };
+`;
+function compileScriptlets(rules) {
+  const usable = rules.filter((rule) => isAllowedScriptlet(rule.name) && rule.hosts.length > 0);
+  if (usable.length === 0) return null;
+  const data = JSON.stringify(
+    usable.map((rule) => ({ hosts: rule.hosts, name: rule.name, args: rule.args }))
+  );
+  const source = `(() => {${BODY}
+  for (const rule of ${data}) apply(rule);
+  return out; })()`;
+  if (source.length > MAX_SCRIPTLET_SCRIPT_BYTES) return null;
+  return {
+    source,
+    rules: usable.length,
+    names: [...new Set(usable.map((rule) => rule.name))].sort()
+  };
+}
+const MAX_FILE = 256 * 1024;
+const MAX_RULES = 500;
+function assetsDir() {
+  const root = typeof electron.app?.getAppPath === "function" ? electron.app.getAppPath() : process.cwd();
+  return node_path.join(root, "assets", "privacy");
+}
+function readRules() {
+  try {
+    const path2 = node_path.join(assetsDir(), "scriptlets.json");
+    if (!node_fs.existsSync(path2)) return null;
+    if (node_fs.statSync(path2).size > MAX_FILE) return null;
+    const parsed = JSON.parse(node_fs.readFileSync(path2, "utf8"));
+    if (parsed.version !== 1 || !Array.isArray(parsed.rules)) return null;
+    const rules = [];
+    for (const item of parsed.rules.slice(0, MAX_RULES)) {
+      if (!item || typeof item !== "object") continue;
+      const row = item;
+      if (!Array.isArray(row.hosts) || typeof row.name !== "string") continue;
+      if (!Array.isArray(row.args)) continue;
+      const hosts = row.hosts.filter(
+        (host) => typeof host === "string" && host.length > 0 && host.length <= 120
+      );
+      const args = row.args.filter(
+        (arg) => typeof arg === "string" && arg.length <= 200
+      );
+      if (hosts.length === 0) continue;
+      rules.push({ hosts, name: row.name, args });
+    }
+    return rules;
+  } catch {
+    return null;
+  }
+}
+let cached;
+function scriptletScript() {
+  if (cached !== void 0) return cached;
+  const rules = readRules();
+  cached = rules ? compileScriptlets(rules) : null;
+  return cached;
+}
+const registry = /* @__PURE__ */ new WeakMap();
+async function installDocumentStart(contents, source) {
+  const existing = registry.get(contents);
+  if (existing && existing.source === source) return existing.mode;
+  existing?.dispose();
+  const debuggerPort = contents.debugger;
+  let mode = "none";
+  let disposed = false;
+  const detach2 = () => {
+    try {
+      if (debuggerPort.isAttached()) debuggerPort.detach();
+    } catch {
+    }
+  };
+  const addScript = async () => {
+    try {
+      if (disposed || contents.isDestroyed()) return false;
+      if (!debuggerPort.isAttached()) debuggerPort.attach("1.3");
+      await debuggerPort.sendCommand("Page.enable", {});
+      await debuggerPort.sendCommand("Page.addScriptToEvaluateOnNewDocument", {
+        source,
+        runImmediately: true
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const onDevtoolsOpened = () => detach2();
+  const onDevtoolsClosed = () => {
+    if (!disposed) void addScript();
+  };
+  contents.on("devtools-opened", onDevtoolsOpened);
+  contents.on("devtools-closed", onDevtoolsClosed);
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    contents.removeListener("devtools-opened", onDevtoolsOpened);
+    contents.removeListener("devtools-closed", onDevtoolsClosed);
+    detach2();
+    registry.delete(contents);
+  };
+  const attached = await addScript();
+  if (attached) {
+    mode = "early";
+  } else {
+    try {
+      if (!contents.isDestroyed()) {
+        await contents.executeJavaScript(source);
+        mode = "late";
+      }
+    } catch {
+      mode = "none";
+    }
+  }
+  if (!contents.isDestroyed()) {
+    contents.once("destroyed", dispose);
+    registry.set(contents, { source, mode, dispose });
+  }
+  return mode;
+}
+const DEFAULTS = {
+  ttlMs: 60 * 60 * 1e3,
+  negativeTtlMs: 10 * 60 * 1e3,
+  maxEntries: 512,
+  timeoutMs: 1200
+};
+function createCnameResolver(lookup, options = {}) {
+  const now = options.now ?? Date.now;
+  const ttl = options.ttlMs ?? DEFAULTS.ttlMs;
+  const negativeTtl = options.negativeTtlMs ?? DEFAULTS.negativeTtlMs;
+  const maxEntries = options.maxEntries ?? DEFAULTS.maxEntries;
+  const timeoutMs = options.timeoutMs ?? DEFAULTS.timeoutMs;
+  const cache2 = /* @__PURE__ */ new Map();
+  const inFlight2 = /* @__PURE__ */ new Map();
+  function remember(host, target) {
+    const lifetime = target ? ttl : negativeTtl;
+    cache2.set(host, { target, expires: now() + lifetime });
+    while (cache2.size > maxEntries) {
+      const oldest = cache2.keys().next();
+      if (oldest.done) break;
+      cache2.delete(oldest.value);
+    }
+  }
+  function deadline() {
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(null), timeoutMs);
+    });
+  }
+  function start(host) {
+    const pending = Promise.race([
+      lookup.lookup(host).catch(() => null),
+      deadline()
+    ]).then((target) => {
+      const normalised = target ? target.toLowerCase().replace(/\.$/, "") : null;
+      const clean = normalised && normalised !== host ? normalised : null;
+      remember(host, clean);
+      inFlight2.delete(host);
+      return clean;
+    });
+    inFlight2.set(host, pending);
+    return pending;
+  }
+  return {
+    resolve(host) {
+      const target = host.trim().toLowerCase();
+      if (!target) return Promise.resolve(null);
+      const cached2 = cache2.get(target);
+      if (cached2 && cached2.expires > now()) return Promise.resolve(cached2.target);
+      const pending = inFlight2.get(target);
+      if (pending) return pending;
+      return start(target);
+    },
+    size() {
+      return cache2.size;
+    }
+  };
+}
+function nodeCnameLookup(maxHops = 3) {
+  return {
+    async lookup(host) {
+      let current = host.toLowerCase();
+      let last = null;
+      for (let hop = 0; hop < maxHops; hop += 1) {
+        const targets = await node_dns.promises.resolveCname(current).catch(() => null);
+        if (!targets || targets.length === 0) break;
+        current = targets[0].toLowerCase().replace(/\.$/, "");
+        last = current;
+      }
+      return last;
+    }
+  };
+}
+const PRIVACY_CHANGED_CHANNEL = IPC_CHANNELS.EVENTS.PRIVACY_CHANGED;
+const meta = { get: getAppMeta, set: setAppMeta };
+let runtime = null;
+class PrivacyRuntime {
+  engineValue = createRuntimeEngine();
+  store = createPolicyStore(meta);
+  reputation = createHostReputation();
+  gestures = createGestureTracker();
+  cname = createCnameResolver(nodeCnameLookup());
+  cache = createPolicyCache(this.store);
+  packs = createPackGuard();
+  queue = createDecorateQueue((contents) => this.decorate(contents));
+  gates = /* @__PURE__ */ new Map();
+  get engine() {
+    return this.engineValue;
+  }
+  constructor() {
+    electron.app.on("before-quit", () => {
+      this.engine.ledger.flushAll();
+      privacyDecisions().flush();
+    });
+    electron.app.on("web-contents-created", (_event, contents) => {
+      this.attach(contents.session);
+      contents.on("before-input-event", () => this.gestures.note(contents.id, Date.now()));
+      contents.on("dom-ready", () => this.queue.schedule(contents));
+      contents.on("did-navigate-in-page", (_navigation, _url, isMainFrame) => {
+        if (isMainFrame) this.queue.schedule(contents);
+      });
+    });
+    void electron.app.whenReady().then(() => this.checkUpdates()).catch(() => void 0);
+  }
+  isEnabled(clientId) {
+    return this.cache.isEnabled(clientId);
+  }
+  setEnabled(clientId, enabled) {
+    const policy = this.cache.policy(clientId);
+    this.save(createPolicy({ ...policy, enabled }));
+  }
+  /** The app-wide switch the Ad Blocking Power-Up drives. */
+  setGlobalEnabled(enabled) {
+    this.store.setGlobal({ enabled });
+    this.cache.invalidateGlobal();
+    this.broadcast();
+  }
+  ensureSession(partition) {
+    this.attach(electron.session.fromPartition(partition));
+  }
+  attach(ses) {
+    if (this.gates.has(ses)) return;
+    try {
+      this.gates.set(
+        ses,
+        installSessionGate(ses.webRequest, {
+          engine: this.engine,
+          isEnabled: (clientId) => this.isEnabled(clientId),
+          resolve: (id) => this.resolve(id),
+          reputation: this.reputation,
+          gestures: this.gestures,
+          cname: this.cname
+        })
+      );
+    } catch {
+      this.gates.delete(ses);
+    }
+  }
+  uninstallAll() {
+    for (const dispose of this.gates.values()) dispose();
+    this.gates.clear();
+  }
+  reinstallAll() {
+    const sessions = [...this.gates.keys()];
+    this.uninstallAll();
+    for (const ses of sessions) this.attach(ses);
+  }
+  resolve(webContentsId) {
+    const paneId = webContentsIdToPaneId.get(webContentsId);
+    if (!paneId) return null;
+    const clientId = viewProfile.get(paneId);
+    if (!clientId) return null;
+    const contents = electron.webContents.fromId(webContentsId);
+    const topHost = contents && !contents.isDestroyed() ? hostOf$2(contents.getURL()) : null;
+    return { policy: this.cache.policy(clientId), topHost: topHost ?? "" };
+  }
+  state(clientId) {
+    const policy = this.cache.policy(clientId);
+    const totals = this.engine.totals(clientId);
+    return {
+      enabled: this.isEnabled(clientId),
+      clientId,
+      mode: policy.mode,
+      blocked: totals.blocked,
+      allowed: totals.allowed,
+      inspected: totals.inspected,
+      paused: policy.pausedHosts,
+      allowedSites: policy.allowedHosts,
+      vendors: this.engine.snapshot(clientId).filter((row) => row.blocked > 0).slice(0, 8).map((row) => ({ vendor: row.vendor, blocked: row.blocked })),
+      recent: this.engine.recent(clientId),
+      quarantined: this.packs.rows().map((row) => ({ ...row })),
+      update: activeUpdateInfo()
+    };
+  }
+  async retryPack(packId) {
+    const recovered = await this.packs.retry(packId);
+    this.broadcast();
+    return recovered;
+  }
+  /**
+   * At most once a day, and only when a key is pinned. A delta that passes the
+   * signature, hash, canary and replay checks is applied by rebuilding the one
+   * engine and reinstalling the session gates, so the new rules act now rather
+   * than after a restart.
+   */
+  async checkUpdates() {
+    const result2 = await scheduledUpdateCheck(this.engine.matcher);
+    if (!result2 || result2.status !== "updated" && result2.status !== "revoked") return;
+    this.engine.ledger.flushAll();
+    this.engineValue = createRuntimeEngine();
+    activeUpdateInfo(true);
+    this.reinstallAll();
+    this.broadcast();
+  }
+  setMode(clientId, mode) {
+    const policy = this.cache.policy(clientId);
+    this.save(createPolicy({ ...policy, mode }));
+  }
+  pauseSite(clientId, host) {
+    this.save(withPausedHost(this.cache.policy(clientId), host));
+  }
+  resumeSite(clientId, host) {
+    this.save(withoutPausedHost(this.cache.policy(clientId), host));
+  }
+  allowSite(clientId, host) {
+    this.save(withAllowedHost(this.cache.policy(clientId), host));
+  }
+  disallowSite(clientId, host) {
+    this.save(withoutAllowedHost(this.cache.policy(clientId), host));
+  }
+  resetClient(clientId) {
+    this.save(createPolicy({ clientId }));
+    this.engine.ledger.forget(clientId);
+  }
+  save(policy) {
+    this.store.savePolicy(policy);
+    this.cache.invalidate(policy.clientId);
+    this.broadcast();
+  }
+  async decorate(contents) {
+    const paneId = webContentsIdToPaneId.get(contents.id);
+    if (!paneId || contents.isDestroyed()) return;
+    const clientId = viewProfile.get(paneId);
+    if (!clientId || !this.isEnabled(clientId)) return;
+    const policy = this.cache.policy(clientId);
+    if (policy.mode === "light") return;
+    await this.packs.ensure();
+    if (policy.mode === "aggressive" || policy.mode === "strict") {
+      const compiled = scriptletScript();
+      if (compiled) await installDocumentStart(contents, compiled.source);
+    }
+    await decoratePage(
+      contents,
+      this.engine,
+      policy,
+      (packId) => this.packs.isActive(packId)
+    );
+  }
+  broadcast() {
+    const overlay = global.appOverlayView;
+    if (overlay && !overlay.webContents.isDestroyed()) {
+      overlay.webContents.send(PRIVACY_CHANGED_CHANNEL, {});
+    }
+  }
+}
+function privacyRuntime() {
+  if (!runtime) runtime = new PrivacyRuntime();
+  return runtime;
+}
+function attachPrivacyToSession(partition) {
+  privacyRuntime().ensureSession(partition);
+}
 function configureSessionForProfile(profileId) {
   try {
     const profile = getProfileById(profileId);
     if (!profile) return;
     const partition = profile.is_ephemeral ? profileId : `persist:${profileId}`;
     const ses = electron.session.fromPartition(partition);
+    attachPrivacyToSession(partition);
     sessionIdentityService.attachCookieObserver(profileId);
     const caps = getCurrentCapabilities();
     const proxyServer = profile.proxy_server && caps.allowProxy ? profile.proxy_server : null;
@@ -12879,12 +16543,12 @@ function initLicensingIpc() {
     }
   );
 }
-const version = "1.4.5";
-const tag = "v1.4.5";
-const title = "Silent Background Updates & Update Checks That Never Fail";
-const publishedAt = "2026-12-11";
-const categories = [{ "category": "Improvements", "items": [{ "title": "Silent Background Updates", "description": "Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click." }, { "title": "Update Checks That Never Fail", "description": 'The "download the update manually" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice.' }, { "title": "Smaller Windows Downloads", "description": "Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer." }, { "title": "Automatic Linux Updates", "description": "Linux users who installed from a package now switch to a self-updating app file on the next launch, so their updates become automatic too." }, { "title": "One-Time Install For This Release", "description": "If you are on 1.4.4 or older, this is the last release that needs to be installed by hand. Every update after it arrives automatically." }] }];
-const highlights = [{ "title": "Silent Background Updates", "description": "Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click." }, { "title": "Update Checks That Never Fail", "description": 'The "download the update manually" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice.' }, { "title": "Smaller Windows Downloads", "description": "Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer." }];
+const version = "1.5.0";
+const tag = "v1.5.0";
+const title = "Power-Ups, Per-Client Ad Blocking & Quieter Chrome";
+const publishedAt = "2026-12-12";
+const categories = [{ "category": "Features", "items": [{ "title": "Power-Ups", "description": "A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts." }, { "title": "Ad Blocking", "description": "Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved." }, { "title": "Auto-Focus Expansion", "description": "Your active split screen can widen itself so you have room to work while the other screens stay visible, with three width presets and one click for an even split." }, { "title": "Translated Links", "description": "A page that Google serves as a translated copy now opens the real site, so signing in and site features keep working." }] }, { "category": "Improvements", "items": [{ "title": "Cleaner Corners", "description": "The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone." }, { "title": "Workspace Modes", "description": "One click on the monogram cycles Docked Inset, Floating Overlap and Fullscreen Focus." }, { "title": "Calmer Panes", "description": "Focus changes animate, clicks near a border land on the pane you meant, and Ctrl+T arranges up to four panes into a clean 2x2 grid before adding tabs." }, { "title": "Ad Blocking Details In One Place", "description": "Activity, paused sites, the measure button and the support report now live under Settings, Power-Ups, Ad Blocking." }, { "title": "Counts That Survive Restarts", "description": "Blocked totals keep counting per client after you close and reopen the app, and the panel says which protection stopped each request." }, { "title": "Self-Check With One Retry", "description": "If a site changes and one protection stops working, the app switches off only that one, keeps the rest on, and offers a single retry." }] }, { "category": "Bug Fixes", "items": [{ "title": "Window Controls", "description": "Minimize, maximize and close stay responsive and highlight on hover in edge-to-edge workspaces." }, { "title": "Tab Crash", "description": "Asking for navigation history during very fast tab changes could crash a view; it no longer does." }, { "title": "Feed Ads", "description": "Promoted posts in Reddit's feed and YouTube's ad breaks are removed, including on pages that update without a reload." }, { "title": "Recording Tool", "description": "The developer recording button and its shortcut no longer appear in customer builds." }] }];
+const highlights = [{ "title": "Power-Ups", "description": "A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts." }, { "title": "Ad Blocking", "description": "Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved." }, { "title": "Cleaner Corners", "description": "The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone." }];
 const currentRelease = {
   version,
   tag,
@@ -12893,7 +16557,7 @@ const currentRelease = {
   categories,
   highlights
 };
-const allReleases = /* @__PURE__ */ JSON.parse('[{"version":"1.4.5","tag":"v1.4.5","title":"Silent Background Updates & Update Checks That Never Fail","publishedAt":"2026-12-11","categories":[{"category":"Improvements","items":[{"title":"Silent Background Updates","description":"Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."},{"title":"Update Checks That Never Fail","description":"The \\"download the update manually\\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."},{"title":"Smaller Windows Downloads","description":"Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."},{"title":"Automatic Linux Updates","description":"Linux users who installed from a package now switch to a self-updating app file on the next launch, so their updates become automatic too."},{"title":"One-Time Install For This Release","description":"If you are on 1.4.4 or older, this is the last release that needs to be installed by hand. Every update after it arrives automatically."}]}],"highlights":[{"title":"Silent Background Updates","description":"Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."},{"title":"Update Checks That Never Fail","description":"The \\"download the update manually\\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."},{"title":"Smaller Windows Downloads","description":"Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."}]},{"version":"1.4.4","tag":"v1.4.4","title":"Captcha Clicks, Embedded Sign-Ins & Reliable Updates","publishedAt":"2026-12-10","categories":[{"category":"Improvements","items":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."},{"title":"Captcha And Embedded Logins","description":"Resolved an issue where clicking \\"I\'m not a robot\\", an embedded sign-in, or a payment field inside a web page did nothing. Those controls now receive the click, so the page can verify and the form can be sent."}]}],"highlights":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."}]},{"version":"1.4.3","tag":"v1.4.3","title":"In-App User Feedback & Fast Tab Stability","publishedAt":"2026-11-20","categories":[{"category":"Features","items":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"category":"Bug Fixes","items":[{"title":"Resolved an issue where workspace","description":"Resolved an issue where workspace screens could prematurely reopen or flicker during fast tab transitions."}]}],"highlights":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"version":"1.4.2","tag":"v1.4.2","title":"Responsive Settings Inputs, Keystroke Routing & On-Device License Security","publishedAt":"2026-11-15","categories":[{"category":"Improvements","items":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"category":"Bug Fixes","items":[{"title":"Settings Dialog Keystroke Routing","description":"Resolved an issue where background web pages could intercept keyboard strokes when typing inside settings forms and popups."},{"title":"Immediate Promotional Code Redemption","description":"Fixed promotional code stacking in Account Settings so valid codes activate and upgrade tiers immediately with real-time confirmation."}]}],"highlights":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"version":"1.4.1","tag":"v1.4.1","title":"Promotional Code Stacking, Expanded Free Tier & Instant Localhost Navigation","publishedAt":"2026-11-11","categories":[{"category":"Features","items":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Touch-Responsive Workspace Controls","description":"Pane headers now feature touch-responsive quick actions and a dedicated focus mode for distraction-free split-screen workflows."}]},{"category":"Improvements","items":[{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."},{"title":"Seamless Split Pane Transitions","description":"Eliminated blank search flashes and URL flicker when switching focus between side-by-side panes."}]},{"category":"Bug Fixes","items":[{"title":"Profile Quota Status","description":"Settings and profile menus now accurately display inactive badges only on profiles exceeding your active plan allowance."}]}],"highlights":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."}]},{"version":"1.4.0","tag":"v1.4.0","title":"AppSumo Official Launch — Side-by-Side Screen Splitting & Separate Client Logins","publishedAt":"2026-10-23","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.4.0/showcase-00-split-screen.png","categories":[{"category":"Features","items":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."},{"title":"1-Second Search (Cmd+K)","description":"Instant keyboard search lets you jump directly to any client tab, document, or workspace in milliseconds."},{"title":"Multi-Device Access","description":"Use your lifetime license across 2 computers (Desktop + Laptop) with 1-click self-service license transfer in Settings."},{"title":"Tactile Restart Curtain","description":"Smooth, instant transition curtain when applying updates with zero window freeze or sudden closures."},{"title":"Nighttime Auto-Updates","description":"Updates apply silently in the background while your computer is idle and plugged in, ensuring you always wake up to the latest build."}]}],"highlights":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."}]},{"version":"1.3.9","tag":"v1.3.9","title":"Tactile Restart Transitions, Nighttime Auto-Updates & Window Geometry Persistence","publishedAt":"2026-10-23","categories":[{"category":"Improvements","items":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]}],"highlights":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]},{"version":"1.3.8","tag":"v1.3.8","title":"Atomic Background Updates, Persistent macOS Workspaces & Instant Dock Restoration","publishedAt":"2026-10-22","categories":[{"category":"Improvements","items":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]}],"highlights":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]},{"version":"1.3.7","tag":"v1.3.7","title":"Dedicated Proxy Routing, Global Identity Sync & Smart Screen Splitting","publishedAt":"2026-10-22","categories":[{"category":"Features","items":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Advanced Connection Privacy","description":"Added comprehensive privacy shielding to keep local network addresses, connected hardware identities, and real machine locations completely hidden from websites when browsing through custom profiles."},{"title":"Instant Side-by-Side Screen Splitting","description":"Pressing `⌘T` (or `Ctrl+T` on Windows) on a single screen now automatically splits the workspace side-by-side into a dual-view layout, while pressing it when multiple screens are already open creates a clean new tab."},{"title":"Direct New Tab Creation","description":"Added a dedicated `⌘N` (or `Ctrl+N` on Windows) shortcut to immediately open a blank tab from any screen without altering your existing side-by-side layout."}]},{"category":"Improvements","items":[{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."},{"title":"Native macOS Keyboard Experience","description":"Aligned all keyboard shortcuts with standard macOS and Safari conventions, enabling native Command (`⌘`) key mappings for tabs, history navigation, panel closing, and developer inspection."},{"title":"Clear Command Palette Overlay & Shortcuts","description":"Removed background darkening scrim so split-views stay visible during quick search, and added arrow key navigation hints alongside Escape and Enter."},{"title":"Unified Window Controls","description":"Streamlined window controls into a unified, distraction-free top-right layout across macOS, Windows, and Linux for consistent minimizing, maximizing, and closing."}]},{"category":"Bug Fixes","items":[{"title":"Edge-to-Edge Window Maximization","description":"Resolved an issue on macOS where maximizing the window left the Dock and System Menu Bar visible; the application now launches and expands into a distraction-free, edge-to-edge workspace."}]}],"highlights":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."}]},{"version":"1.3.6","tag":"v1.3.6","title":"Multi-Tier License Activation, Multi-Device Seat Management & Precision Text Selection","publishedAt":"2026-10-07","categories":[{"category":"Features","items":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Multi-Device Seat Management","description":"Added an assigned devices overview to Account Settings, allowing multi-computer license holders to view active workstations and release seats with one click."},{"title":"Founder Launch Offer","description":"Made the limited Founder Lifetime Deal directly accessible and redeemable within the in-app upgrade screen with clear promotional rate disclosures."}]},{"category":"Improvements","items":[{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."},{"title":"Dock & Settings Access","description":"Relocated Settings to the primary bottom-left dock anchor with instant shortcut access, eliminating popover overlaps on active screens."},{"title":"Plan & Capability Specifications","description":"Enhanced the in-app plan comparison matrix with a detailed breakdown of workspace limits, separate client logins, and proxy configuration across all tiers."}]},{"category":"Bug Fixes","items":[{"title":"Web Pane Text Selection","description":"Double-clicking and triple-clicking text in web panes now reliably selects words and paragraphs, restoring standard highlight and copy workflows."},{"title":"Navigation History","description":"Back and forward navigation now skips over duplicate URL redirects and page loops, remembering your full navigation history even after restarting the app or closing tabs, while removing distracting swipe animations to keep page navigation clearly distinct from tab switching."},{"title":"Dropdown & Interaction Stability","description":"Fixed an issue where web dropdown menus could prematurely collapse, and prevented accidental address bar expansion when clicking nearby toolbar controls."}]}],"highlights":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."}]},{"version":"1.3.5","tag":"v1.3.5","title":"Tab & Workspace Persistence, Active Profile Focus Rings & Clean Workspace Teardown","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Background Media Continuity","description":"Background audio streams and active calls now remain connected without interruption or premature freezing when navigating away."},{"title":"Active Profile Focus Rings","description":"Focus rings now dynamically reflect profile accent colors when switching accounts or air-gapped sessions."}]},{"category":"Improvements","items":[{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."},{"title":"Process Responsiveness","description":"Streamlined background process scheduling for instant response times when multitasking across multiple workspaces."},{"title":"High-Contrast Pricing Overview","description":"Refined pricing overview and license tier displays with high-contrast monochrome aesthetics and improved typography legibility."},{"title":"Workspace Protection & Onboarding","description":"Added inline deletion confirmation to prevent accidental removals, enforced protection on your sole remaining workspace, and set new app installations to start with a single clean default workspace."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Teardown","description":"Resolved an issue where deleting a secondary workspace could leave behind a ghost icon and unresponsive tabs. Workspace teardown is now instantaneous and safely transitions to the fallback workspace."}]}],"highlights":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."}]},{"version":"1.3.4","tag":"v1.3.4","title":"Resilient Auto-Updates & Direct Profile Navigation","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Precision Update Notifications","description":"Automatic version update notifications now proactively appear upon launch with a refined, distraction-free notification capsule that reflects our precision design language."}]},{"category":"Improvements","items":[{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."},{"title":"Unified Release Notes Bar","description":"Streamlined the Release Notes view into a single unified action bar, removing redundant update banners and ensuring zero duplicate action prompts."}]}],"highlights":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."}]},{"version":"1.3.3","tag":"v1.3.3","title":"Persistent Active Tabs & Seamless Auto-Wake","publishedAt":"2026-09-29","categories":[{"category":"Features & Enhancements","items":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Zero-Click Auto-Wake","description":"Sleeping tabs now wake up and resume their exact scroll position automatically when clicked or when restoring the app window, eliminating the need to click a wake button."},{"title":"Memory Metrics in Command Palette","description":"Real-time memory metrics now display within the Command Palette, highlighting the exact amount of system RAM conserved by sleeping background tabs."}]},{"category":"Improvements & Fixes","items":[{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."},{"title":"Start Page Sleep Immunity","description":"Start pages and blank tabs are permanently immune to background sleep cycles, preventing unexpected blank reloading or redirect issues."},{"title":"Smooth Omnibar Transition","description":"Omnibar expansion now transitions smoothly without sudden layout shifts or involuntary resizing when searching."},{"title":"Webview Pointer & Cursor Precision","description":"Resolved edge cases causing cursor inversion or sticking during layout transitions and rapid mouse movements across split panels."}]}],"highlights":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."}]},{"version":"1.3.2","tag":"v1.3.2","title":"Compact Context Menus, Precision Tools & Split-Screen Showcase","publishedAt":"2026-09-15","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.2/context-menu.webp","categories":[{"category":"Features","items":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Precision Color Loupe","description":"Added a high-precision pixel loupe tool to sample colors directly from any workspace panel and copy color codes directly to the clipboard."},{"title":"Modernized Reader Mode","description":"Distraction-free reading view now features a floating capsule header with reading time estimates, source links, dynamic text sizing, and three calibrated surfaces (White, Sepia, and Charcoal)."},{"title":"Device Hardware Emulation","description":"Preview and test web pages across simulated mobile and tablet screen dimensions (iPhone, Pixel, and iPad) with automatic display fitting, orientation switching, hardware bezels, and one-key desktop escape."},{"title":"Progressive Split-Screen Showcase","description":"Interactive app directory now supports live split-screen previewing (up to 4 apps side-by-side or in a 2x2 grid) and dynamic tab creation for comparing enterprise and productivity tools."},{"title":"Seamless Auto-Updates","description":"In-app updates now download automatically in the background with discreet notifications, live transfer speed, progress tracking, and one-click restart when ready."}]},{"category":"Improvements","items":[{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."},{"title":"Developer Tools Submenu","description":"Specialized site and developer inspection tools are organized inside a dedicated submenu, keeping the primary workspace menu clean and accessible for non-technical workflows."},{"title":"Clean Media & Link Actions","description":"Right-clicking images and links organizes copy and navigation actions into clean, dedicated submenus to prevent menu clutter."},{"title":"Shift Bypass Shortcut","description":"Holding Shift while right-clicking anywhere instantly presents Apposition\'s workspace menu, bypassing in-page menus."},{"title":"Empty Panel Context Menu","description":"Right-clicking empty workspace panels provides instant workspace and layout controls, while preserving native text selection inside input fields."},{"title":"Instant Split Hub Access","description":"Creating a split pane immediately loads the workspace hub with instant command bar focus, keyboard shortcuts, and app catalog access."},{"title":"High-Contrast Tab Depth","description":"Tab icons now render inside a crisp, high-contrast container with refined borders and physical depth, ensuring dark brand marks and favicons remain legible across all workspace themes."},{"title":"Dedicated Full App Catalog","description":"The full 50+ application catalog is accessible via a dedicated view at the bottom of the directory with smooth category navigation."},{"title":"Synchronized Update Controls","description":"Synchronized update controls across Settings and the Release Notes viewer, ensuring consistent version status and one-click installation from either view."}]},{"category":"Bug Fixes","items":[{"title":"Clipboard Image Copying","description":"Copying images directly from web pages to the clipboard now functions reliably across all websites."}]}],"highlights":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."}]},{"version":"1.3.1","tag":"v1.3.1","title":"Persistent Media Continuity, Live Audio Equalizer & Tactile Edge Navigation","publishedAt":"2026-09-12","categories":[{"category":"Features","items":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Communicator App Reload","description":"Added a dedicated reload button in the Communicator header to quickly refresh active web apps with visual feedback."}]},{"category":"Improvements","items":[{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."},{"title":"Tactile Edge Navigation Shelves","description":"Dragging panels to screen edges to navigate between tabs or workspaces now reveals flush, tactile bezel shelves with circular tension rings and target previews, featuring vertical shelves along the window sides for tabs and horizontal shelves along the top and bottom for workspaces."},{"title":"Real-Time Profile Details","description":"The profile switcher now updates instantly when signing into an account in any split pane, and displays connected account counts with detailed hover summaries."}]},{"category":"Bug Fixes","items":[{"title":"Automatic Account Identification","description":"Resolved an issue where signed-in accounts across workspaces were displayed with generic provider placeholders instead of their actual email address or username."},{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces, creating tabs, or splitting panes could cause panels to briefly flicker or display placeholder states, ensuring native web views remain instantly responsive."},{"title":"Continuous Background Web Sessions","description":"Background tabs and workspaces maintain their active state without unexpected reloads, preserving video progress, unsaved form inputs, and active sessions."},{"title":"Communicator Popovers & Settings","description":"Interacting with stack settings, app configuration menus, or account pickers no longer causes the Communicator drawer to inadvertently close."},{"title":"Stable Drag Focus & Screen-Edge Navigation","description":"Resolved an issue where the active panel focus ring could jitter or rapidly ping-pong while dragging panels across workspaces, and eliminated rapid duplicate tab creation when dragging near the screen edges."},{"title":"Intelligent Semantic Tab Naming","description":"Tabs now intelligently resolve authentic board, document, and channel names from live web applications, preventing cryptic database IDs, random alphanumeric routing slugs, or static brand placeholders from appearing on tabs."},{"title":"Intelligent Omnibar & Search Navigation","description":"Searching for apps like Gmail, Figma, or Notion now directly launches the application upon pressing Enter, while queries containing search terms like tutorials or tips dynamically prioritize web search results without false positives."}]}],"highlights":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."}]},{"version":"1.3.0","tag":"v1.3.0","title":"Introducing the App Directory, Dedicated Release Feed & Fluid Multi-Pane Navigation","publishedAt":"2026-09-11","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.0/app-directory.webp","categories":[{"category":"Features","items":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Tactile App Shortcuts & Split Dock","description":"Pinned shortcuts and stacked split sessions now feature tactile cursor-tracking 3D tilt with smooth elevation, keeping each shortcut isolated while completely preventing dock shift or hover flickering in narrow panels."},{"title":"Flexible Annual Plan","description":"Added a streamlined annual subscription ($120/year) alongside the limited Founder Lifetime License."}]},{"category":"Improvements","items":[{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."},{"title":"In-App Release Notes Viewer","description":"Redesigned the update viewer with a spacious layout, one-click update checks, progressive instant loading, and direct web archive navigation."},{"title":"Visual Release Previews","description":"Key milestone release notes now display high-resolution visual previews directly within the in-app release viewer and website feed."},{"title":"Enhanced Motion & Performance","description":"Optimized motion, panel transitions, and scrolling performance across all workspace navigation views."},{"title":"Clean App Catalog","description":"Removed redundant duplicate listings and disambiguated service entries across shared domains."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces or splitting panes could cause the address bar to temporarily blank out, the profile badge to flicker, or empty panes to display a blank screen."},{"title":"Search Input & Sleep Recovery","description":"Resolved an issue where opening the App Directory from a new tab could prevent typing into the search bar, and fixed a bug where waking the computer from sleep could cause the interface to temporarily disappear."},{"title":"Command Bar Behavior","description":"Prevented accidental transitions to notes when pressing Escape in the workspace search bar."}]}],"highlights":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."}]},{"version":"1.2.7","tag":"v1.2.7","title":"Smart Window Persistence, Dynamic Omnibar Expansion, and Instant Cold Starts","publishedAt":"2026-09-09","categories":[{"category":"Features","items":[{"title":"Smart Window Persistence & Multi-Monitor Recovery","description":"The desktop app now seamlessly remembers your window size, position, and maximized state across restarts, and automatically rescues windows onto your main screen if an external monitor is disconnected."},{"title":"Dynamic Omnibar Expansion","description":"The address search bar now smoothly expands into available window space when editing and seamlessly morphs back into place upon dismissal, while tab labels compress smoothly under pressure without visual overlap."},{"title":"Semantic Title Distillation","description":"Tabs now automatically distill deep page titles into concise sub-task labels like Proposals, Pull requests, or Inbox instead of repeating brand names, and single tabs collapse into clean icon capsules to keep your workspace header uncluttered."}]},{"category":"Improvements","items":[{"title":"Instant Cold Starts","description":"App startup and workspace launch times are now significantly faster, eliminating initial launch freezes and accelerating background tab hydration."},{"title":"Zero-Flicker Launch","description":"The application now opens instantaneously with a fully rendered workspace, eliminating initial blank window delays and keeping active tabs immediately responsive."}]},{"category":"Bug Fixes","items":[{"title":"Duplicate Split Prevention","description":"Splitting panes via keyboard shortcuts now reliably creates a single new pane, eliminating accidental duplicate splits."},{"title":"Split View Focus Synchronization","description":"Active pane navigation and panel closing now synchronize flawlessly across split views, ensuring shortcuts like Ctrl+W consistently close the selected pane."}]}],"highlights":[{"title":"Smart Window Persistence","description":"Apposition automatically remembers your window positions and multi-monitor layouts across restarts."},{"title":"Dynamic Omnibar Expansion","description":"The address and search bar smoothly adapts to fit long queries and collapses into a compact capsule."},{"title":"Instant Cold Starts","description":"Workspaces and active panes now launch instantaneously with zero initial blank window lag."}]},{"version":"1.2.6","tag":"v1.2.6","title":"Seamless Workspace Dropdowns & Visual Branding Polish","publishedAt":"2026-09-09","categories":[{"category":"Improvements","items":[{"title":"Consolidated Brand Mark","description":"Updated all application installer assets and web icons to consistently display the refreshed brand mark across tabs and installer dialogs."}]},{"category":"Bug Fixes","items":[{"title":"Dropdown Menu Stability","description":"Resolved an issue where dropdown menus, selection filters, and model pickers in web workspaces would immediately collapse when clicked."},{"title":"Address Bar Hijack Guard","description":"Resolved an issue where websites containing embedded frames or interactive widgets could unexpectedly hijack the active tab address bar."}]}],"highlights":[{"title":"Dropdown Menu Stability","description":"Dropdown pickers and menus in web applications now stay open reliably during interaction."},{"title":"Address Bar Hijack Guard","description":"Embedded iframes are prevented from modifying tab address state unexpectedly."}]},{"version":"1.2.5","tag":"v1.2.5","title":"Self-Serve Device Licensing, Polished Brand Identity & 35% Partner Program","publishedAt":"2026-09-08","categories":[{"category":"Features","items":[{"title":"Self-Serve Device Licensing","description":"Added seamless in-app and web license checkout, self-serve device seat management directly from Account settings, and launched the 35% Partner Program."}]},{"category":"Improvements","items":[{"title":"Refreshed Visual Identity","description":"Updated the official application icon, website branding, and browser tab favicons with our new split-monolith visual identity."}]}],"highlights":[{"title":"Self-Serve Device Licensing","description":"Manage active device seats and license transfers directly from your Account settings screen."},{"title":"35% Partner Program","description":"Earn recurring rewards for referring teams and collaborators to Apposition."}]},{"version":"1.2.4","tag":"v1.2.4","title":"Silent Background Updates & Precision Workspace Controls","publishedAt":"2026-09-05","categories":[{"category":"Features","items":[{"title":"Dedicated Drawer Resize Controls","description":"Dedicated drawer resize controls in the header and settings menu to customize your workspace layout with precision."},{"title":"Silent Background Updates","description":"Seamless background application updates that download quietly and apply instantly upon restart without interrupting your work."}]},{"category":"Improvements","items":[{"title":"Smarter Omnibar Search Classification","description":"Reliably differentiates search queries from web addresses, ensuring terms like code snippets or decimal numbers open web searches correctly."},{"title":"Anchored Popover Dialogs","description":"Add App and Stack configuration menus now open cleanly as anchored popovers without dimming the workspace."}]},{"category":"Bug Fixes","items":[{"title":"Search Query Desync Fix","description":"Fixed an issue where search queries typed into the address bar were intermittently dropped or desynchronized when navigating."},{"title":"Google Search Redirection Guard","description":"Resolved unexpected authentication prompts and redirection loops when browsing Google search results."}]}],"highlights":[{"title":"Silent Background Updates","description":"Updates download in the background without popups or work interruptions."},{"title":"Workspace Drawer Controls","description":"Fine-tune sidebar and drawer dimensions with tactile resize handles."}]},{"version":"1.2.3","tag":"v1.2.3","title":"Workspace Isolation & Tab Management Polish","publishedAt":"2026-09-02","categories":[{"category":"Features","items":[{"title":"Strict Workspace Sandboxing","description":"Dedicated profile cookies and storage partitions across isolated tabs."}]},{"category":"Improvements","items":[{"title":"Fluid Tab Switching","description":"Zero-latency keyboard shortcuts to cycle through workspaces and tabs."}]}],"highlights":[{"title":"Strict Workspace Sandboxing","description":"Completely isolated session cookies and partitions per tab."}]},{"version":"1.2.2","tag":"v1.2.2","title":"Connected Account Detection & Precision Workspace Isolation","publishedAt":"2026-08-31","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.2/profile-isolation.webp","categories":[{"category":"Features","items":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."}]},{"category":"Improvements & Fixes","items":[{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."},{"title":"Enhanced connected account identification and","description":"Enhanced connected account identification and avatar presentation in pane headers, omniboxes, and workspace menus."}]}],"highlights":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."},{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."}]},{"version":"1.2.1","tag":"v1.2.1","title":"Floating Communicator Hub, Fluid Spatial Drag, and Workspace Interaction Polish","publishedAt":"2026-08-31","categories":[{"category":"Features","items":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."}]},{"category":"Improvements","items":[{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."},{"title":"Improved modal dialogs and overlay","description":"Improved modal dialogs and overlay menus to close smoothly on outside clicks or the Escape key."}]},{"category":"Bug Fixes","items":[{"title":"The floating Communicator now stays","description":"The floating Communicator now stays reliably on top of all workspace panes, eliminates visual bleed-through from background pages, and smoothly dismisses whenever you click outside."},{"title":"Fixed an issue where interacting","description":"Fixed an issue where interacting with web applications and links inside split panels could cause unexpected page reloads or unrendered views."}]}],"highlights":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."},{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."}]},{"version":"1.2.0","tag":"v1.2.0","title":"Next-Gen Spatial Engine & Universal Communicator","publishedAt":"2026-08-27","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.0/communicator-hub.webp","categories":[{"category":"Features","items":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for Slack, Gmail, Telegram, and Discord."},{"title":"Dynamic Split Panes","description":"Tactile drag-and-drop spatial multi-pane tiling with zero webview reloads."}]}],"highlights":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for all your daily apps."},{"title":"Dynamic Split Panes","description":"Tactile spatial tiling with zero pane reloads."}]},{"version":"1.1.8","tag":"v1.1.8","title":"Stability Fixes, Install Improvements & Google Sign-in Reliability","publishedAt":"2026-08-23","categories":[{"category":"Bug Fixes","items":[{"title":"Fixed a rare crash that","description":"Fixed a rare crash that could close the entire app unexpectedly while browsing."},{"title":"Resolved an issue where certain","description":"Resolved an issue where certain network requests and cross-origin authentications could cause the application to crash unexpectedly."}]},{"category":"Sign-in & Accounts","items":[{"title":"Signing in with Google now","description":"Signing in with Google now works reliably inside panels as well as the dedicated login window - including retries after a failed attempt."},{"title":"Google sign-in no longer interrupts","description":"Google sign-in no longer interrupts you with Windows passkey popups; it goes straight to password entry."}]},{"category":"Improvements","items":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]}],"highlights":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]},{"version":"1.1.7","tag":"v1.1.7","title":"Resilient Startup & Seamless Session Recovery","publishedAt":"2026-08-22","categories":[{"category":"Improvements & Bug Fixes","items":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]}],"highlights":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]},{"version":"1.1.6","tag":"v1.1.6","title":"Seamless Media Continuity, Instant Tab Restoration & Streamlined Installers","publishedAt":"2026-08-20","categories":[{"category":"Features","items":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Streamlined Setup & Package Managers","description":"Introduced a distraction-free installation assistant with one-click terminal setup for macOS, Windows, and Linux, plus instant cryptographic verification."}]},{"category":"Improvements & Fixes","items":[{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."},{"title":"Immediate Split Pane Reflow","description":"Closing split panes now instantly reflows remaining views with zero delay and completely halts background audio upon close."},{"title":"Reliable Keyboard Navigation","description":"Workspace shortcuts now reliably trigger even when active web apps attempt to capture keyboard focus."}]}],"highlights":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."}]},{"version":"1.1.5","tag":"v1.1.5","title":"Spatial Navigation, Omnibox Browser Bar & Audio Multitasking","publishedAt":"2026-08-18","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.1.5/apposition-v1.1.5-spatial-navigation.png","categories":[{"category":"Features","items":[{"title":"Top-Center Omnibox Browser Bar","description":"Browser navigation bar with omnibox search suggestions, back/forward history, and quick layout actions."},{"title":"3-Way Spatial Layout Mode","description":"Toggle for docked, floating overlap, and full collapse views with persistent user preferences."},{"title":"Panel Dynamic Island & Focus Mode","description":"Distraction-free single-pane work triggered with Alt+F shortcut."}]},{"category":"Improvements","items":[{"title":"Responsive Soundwave Indicator","description":"Tabs display live soundwaves when audio is playing, with instant one-click muting."},{"title":"Synchronized Spatial Grid","description":"Refined window border margins, split gaps, and drop snap ghosts onto a synchronized grid."}]},{"category":"Bug Fixes","items":[{"title":"Window Control Hit-Testing","description":"Optimized window control responsiveness and hit-testing across all edge layout modes."}]}],"highlights":[{"title":"Top-Center Omnibox Browser Bar","description":"Instant search suggestions and quick layout actions right from the header."},{"title":"3-Way Spatial Layout Mode","description":"Docked, floating overlap, and full collapse workspace arrangements."},{"title":"Audio Indicator & 1-Click Mute","description":"Live soundwaves on active tabs with instant one-click muting."}]},{"version":"1.1.4","tag":"v1.1.4","title":"Multi-Profile Single Sign-On & Persistent Session Sync","publishedAt":"2026-08-18","categories":[{"category":"Features","items":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."}]},{"category":"Improvements","items":[{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."},{"title":"Profile switching preserves the exact","description":"Profile switching preserves the exact active webpage without accidental sign-outs."},{"title":"Profile switcher rows now feature","description":"Profile switcher rows now feature full-width selection highlights and floating hover micro-actions."}]},{"category":"Fixes","items":[{"title":"Switching profiles on a split","description":"Switching profiles on a split pane now instantly switches session partitions and cookies without latency."},{"title":"Active account logins and cookies","description":"Active account logins and cookies are now reliably preserved across app restarts and system sleep."},{"title":"Workspace quick-switching via Command Palette","description":"Workspace quick-switching via Command Palette now previews icons with keyboard navigation."}]}],"highlights":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."},{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."}]},{"version":"1.1.3","tag":"v1.1.3","title":"Seamless System Browser Sign-In, Workspace Context Menus & Enhanced Navigation","publishedAt":"2026-08-16","categories":[{"category":"Features","items":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"History Jump Menu & Navigation Shortcuts","description":"Long-press or right-click the back/forward navigation buttons to open a visual jump menu with site icons, or navigate back and forward instantly using Ctrl+[ and Ctrl+]."},{"title":"Power-User Search Keywords","description":"Address inputs now resolve Google Search directly with instant search engine shortcut keywords for YouTube, GitHub, and Google Drive."}]},{"category":"Improvements","items":[{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."},{"title":"Streamlined Single-Click Setup","description":"Windows installation is now completely silent and lock-free, with instant setup and automatic workspace layout restoration on launch."},{"title":"Fluid Floating Island Transitions","description":"Refined hovering and edge cursor tracking for floating window controls, preventing accidental window collapses and preserving direct click access to underlying web elements."}]},{"category":"Bug Fixes","items":[{"title":"Resilient Split Pane Sessions","description":"Closing a split pane no longer triggers unnecessary page reloads or active session interruptions in adjacent open panes."},{"title":"Reliable Embedded Shortcut Handling","description":"Fixed an issue where keyboard navigation shortcuts could become unresponsive while focused inside web panels, restoring instant focus upon clicking into any pane."},{"title":"Display Scaling Alignment","description":"Resolved an issue where interactive workspace preview tiles appeared scaled down or misaligned on smaller displays."},{"title":"Login Compatibility","description":"Eliminated unexpected firewall prompts and resolved authentication dialog blocks across third-party web services."}]}],"highlights":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."}]},{"version":"1.1.2","tag":"v1.1.2","title":"Zero-Reload Split Persistence & 120 FPS Resizing","publishedAt":"2026-08-13","categories":[{"category":"Improvements","items":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"category":"Bug Fixes","items":[{"title":"Fixed an issue where first-time","description":"Fixed an issue where first-time installations could render an empty screen by guaranteeing robust default workspace and tab initialization."}]}],"highlights":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"version":"1.1.1","tag":"v1.1.1","title":"Layout History, Spatial Keyboard Swapping & Crash Recovery","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added visual audio activity indicators","description":"Added visual audio activity indicators on active tabs to easily identify audio sources across complex multi-pane workspaces."},{"title":"Added intelligent address bar navigation","description":"Added intelligent address bar navigation for local development ports, alongside a one-click terminal install option."}]},{"category":"Improvements","items":[{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."},{"title":"Completely redesigned the pane toolbar","description":"Completely redesigned the pane toolbar with a jitter-free tactile aesthetic and refined double-bezel styling."},{"title":"Upgraded tab hover tooltips to","description":"Upgraded tab hover tooltips to instantly display rich session context with a polished tactile feel."},{"title":"Enhanced workspace docking and pane","description":"Enhanced workspace docking and pane splitting reliability with smoother drag transitions and robust offline session persistence."}]},{"category":"Bug Fixes","items":[{"title":"Fixed a startup crash on","description":"Fixed a startup crash on Windows and macOS caused by an engine compilation mismatch, and ensured the official Apposition icon displays correctly across all desktop platforms."},{"title":"Resolved an issue where dragging","description":"Resolved an issue where dragging panels in workspaces with multiple panes could cause duplicate panels, layout freezes, or dropped keyboard shortcuts."},{"title":"Resolved an issue where closing","description":"Resolved an issue where closing the final tab or pane in a workspace could cause the interface to freeze or display an empty background."},{"title":"Resolved navigation bugs that caused","description":"Resolved navigation bugs that caused the search input to occasionally lose typed text or drop focus when switching workspaces."},{"title":"Resolved an issue where rapidly","description":"Resolved an issue where rapidly switching workspaces could cause tabs to display the wrong environment."}]}],"highlights":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."}]},{"version":"1.1.0","tag":"v1.1.0","title":"Seamless Updates, Standalone Inspector & Draggable Tabs","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Opening the Inspector (F12) now","description":"Opening the Inspector (F12) now launches a clean, standalone floating window instead of squeezing into a sidebar."},{"title":"You can now view our","description":"You can now view our latest release notes in a dedicated popover and submit feedback directly from the new sidebar Support Cluster without leaving your workspace."},{"title":"Opening external links from the","description":"Opening external links from the changelog now seamlessly creates a new workspace tab instead of launching an external browser."}]},{"category":"Improvements","items":[{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."},{"title":"Dragging a pane into an","description":"Dragging a pane into an empty tab now cleanly replaces it with a clear visual drop preview, and moving panes between tabs no longer leaves behind orphaned blank tabs."},{"title":"Dragging the last panel out","description":"Dragging the last panel out of a tab or workspace now automatically cleans up the empty space instead of leaving an abandoned tab."}]},{"category":"Bug Fixes","items":[{"title":"Re-engineered the window manager to","description":"Re-engineered the window manager to completely eliminate cursor jitter and flickering when hovering over panes, while ensuring floating buttons and menus remain perfectly responsive."},{"title":"Resolved multi-window shortcut conflicts, ensuring","description":"Resolved multi-window shortcut conflicts, ensuring actions like splitting panels, closing tabs, and swiping between workspaces are perfectly instantaneous and correctly targeted."},{"title":"Fixed an issue where the","description":"Fixed an issue where the search bar would not automatically receive keyboard focus when opening a new tab or switching back to an empty tab."},{"title":"Resolved an issue that caused","description":"Resolved an issue that caused active workspace panels to unexpectedly refresh or blink when opening the settings menu."}]}],"highlights":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."}]},{"version":"1.0.0","tag":"v1.0.0","title":"Initial Launch of Apposition","publishedAt":"2026-08-02","categories":[{"category":"Features","items":[{"title":"Multi-Pane Workspace Canvas","description":"The digital workspace designed for deep parallel work without tab chaos."}]}],"highlights":[{"title":"Multi-Pane Workspace Canvas","description":"Organize web applications and accounts in one unified window."}]}]');
+const allReleases = /* @__PURE__ */ JSON.parse('[{"version":"1.5.0","tag":"v1.5.0","title":"Power-Ups, Per-Client Ad Blocking & Quieter Chrome","publishedAt":"2026-12-12","categories":[{"category":"Features","items":[{"title":"Power-Ups","description":"A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts."},{"title":"Ad Blocking","description":"Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved."},{"title":"Auto-Focus Expansion","description":"Your active split screen can widen itself so you have room to work while the other screens stay visible, with three width presets and one click for an even split."},{"title":"Translated Links","description":"A page that Google serves as a translated copy now opens the real site, so signing in and site features keep working."}]},{"category":"Improvements","items":[{"title":"Cleaner Corners","description":"The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone."},{"title":"Workspace Modes","description":"One click on the monogram cycles Docked Inset, Floating Overlap and Fullscreen Focus."},{"title":"Calmer Panes","description":"Focus changes animate, clicks near a border land on the pane you meant, and Ctrl+T arranges up to four panes into a clean 2x2 grid before adding tabs."},{"title":"Ad Blocking Details In One Place","description":"Activity, paused sites, the measure button and the support report now live under Settings, Power-Ups, Ad Blocking."},{"title":"Counts That Survive Restarts","description":"Blocked totals keep counting per client after you close and reopen the app, and the panel says which protection stopped each request."},{"title":"Self-Check With One Retry","description":"If a site changes and one protection stops working, the app switches off only that one, keeps the rest on, and offers a single retry."}]},{"category":"Bug Fixes","items":[{"title":"Window Controls","description":"Minimize, maximize and close stay responsive and highlight on hover in edge-to-edge workspaces."},{"title":"Tab Crash","description":"Asking for navigation history during very fast tab changes could crash a view; it no longer does."},{"title":"Feed Ads","description":"Promoted posts in Reddit\'s feed and YouTube\'s ad breaks are removed, including on pages that update without a reload."},{"title":"Recording Tool","description":"The developer recording button and its shortcut no longer appear in customer builds."}]}],"highlights":[{"title":"Power-Ups","description":"A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts."},{"title":"Ad Blocking","description":"Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved."},{"title":"Cleaner Corners","description":"The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone."}]},{"version":"1.4.5","tag":"v1.4.5","title":"Silent Background Updates & Update Checks That Never Fail","publishedAt":"2026-12-11","categories":[{"category":"Improvements","items":[{"title":"Silent Background Updates","description":"Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."},{"title":"Update Checks That Never Fail","description":"The \\"download the update manually\\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."},{"title":"Smaller Windows Downloads","description":"Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."},{"title":"Automatic Linux Updates","description":"Linux users who installed from a package now switch to a self-updating app file on the next launch, so their updates become automatic too."},{"title":"One-Time Install For This Release","description":"If you are on 1.4.4 or older, this is the last release that needs to be installed by hand. Every update after it arrives automatically."}]}],"highlights":[{"title":"Silent Background Updates","description":"Apposition now checks, downloads and installs updates entirely on its own on Windows, Mac and Linux. There is no update button, no download link and no installer to click."},{"title":"Update Checks That Never Fail","description":"The \\"download the update manually\\" screen is gone. If a check fails, the app retries by itself, from one minute up to one hour, instead of waiting for you to notice."},{"title":"Smaller Windows Downloads","description":"Updates now download only the files that changed, usually about 300 KB instead of a full 200 MB installer."}]},{"version":"1.4.4","tag":"v1.4.4","title":"Captcha Clicks, Embedded Sign-Ins & Reliable Updates","publishedAt":"2026-12-10","categories":[{"category":"Improvements","items":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."},{"title":"Captcha And Embedded Logins","description":"Resolved an issue where clicking \\"I\'m not a robot\\", an embedded sign-in, or a payment field inside a web page did nothing. Those controls now receive the click, so the page can verify and the form can be sent."}]}],"highlights":[{"title":"In-App Auto-Updates","description":"Resolved an issue where desktop update downloads could fail to resolve installation packages and prompt for manual download. Update downloads now resolve verified packages automatically."},{"title":"Application Updates Settings","description":"Added a Retry Check action to update notifications so new version checks can be re-run instantly without restarting the application."},{"title":"Application Stability","description":"Resolved an intermittent crash when closing the application or navigating accounts while background email sync is active."}]},{"version":"1.4.3","tag":"v1.4.3","title":"In-App User Feedback & Fast Tab Stability","publishedAt":"2026-11-20","categories":[{"category":"Features","items":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"category":"Bug Fixes","items":[{"title":"Resolved an issue where workspace","description":"Resolved an issue where workspace screens could prematurely reopen or flicker during fast tab transitions."}]}],"highlights":[{"title":"Added a native in-app feedback","description":"Added a native in-app feedback dialog to easily report bugs, share feature requests, and attach screenshots directly from the bottom-left support menu."}]},{"version":"1.4.2","tag":"v1.4.2","title":"Responsive Settings Inputs, Keystroke Routing & On-Device License Security","publishedAt":"2026-11-15","categories":[{"category":"Improvements","items":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"category":"Bug Fixes","items":[{"title":"Settings Dialog Keystroke Routing","description":"Resolved an issue where background web pages could intercept keyboard strokes when typing inside settings forms and popups."},{"title":"Immediate Promotional Code Redemption","description":"Fixed promotional code stacking in Account Settings so valid codes activate and upgrade tiers immediately with real-time confirmation."}]}],"highlights":[{"title":"Responsive Settings Inputs","description":"Clicking into license activation and profile settings fields now immediately claims keyboard focus, ensuring smooth text entry without interference from background web pages."},{"title":"Secure On-Device License Protection","description":"License verification and promotional code lookups now run with secure on-device encryption for instant, private offline redemption."}]},{"version":"1.4.1","tag":"v1.4.1","title":"Promotional Code Stacking, Expanded Free Tier & Instant Localhost Navigation","publishedAt":"2026-11-11","categories":[{"category":"Features","items":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Touch-Responsive Workspace Controls","description":"Pane headers now feature touch-responsive quick actions and a dedicated focus mode for distraction-free split-screen workflows."}]},{"category":"Improvements","items":[{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."},{"title":"Seamless Split Pane Transitions","description":"Eliminated blank search flashes and URL flicker when switching focus between side-by-side panes."}]},{"category":"Bug Fixes","items":[{"title":"Profile Quota Status","description":"Settings and profile menus now accurately display inactive badges only on profiles exceeding your active plan allowance."}]}],"highlights":[{"title":"Promotional Code Stacking","description":"Stack additional license and promotion codes directly inside Account Settings to instantly upgrade tiers, unlock more account profiles, and expand multi-device seats."},{"title":"Expanded Free Tier","description":"Free accounts now include up to 5 workspaces and 2 separate account profiles with zero credit card required."},{"title":"Instant Localhost & Dev Navigation","description":"The searchbar now instantly detects local development servers, custom ports, and internal network addresses, opening them directly without redirecting to web search."}]},{"version":"1.4.0","tag":"v1.4.0","title":"AppSumo Official Launch — Side-by-Side Screen Splitting & Separate Client Logins","publishedAt":"2026-10-23","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.4.0/showcase-00-split-screen.png","categories":[{"category":"Features","items":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."},{"title":"1-Second Search (Cmd+K)","description":"Instant keyboard search lets you jump directly to any client tab, document, or workspace in milliseconds."},{"title":"Multi-Device Access","description":"Use your lifetime license across 2 computers (Desktop + Laptop) with 1-click self-service license transfer in Settings."},{"title":"Tactile Restart Curtain","description":"Smooth, instant transition curtain when applying updates with zero window freeze or sudden closures."},{"title":"Nighttime Auto-Updates","description":"Updates apply silently in the background while your computer is idle and plugged in, ensuring you always wake up to the latest build."}]}],"highlights":[{"title":"Side-by-Side Screen Splitting","description":"Snap windows into 2, 3, or 4 side-by-side panes. Keep your storefront, analytics, and project boards visible on one screen without tab juggling."},{"title":"Separate Client Logins","description":"Stay logged into conflicting client accounts simultaneously in dedicated workspaces without signing out or opening incognito windows."}]},{"version":"1.3.9","tag":"v1.3.9","title":"Tactile Restart Transitions, Nighttime Auto-Updates & Window Geometry Persistence","publishedAt":"2026-10-23","categories":[{"category":"Improvements","items":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]}],"highlights":[{"title":"Seamless Update Feedback","description":"The update flow now features refined monochromatic controls and an instant \\"Restarting Apposition\\" transition curtain, providing clear tactile confirmation and removing restart freezes."},{"title":"Nighttime Auto-Apply","description":"Downloaded updates can now apply silently during prolonged system idle when the workstation is closed, plugged into power, and free of playing audio or active calls."},{"title":"macOS Window Maximization & Fullscreen State","description":"The window now reliably restores its exact maximized or fullscreen state when reopened from the Dock after being closed with the red close button, and native macOS Zoom toggling fills the usable display area smoothly without geometry drift."}]},{"version":"1.3.8","tag":"v1.3.8","title":"Atomic Background Updates, Persistent macOS Workspaces & Instant Dock Restoration","publishedAt":"2026-10-22","categories":[{"category":"Improvements","items":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]}],"highlights":[{"title":"Seamless In-Place Auto-Updates","description":"Overhauled the macOS update engine with a detached atomic updater that cleanly preserves executable permissions and security seals, eliminating failed update restarts and looping notifications."},{"title":"Persistent Background Workspace & Instant Dock Restoration","description":"Closing the main window on macOS now keeps your active workspace running smoothly in the background, allowing instant zero-delay restoration when clicking the Dock icon without reloading tabs or freezing."},{"title":"Hardened Linux Package Updates","description":"Streamlined AppImage and package updates with detached process switching and direct 1-click terminal installation commands."}]},{"version":"1.3.7","tag":"v1.3.7","title":"Dedicated Proxy Routing, Global Identity Sync & Smart Screen Splitting","publishedAt":"2026-10-22","categories":[{"category":"Features","items":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Advanced Connection Privacy","description":"Added comprehensive privacy shielding to keep local network addresses, connected hardware identities, and real machine locations completely hidden from websites when browsing through custom profiles."},{"title":"Instant Side-by-Side Screen Splitting","description":"Pressing `⌘T` (or `Ctrl+T` on Windows) on a single screen now automatically splits the workspace side-by-side into a dual-view layout, while pressing it when multiple screens are already open creates a clean new tab."},{"title":"Direct New Tab Creation","description":"Added a dedicated `⌘N` (or `Ctrl+N` on Windows) shortcut to immediately open a blank tab from any screen without altering your existing side-by-side layout."}]},{"category":"Improvements","items":[{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."},{"title":"Native macOS Keyboard Experience","description":"Aligned all keyboard shortcuts with standard macOS and Safari conventions, enabling native Command (`⌘`) key mappings for tabs, history navigation, panel closing, and developer inspection."},{"title":"Clear Command Palette Overlay & Shortcuts","description":"Removed background darkening scrim so split-views stay visible during quick search, and added arrow key navigation hints alongside Escape and Enter."},{"title":"Unified Window Controls","description":"Streamlined window controls into a unified, distraction-free top-right layout across macOS, Windows, and Linux for consistent minimizing, maximizing, and closing."}]},{"category":"Bug Fixes","items":[{"title":"Edge-to-Edge Window Maximization","description":"Resolved an issue on macOS where maximizing the window left the Dock and System Menu Bar visible; the application now launches and expands into a distraction-free, edge-to-edge workspace."}]}],"highlights":[{"title":"Dedicated Proxy Routing & Verification","description":"Added native proxy support across custom profiles with one-click connection diagnostics, automated exit location detection, and SSL certificate health checks to ensure external networks are active and secure before browsing."},{"title":"Global Identity & Localized Browsing","description":"Custom profile views now automatically sync their local time, regional timezone, and geographic location to match their assigned network route, enabling seamless localized ad verification and multi-region storefront comparison side-by-side."},{"title":"Profile Management & Workstation Layout","description":"Upgraded the profile editor into a responsive two-column layout with organized account connections, refined visual accents, and improved menu anchoring that smoothly resets drafts when closed."}]},{"version":"1.3.6","tag":"v1.3.6","title":"Multi-Tier License Activation, Multi-Device Seat Management & Precision Text Selection","publishedAt":"2026-10-07","categories":[{"category":"Features","items":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Multi-Device Seat Management","description":"Added an assigned devices overview to Account Settings, allowing multi-computer license holders to view active workstations and release seats with one click."},{"title":"Founder Launch Offer","description":"Made the limited Founder Lifetime Deal directly accessible and redeemable within the in-app upgrade screen with clear promotional rate disclosures."}]},{"category":"Improvements","items":[{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."},{"title":"Dock & Settings Access","description":"Relocated Settings to the primary bottom-left dock anchor with instant shortcut access, eliminating popover overlaps on active screens."},{"title":"Plan & Capability Specifications","description":"Enhanced the in-app plan comparison matrix with a detailed breakdown of workspace limits, separate client logins, and proxy configuration across all tiers."}]},{"category":"Bug Fixes","items":[{"title":"Web Pane Text Selection","description":"Double-clicking and triple-clicking text in web panes now reliably selects words and paragraphs, restoring standard highlight and copy workflows."},{"title":"Navigation History","description":"Back and forward navigation now skips over duplicate URL redirects and page loops, remembering your full navigation history even after restarting the app or closing tabs, while removing distracting swipe animations to keep page navigation clearly distinct from tab switching."},{"title":"Dropdown & Interaction Stability","description":"Fixed an issue where web dropdown menus could prematurely collapse, and prevented accidental address bar expansion when clicking nearby toolbar controls."}]}],"highlights":[{"title":"License Activation","description":"AppSumo lifetime keys across all tiers now activate seamlessly with immediate device seat resolution and progressive verification that only prompts for details when necessary."},{"title":"Account & Tiered Upgrades","description":"In-app upgrade prompts now dynamically highlight the exact tier needed when expanding workspace capacity, adding account logins, or configuring dedicated proxies, while Account Settings accurately displays your active tier, free plan status, and device allowances."},{"title":"Visual Polish & Typography","description":"Upgraded the entire application interface to refined executive typography with tabular figures, eliminating layout jitter in tab titles, dock counters, and timestamps across high-DPI displays."}]},{"version":"1.3.5","tag":"v1.3.5","title":"Tab & Workspace Persistence, Active Profile Focus Rings & Clean Workspace Teardown","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Background Media Continuity","description":"Background audio streams and active calls now remain connected without interruption or premature freezing when navigating away."},{"title":"Active Profile Focus Rings","description":"Focus rings now dynamically reflect profile accent colors when switching accounts or air-gapped sessions."}]},{"category":"Improvements","items":[{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."},{"title":"Process Responsiveness","description":"Streamlined background process scheduling for instant response times when multitasking across multiple workspaces."},{"title":"High-Contrast Pricing Overview","description":"Refined pricing overview and license tier displays with high-contrast monochrome aesthetics and improved typography legibility."},{"title":"Workspace Protection & Onboarding","description":"Added inline deletion confirmation to prevent accidental removals, enforced protection on your sole remaining workspace, and set new app installations to start with a single clean default workspace."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Teardown","description":"Resolved an issue where deleting a secondary workspace could leave behind a ghost icon and unresponsive tabs. Workspace teardown is now instantaneous and safely transitions to the fallback workspace."}]}],"highlights":[{"title":"Tab & Workspace Persistence","description":"Active tabs and split panes now remain loaded and instantly available when minimizing the window, switching workspaces, or navigating between tabs."},{"title":"Workflow State Preservation","description":"In-progress text entries, form fields, and scroll positions are now automatically preserved and restored seamlessly across workspace transitions."},{"title":"Docked Canvas Inset Persistence","description":"Window layout preference for docked inset mode is now remembered and automatically restored on startup."}]},{"version":"1.3.4","tag":"v1.3.4","title":"Resilient Auto-Updates & Direct Profile Navigation","publishedAt":"2026-10-04","categories":[{"category":"Features","items":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Precision Update Notifications","description":"Automatic version update notifications now proactively appear upon launch with a refined, distraction-free notification capsule that reflects our precision design language."}]},{"category":"Improvements","items":[{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."},{"title":"Unified Release Notes Bar","description":"Streamlined the Release Notes view into a single unified action bar, removing redundant update banners and ensuring zero duplicate action prompts."}]}],"highlights":[{"title":"Direct Profile Switcher","description":"The bottom-left profile switcher now directly opens the profile selection popover to instantly switch or manage account profiles."},{"title":"Hover Workspace Stack","description":"Settings, release notes, and feedback buttons now smoothly reveal above the profile switcher on hover, keeping workspace controls accessible without screen clutter."},{"title":"Resilient Multi-Tier Updates","description":"Introduced resilient multi-tier update fallback and seamless state preservation, preventing updates from getting interrupted or losing active tabs and layout sessions."}]},{"version":"1.3.3","tag":"v1.3.3","title":"Persistent Active Tabs & Seamless Auto-Wake","publishedAt":"2026-09-29","categories":[{"category":"Features & Enhancements","items":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Zero-Click Auto-Wake","description":"Sleeping tabs now wake up and resume their exact scroll position automatically when clicked or when restoring the app window, eliminating the need to click a wake button."},{"title":"Memory Metrics in Command Palette","description":"Real-time memory metrics now display within the Command Palette, highlighting the exact amount of system RAM conserved by sleeping background tabs."}]},{"category":"Improvements & Fixes","items":[{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."},{"title":"Start Page Sleep Immunity","description":"Start pages and blank tabs are permanently immune to background sleep cycles, preventing unexpected blank reloading or redirect issues."},{"title":"Smooth Omnibar Transition","description":"Omnibar expansion now transitions smoothly without sudden layout shifts or involuntary resizing when searching."},{"title":"Webview Pointer & Cursor Precision","description":"Resolved edge cases causing cursor inversion or sticking during layout transitions and rapid mouse movements across split panels."}]}],"highlights":[{"title":"Persistent Active Tab Continuity","description":"Split panes and views within your active tab now remain fully interactive and visible indefinitely without going to sleep while you are working in the app."},{"title":"Background Resource Conservation","description":"When minimizing the app, active tabs now automatically sleep in the background to free up system memory while preserving active audio playback and live calls."},{"title":"Modifier & Middle-Click Split Routing","description":"Opening links while holding Ctrl/Cmd or via middle-click opens adjacent split panes up to a balanced quadrant grid, smoothly spilling over into new tabs once the limit is reached."}]},{"version":"1.3.2","tag":"v1.3.2","title":"Compact Context Menus, Precision Tools & Split-Screen Showcase","publishedAt":"2026-09-15","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.2/context-menu.webp","categories":[{"category":"Features","items":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Precision Color Loupe","description":"Added a high-precision pixel loupe tool to sample colors directly from any workspace panel and copy color codes directly to the clipboard."},{"title":"Modernized Reader Mode","description":"Distraction-free reading view now features a floating capsule header with reading time estimates, source links, dynamic text sizing, and three calibrated surfaces (White, Sepia, and Charcoal)."},{"title":"Device Hardware Emulation","description":"Preview and test web pages across simulated mobile and tablet screen dimensions (iPhone, Pixel, and iPad) with automatic display fitting, orientation switching, hardware bezels, and one-key desktop escape."},{"title":"Progressive Split-Screen Showcase","description":"Interactive app directory now supports live split-screen previewing (up to 4 apps side-by-side or in a 2x2 grid) and dynamic tab creation for comparing enterprise and productivity tools."},{"title":"Seamless Auto-Updates","description":"In-app updates now download automatically in the background with discreet notifications, live transfer speed, progress tracking, and one-click restart when ready."}]},{"category":"Improvements","items":[{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."},{"title":"Developer Tools Submenu","description":"Specialized site and developer inspection tools are organized inside a dedicated submenu, keeping the primary workspace menu clean and accessible for non-technical workflows."},{"title":"Clean Media & Link Actions","description":"Right-clicking images and links organizes copy and navigation actions into clean, dedicated submenus to prevent menu clutter."},{"title":"Shift Bypass Shortcut","description":"Holding Shift while right-clicking anywhere instantly presents Apposition\'s workspace menu, bypassing in-page menus."},{"title":"Empty Panel Context Menu","description":"Right-clicking empty workspace panels provides instant workspace and layout controls, while preserving native text selection inside input fields."},{"title":"Instant Split Hub Access","description":"Creating a split pane immediately loads the workspace hub with instant command bar focus, keyboard shortcuts, and app catalog access."},{"title":"High-Contrast Tab Depth","description":"Tab icons now render inside a crisp, high-contrast container with refined borders and physical depth, ensuring dark brand marks and favicons remain legible across all workspace themes."},{"title":"Dedicated Full App Catalog","description":"The full 50+ application catalog is accessible via a dedicated view at the bottom of the directory with smooth category navigation."},{"title":"Synchronized Update Controls","description":"Synchronized update controls across Settings and the Release Notes viewer, ensuring consistent version status and one-click installation from either view."}]},{"category":"Bug Fixes","items":[{"title":"Clipboard Image Copying","description":"Copying images directly from web pages to the clipboard now functions reliably across all websites."}]}],"highlights":[{"title":"Compact Context Menus","description":"Redesigned the right-click menu into a compact, three-tier rotary layout with quick-navigation controls and smart tool grouping that reduces vertical height by over 60%."},{"title":"Adaptive Tool Memory","description":"Split and capture actions now remember your preferred defaults: clicking the primary button executes immediately, while selecting an alternate from the disclosure tray automatically sets it as your default for single-click actions."},{"title":"Native Context Arbiter","description":"Right-clicking video players and interactive web apps (such as YouTube, Figma, and Google Docs) surfaces the web application\'s native menu on the first click, while a consecutive click opens Apposition\'s workspace menu."}]},{"version":"1.3.1","tag":"v1.3.1","title":"Persistent Media Continuity, Live Audio Equalizer & Tactile Edge Navigation","publishedAt":"2026-09-12","categories":[{"category":"Features","items":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Communicator App Reload","description":"Added a dedicated reload button in the Communicator header to quickly refresh active web apps with visual feedback."}]},{"category":"Improvements","items":[{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."},{"title":"Tactile Edge Navigation Shelves","description":"Dragging panels to screen edges to navigate between tabs or workspaces now reveals flush, tactile bezel shelves with circular tension rings and target previews, featuring vertical shelves along the window sides for tabs and horizontal shelves along the top and bottom for workspaces."},{"title":"Real-Time Profile Details","description":"The profile switcher now updates instantly when signing into an account in any split pane, and displays connected account counts with detailed hover summaries."}]},{"category":"Bug Fixes","items":[{"title":"Automatic Account Identification","description":"Resolved an issue where signed-in accounts across workspaces were displayed with generic provider placeholders instead of their actual email address or username."},{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces, creating tabs, or splitting panes could cause panels to briefly flicker or display placeholder states, ensuring native web views remain instantly responsive."},{"title":"Continuous Background Web Sessions","description":"Background tabs and workspaces maintain their active state without unexpected reloads, preserving video progress, unsaved form inputs, and active sessions."},{"title":"Communicator Popovers & Settings","description":"Interacting with stack settings, app configuration menus, or account pickers no longer causes the Communicator drawer to inadvertently close."},{"title":"Stable Drag Focus & Screen-Edge Navigation","description":"Resolved an issue where the active panel focus ring could jitter or rapidly ping-pong while dragging panels across workspaces, and eliminated rapid duplicate tab creation when dragging near the screen edges."},{"title":"Intelligent Semantic Tab Naming","description":"Tabs now intelligently resolve authentic board, document, and channel names from live web applications, preventing cryptic database IDs, random alphanumeric routing slugs, or static brand placeholders from appearing on tabs."},{"title":"Intelligent Omnibar & Search Navigation","description":"Searching for apps like Gmail, Figma, or Notion now directly launches the application upon pressing Enter, while queries containing search terms like tutorials or tips dynamically prioritize web search results without false positives."}]}],"highlights":[{"title":"Persistent Media Playback Continuity","description":"Streaming media and video playback now reliably remember and restore your exact playback timestamp across page reloads and tab switches, seamlessly resuming where you left off."},{"title":"Interactive Audio Equalizer & Smart Indicator","description":"Active audio sessions now display a synchronized live visual equalizer across workspace tabs and the master dock control, intelligently pausing the animation when audio is muted, paused, or finished."},{"title":"Fluid Drag-and-Drop Spatial Previews","description":"When dragging a tab or panel to split the screen or dock against the entire window, existing panels now smoothly glide and compress out of the way with responsive spring transitions, showing an exact live preview of the resulting layout before you release."}]},{"version":"1.3.0","tag":"v1.3.0","title":"Introducing the App Directory, Dedicated Release Feed & Fluid Multi-Pane Navigation","publishedAt":"2026-09-11","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.3.0/app-directory.webp","categories":[{"category":"Features","items":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Tactile App Shortcuts & Split Dock","description":"Pinned shortcuts and stacked split sessions now feature tactile cursor-tracking 3D tilt with smooth elevation, keeping each shortcut isolated while completely preventing dock shift or hover flickering in narrow panels."},{"title":"Flexible Annual Plan","description":"Added a streamlined annual subscription ($120/year) alongside the limited Founder Lifetime License."}]},{"category":"Improvements","items":[{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."},{"title":"In-App Release Notes Viewer","description":"Redesigned the update viewer with a spacious layout, one-click update checks, progressive instant loading, and direct web archive navigation."},{"title":"Visual Release Previews","description":"Key milestone release notes now display high-resolution visual previews directly within the in-app release viewer and website feed."},{"title":"Enhanced Motion & Performance","description":"Optimized motion, panel transitions, and scrolling performance across all workspace navigation views."},{"title":"Clean App Catalog","description":"Removed redundant duplicate listings and disambiguated service entries across shared domains."}]},{"category":"Bug Fixes","items":[{"title":"Workspace Airspace & Transitions","description":"Resolved an issue where switching workspaces or splitting panes could cause the address bar to temporarily blank out, the profile badge to flicker, or empty panes to display a blank screen."},{"title":"Search Input & Sleep Recovery","description":"Resolved an issue where opening the App Directory from a new tab could prevent typing into the search bar, and fixed a bug where waking the computer from sleep could cause the interface to temporarily disappear."},{"title":"Command Bar Behavior","description":"Prevented accidental transitions to notes when pressing Escape in the workspace search bar."}]}],"highlights":[{"title":"Introducing the App Directory","description":"Discover, search, and launch hundreds of web apps organized across curated categories. Features an adaptive layout that provides full app details even in compact split panes, fluid 3D magnetic hover physics, instant keyboard navigation, and zero-stutter scrolling."},{"title":"Dedicated Product Changelog","description":"Browse release notes, search past updates, filter by category, and subscribe via RSS feeds directly inside the app."},{"title":"Minimalist Tab Titles","description":"Refined workspace tabs with a minimalist icon-focused view that smoothly reveals tab titles upon hover, while newly created tabs immediately present clear labels."}]},{"version":"1.2.7","tag":"v1.2.7","title":"Smart Window Persistence, Dynamic Omnibar Expansion, and Instant Cold Starts","publishedAt":"2026-09-09","categories":[{"category":"Features","items":[{"title":"Smart Window Persistence & Multi-Monitor Recovery","description":"The desktop app now seamlessly remembers your window size, position, and maximized state across restarts, and automatically rescues windows onto your main screen if an external monitor is disconnected."},{"title":"Dynamic Omnibar Expansion","description":"The address search bar now smoothly expands into available window space when editing and seamlessly morphs back into place upon dismissal, while tab labels compress smoothly under pressure without visual overlap."},{"title":"Semantic Title Distillation","description":"Tabs now automatically distill deep page titles into concise sub-task labels like Proposals, Pull requests, or Inbox instead of repeating brand names, and single tabs collapse into clean icon capsules to keep your workspace header uncluttered."}]},{"category":"Improvements","items":[{"title":"Instant Cold Starts","description":"App startup and workspace launch times are now significantly faster, eliminating initial launch freezes and accelerating background tab hydration."},{"title":"Zero-Flicker Launch","description":"The application now opens instantaneously with a fully rendered workspace, eliminating initial blank window delays and keeping active tabs immediately responsive."}]},{"category":"Bug Fixes","items":[{"title":"Duplicate Split Prevention","description":"Splitting panes via keyboard shortcuts now reliably creates a single new pane, eliminating accidental duplicate splits."},{"title":"Split View Focus Synchronization","description":"Active pane navigation and panel closing now synchronize flawlessly across split views, ensuring shortcuts like Ctrl+W consistently close the selected pane."}]}],"highlights":[{"title":"Smart Window Persistence","description":"Apposition automatically remembers your window positions and multi-monitor layouts across restarts."},{"title":"Dynamic Omnibar Expansion","description":"The address and search bar smoothly adapts to fit long queries and collapses into a compact capsule."},{"title":"Instant Cold Starts","description":"Workspaces and active panes now launch instantaneously with zero initial blank window lag."}]},{"version":"1.2.6","tag":"v1.2.6","title":"Seamless Workspace Dropdowns & Visual Branding Polish","publishedAt":"2026-09-09","categories":[{"category":"Improvements","items":[{"title":"Consolidated Brand Mark","description":"Updated all application installer assets and web icons to consistently display the refreshed brand mark across tabs and installer dialogs."}]},{"category":"Bug Fixes","items":[{"title":"Dropdown Menu Stability","description":"Resolved an issue where dropdown menus, selection filters, and model pickers in web workspaces would immediately collapse when clicked."},{"title":"Address Bar Hijack Guard","description":"Resolved an issue where websites containing embedded frames or interactive widgets could unexpectedly hijack the active tab address bar."}]}],"highlights":[{"title":"Dropdown Menu Stability","description":"Dropdown pickers and menus in web applications now stay open reliably during interaction."},{"title":"Address Bar Hijack Guard","description":"Embedded iframes are prevented from modifying tab address state unexpectedly."}]},{"version":"1.2.5","tag":"v1.2.5","title":"Self-Serve Device Licensing, Polished Brand Identity & 35% Partner Program","publishedAt":"2026-09-08","categories":[{"category":"Features","items":[{"title":"Self-Serve Device Licensing","description":"Added seamless in-app and web license checkout, self-serve device seat management directly from Account settings, and launched the 35% Partner Program."}]},{"category":"Improvements","items":[{"title":"Refreshed Visual Identity","description":"Updated the official application icon, website branding, and browser tab favicons with our new split-monolith visual identity."}]}],"highlights":[{"title":"Self-Serve Device Licensing","description":"Manage active device seats and license transfers directly from your Account settings screen."},{"title":"35% Partner Program","description":"Earn recurring rewards for referring teams and collaborators to Apposition."}]},{"version":"1.2.4","tag":"v1.2.4","title":"Silent Background Updates & Precision Workspace Controls","publishedAt":"2026-09-05","categories":[{"category":"Features","items":[{"title":"Dedicated Drawer Resize Controls","description":"Dedicated drawer resize controls in the header and settings menu to customize your workspace layout with precision."},{"title":"Silent Background Updates","description":"Seamless background application updates that download quietly and apply instantly upon restart without interrupting your work."}]},{"category":"Improvements","items":[{"title":"Smarter Omnibar Search Classification","description":"Reliably differentiates search queries from web addresses, ensuring terms like code snippets or decimal numbers open web searches correctly."},{"title":"Anchored Popover Dialogs","description":"Add App and Stack configuration menus now open cleanly as anchored popovers without dimming the workspace."}]},{"category":"Bug Fixes","items":[{"title":"Search Query Desync Fix","description":"Fixed an issue where search queries typed into the address bar were intermittently dropped or desynchronized when navigating."},{"title":"Google Search Redirection Guard","description":"Resolved unexpected authentication prompts and redirection loops when browsing Google search results."}]}],"highlights":[{"title":"Silent Background Updates","description":"Updates download in the background without popups or work interruptions."},{"title":"Workspace Drawer Controls","description":"Fine-tune sidebar and drawer dimensions with tactile resize handles."}]},{"version":"1.2.3","tag":"v1.2.3","title":"Workspace Isolation & Tab Management Polish","publishedAt":"2026-09-02","categories":[{"category":"Features","items":[{"title":"Strict Workspace Sandboxing","description":"Dedicated profile cookies and storage partitions across isolated tabs."}]},{"category":"Improvements","items":[{"title":"Fluid Tab Switching","description":"Zero-latency keyboard shortcuts to cycle through workspaces and tabs."}]}],"highlights":[{"title":"Strict Workspace Sandboxing","description":"Completely isolated session cookies and partitions per tab."}]},{"version":"1.2.2","tag":"v1.2.2","title":"Connected Account Detection & Precision Workspace Isolation","publishedAt":"2026-08-31","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.2/profile-isolation.webp","categories":[{"category":"Features","items":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."}]},{"category":"Improvements & Fixes","items":[{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."},{"title":"Enhanced connected account identification and","description":"Enhanced connected account identification and avatar presentation in pane headers, omniboxes, and workspace menus."}]}],"highlights":[{"title":"Added automated connected account detection","description":"Added automated connected account detection across workspace profiles with one-click authentication and live session status."},{"title":"Introduced instant email and handle","description":"Introduced instant email and handle copying, account filtering, and refined color themes for profile management."},{"title":"Restored seamless pointer event isolation","description":"Restored seamless pointer event isolation across multi-pane split layouts, preventing focus drift when interacting with profile popovers."}]},{"version":"1.2.1","tag":"v1.2.1","title":"Floating Communicator Hub, Fluid Spatial Drag, and Workspace Interaction Polish","publishedAt":"2026-08-31","categories":[{"category":"Features","items":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."}]},{"category":"Improvements","items":[{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."},{"title":"Improved modal dialogs and overlay","description":"Improved modal dialogs and overlay menus to close smoothly on outside clicks or the Escape key."}]},{"category":"Bug Fixes","items":[{"title":"The floating Communicator now stays","description":"The floating Communicator now stays reliably on top of all workspace panes, eliminates visual bleed-through from background pages, and smoothly dismisses whenever you click outside."},{"title":"Fixed an issue where interacting","description":"Fixed an issue where interacting with web applications and links inside split panels could cause unexpected page reloads or unrendered views."}]}],"highlights":[{"title":"Introduced the Communicator Hub","description":"seamlessly access your messengers and work inboxes with instant hover peek, customizable stacks, session-isolated profiles, and full floating palette support."},{"title":"Refined the Communicator Hub with","description":"Refined the Communicator Hub with fluid drag-to-float window physics, magnetic corner docking, and a streamlined capsule header."},{"title":"Streamlined messaging app layouts with","description":"Streamlined messaging app layouts with smooth zero-latency dragging and crisp edge-to-edge content framing for web apps like Gmail and Slack."}]},{"version":"1.2.0","tag":"v1.2.0","title":"Next-Gen Spatial Engine & Universal Communicator","publishedAt":"2026-08-27","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.2.0/communicator-hub.webp","categories":[{"category":"Features","items":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for Slack, Gmail, Telegram, and Discord."},{"title":"Dynamic Split Panes","description":"Tactile drag-and-drop spatial multi-pane tiling with zero webview reloads."}]}],"highlights":[{"title":"Universal Communicator Hub","description":"Unified floating messaging cluster for all your daily apps."},{"title":"Dynamic Split Panes","description":"Tactile spatial tiling with zero pane reloads."}]},{"version":"1.1.8","tag":"v1.1.8","title":"Stability Fixes, Install Improvements & Google Sign-in Reliability","publishedAt":"2026-08-23","categories":[{"category":"Bug Fixes","items":[{"title":"Fixed a rare crash that","description":"Fixed a rare crash that could close the entire app unexpectedly while browsing."},{"title":"Resolved an issue where certain","description":"Resolved an issue where certain network requests and cross-origin authentications could cause the application to crash unexpectedly."}]},{"category":"Sign-in & Accounts","items":[{"title":"Signing in with Google now","description":"Signing in with Google now works reliably inside panels as well as the dedicated login window - including retries after a failed attempt."},{"title":"Google sign-in no longer interrupts","description":"Google sign-in no longer interrupts you with Windows passkey popups; it goes straight to password entry."}]},{"category":"Improvements","items":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]}],"highlights":[{"title":"Streamlined one-click installation and clipboard","description":"Streamlined one-click installation and clipboard copy commands across download guides."}]},{"version":"1.1.7","tag":"v1.1.7","title":"Resilient Startup & Seamless Session Recovery","publishedAt":"2026-08-22","categories":[{"category":"Improvements & Bug Fixes","items":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]}],"highlights":[{"title":"Resolved an intermittent startup interruption","description":"Resolved an intermittent startup interruption on desktop sessions and introduced automatic background session self-healing to seamlessly recover tabs and active workspaces."},{"title":"Streamlined cross-platform installer setup with","description":"Streamlined cross-platform installer setup with guided post-download instructions for smoother initial onboarding."},{"title":"Optimized modal rendering layers and","description":"Optimized modal rendering layers and window transitions for smoother workspace interactions."}]},{"version":"1.1.6","tag":"v1.1.6","title":"Seamless Media Continuity, Instant Tab Restoration & Streamlined Installers","publishedAt":"2026-08-20","categories":[{"category":"Features","items":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Streamlined Setup & Package Managers","description":"Introduced a distraction-free installation assistant with one-click terminal setup for macOS, Windows, and Linux, plus instant cryptographic verification."}]},{"category":"Improvements & Fixes","items":[{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."},{"title":"Immediate Split Pane Reflow","description":"Closing split panes now instantly reflows remaining views with zero delay and completely halts background audio upon close."},{"title":"Reliable Keyboard Navigation","description":"Workspace shortcuts now reliably trigger even when active web apps attempt to capture keyboard focus."}]}],"highlights":[{"title":"Background Media Continuity","description":"Playing videos and background audio now persist seamlessly without reloads or interruptions when switching between tabs and workspaces."},{"title":"Workspace-Isolated Audio Indicators","description":"Animated equalizer waves now indicate audio playback strictly within their active workspace."},{"title":"Instant Tab & Pane Undo","description":"Reopening closed tabs and split panes (Ctrl+Shift+T) is now instant, accompanied by a live visual undo notification showing site favicons."}]},{"version":"1.1.5","tag":"v1.1.5","title":"Spatial Navigation, Omnibox Browser Bar & Audio Multitasking","publishedAt":"2026-08-18","heroImage":"https://github.com/jvondev/apposition-releases/releases/download/v1.1.5/apposition-v1.1.5-spatial-navigation.png","categories":[{"category":"Features","items":[{"title":"Top-Center Omnibox Browser Bar","description":"Browser navigation bar with omnibox search suggestions, back/forward history, and quick layout actions."},{"title":"3-Way Spatial Layout Mode","description":"Toggle for docked, floating overlap, and full collapse views with persistent user preferences."},{"title":"Panel Dynamic Island & Focus Mode","description":"Distraction-free single-pane work triggered with Alt+F shortcut."}]},{"category":"Improvements","items":[{"title":"Responsive Soundwave Indicator","description":"Tabs display live soundwaves when audio is playing, with instant one-click muting."},{"title":"Synchronized Spatial Grid","description":"Refined window border margins, split gaps, and drop snap ghosts onto a synchronized grid."}]},{"category":"Bug Fixes","items":[{"title":"Window Control Hit-Testing","description":"Optimized window control responsiveness and hit-testing across all edge layout modes."}]}],"highlights":[{"title":"Top-Center Omnibox Browser Bar","description":"Instant search suggestions and quick layout actions right from the header."},{"title":"3-Way Spatial Layout Mode","description":"Docked, floating overlap, and full collapse workspace arrangements."},{"title":"Audio Indicator & 1-Click Mute","description":"Live soundwaves on active tabs with instant one-click muting."}]},{"version":"1.1.4","tag":"v1.1.4","title":"Multi-Profile Single Sign-On & Persistent Session Sync","publishedAt":"2026-08-18","categories":[{"category":"Features","items":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."}]},{"category":"Improvements","items":[{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."},{"title":"Profile switching preserves the exact","description":"Profile switching preserves the exact active webpage without accidental sign-outs."},{"title":"Profile switcher rows now feature","description":"Profile switcher rows now feature full-width selection highlights and floating hover micro-actions."}]},{"category":"Fixes","items":[{"title":"Switching profiles on a split","description":"Switching profiles on a split pane now instantly switches session partitions and cookies without latency."},{"title":"Active account logins and cookies","description":"Active account logins and cookies are now reliably preserved across app restarts and system sleep."},{"title":"Workspace quick-switching via Command Palette","description":"Workspace quick-switching via Command Palette now previews icons with keyboard navigation."}]}],"highlights":[{"title":"Redesigned the profile manager with","description":"Redesigned the profile manager with an instant Single Sign-On provider bar, streamlined profile settings, and dynamic active pane detection."},{"title":"Added an interactive profile switcher","description":"Added an interactive profile switcher popover with the Alt+P shortcut and full arrow-key keyboard navigation."},{"title":"Opening or splitting panes under","description":"Opening or splitting panes under the same profile now automatically synchronizes login sessions in real time."}]},{"version":"1.1.3","tag":"v1.1.3","title":"Seamless System Browser Sign-In, Workspace Context Menus & Enhanced Navigation","publishedAt":"2026-08-16","categories":[{"category":"Features","items":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"History Jump Menu & Navigation Shortcuts","description":"Long-press or right-click the back/forward navigation buttons to open a visual jump menu with site icons, or navigate back and forward instantly using Ctrl+[ and Ctrl+]."},{"title":"Power-User Search Keywords","description":"Address inputs now resolve Google Search directly with instant search engine shortcut keywords for YouTube, GitHub, and Google Drive."}]},{"category":"Improvements","items":[{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."},{"title":"Streamlined Single-Click Setup","description":"Windows installation is now completely silent and lock-free, with instant setup and automatic workspace layout restoration on launch."},{"title":"Fluid Floating Island Transitions","description":"Refined hovering and edge cursor tracking for floating window controls, preventing accidental window collapses and preserving direct click access to underlying web elements."}]},{"category":"Bug Fixes","items":[{"title":"Resilient Split Pane Sessions","description":"Closing a split pane no longer triggers unnecessary page reloads or active session interruptions in adjacent open panes."},{"title":"Reliable Embedded Shortcut Handling","description":"Fixed an issue where keyboard navigation shortcuts could become unresponsive while focused inside web panels, restoring instant focus upon clicking into any pane."},{"title":"Display Scaling Alignment","description":"Resolved an issue where interactive workspace preview tiles appeared scaled down or misaligned on smaller displays."},{"title":"Login Compatibility","description":"Eliminated unexpected firewall prompts and resolved authentication dialog blocks across third-party web services."}]}],"highlights":[{"title":"Seamless System Browser Sign-In","description":"Sign in to Google Workspace, Slack, Notion, and other protected services using your default browser with 1-click verification."},{"title":"Pane Context Menu & Reload Controls","description":"Right-click anywhere in an active pane to access quick navigation, clipboard tools, pane splitting, and workspace layout controls, or quickly refresh active panes using standard keyboard shortcuts (Ctrl+R / F5 / Ctrl+Shift+R)."},{"title":"Performance & Memory Efficiency","description":"Dramatically reduced memory consumption and input latency when running demanding web applications like Canva and Figma, with smoother split resizing and faster workspace loading."}]},{"version":"1.1.2","tag":"v1.1.2","title":"Zero-Reload Split Persistence & 120 FPS Resizing","publishedAt":"2026-08-13","categories":[{"category":"Improvements","items":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"category":"Bug Fixes","items":[{"title":"Fixed an issue where first-time","description":"Fixed an issue where first-time installations could render an empty screen by guaranteeing robust default workspace and tab initialization."}]}],"highlights":[{"title":"Added options in the Windows","description":"Added options in the Windows installer to create Desktop and Start Menu shortcuts, and enable one-click launch immediately after installation."},{"title":"Integrated single-instance protection to prevent","description":"Integrated single-instance protection to prevent accidental duplicate instances and ensure smooth window focusing."},{"title":"Pane state and active documents","description":"Pane state and active documents now remain completely persistent without reloading during split navigation, tab changes, and dragging, alongside real-time 120 FPS split resizing."}]},{"version":"1.1.1","tag":"v1.1.1","title":"Layout History, Spatial Keyboard Swapping & Crash Recovery","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added visual audio activity indicators","description":"Added visual audio activity indicators on active tabs to easily identify audio sources across complex multi-pane workspaces."},{"title":"Added intelligent address bar navigation","description":"Added intelligent address bar navigation for local development ports, alongside a one-click terminal install option."}]},{"category":"Improvements","items":[{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."},{"title":"Completely redesigned the pane toolbar","description":"Completely redesigned the pane toolbar with a jitter-free tactile aesthetic and refined double-bezel styling."},{"title":"Upgraded tab hover tooltips to","description":"Upgraded tab hover tooltips to instantly display rich session context with a polished tactile feel."},{"title":"Enhanced workspace docking and pane","description":"Enhanced workspace docking and pane splitting reliability with smoother drag transitions and robust offline session persistence."}]},{"category":"Bug Fixes","items":[{"title":"Fixed a startup crash on","description":"Fixed a startup crash on Windows and macOS caused by an engine compilation mismatch, and ensured the official Apposition icon displays correctly across all desktop platforms."},{"title":"Resolved an issue where dragging","description":"Resolved an issue where dragging panels in workspaces with multiple panes could cause duplicate panels, layout freezes, or dropped keyboard shortcuts."},{"title":"Resolved an issue where closing","description":"Resolved an issue where closing the final tab or pane in a workspace could cause the interface to freeze or display an empty background."},{"title":"Resolved navigation bugs that caused","description":"Resolved navigation bugs that caused the search input to occasionally lose typed text or drop focus when switching workspaces."},{"title":"Resolved an issue where rapidly","description":"Resolved an issue where rapidly switching workspaces could cause tabs to display the wrong environment."}]}],"highlights":[{"title":"Added support for Layout History","description":"Added support for Layout History with Undo (Ctrl+Alt+Z) and Redo (Ctrl+Alt+Y), allowing you to instantly revert layout adjustments."},{"title":"Added keyboard shortcuts (Alt+Shift+Arrows) to","description":"Added keyboard shortcuts (Alt+Shift+Arrows) to swiftly swap adjacent panels or cycle stacking direction at screen edges."},{"title":"Added tactile splitter handles, clean","description":"Added tactile splitter handles, clean boundary previews when docking panels, and a self-healing layout recovery system."}]},{"version":"1.1.0","tag":"v1.1.0","title":"Seamless Updates, Standalone Inspector & Draggable Tabs","publishedAt":"2026-08-12","categories":[{"category":"Features","items":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Opening the Inspector (F12) now","description":"Opening the Inspector (F12) now launches a clean, standalone floating window instead of squeezing into a sidebar."},{"title":"You can now view our","description":"You can now view our latest release notes in a dedicated popover and submit feedback directly from the new sidebar Support Cluster without leaving your workspace."},{"title":"Opening external links from the","description":"Opening external links from the changelog now seamlessly creates a new workspace tab instead of launching an external browser."}]},{"category":"Improvements","items":[{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."},{"title":"Dragging a pane into an","description":"Dragging a pane into an empty tab now cleanly replaces it with a clear visual drop preview, and moving panes between tabs no longer leaves behind orphaned blank tabs."},{"title":"Dragging the last panel out","description":"Dragging the last panel out of a tab or workspace now automatically cleans up the empty space instead of leaving an abandoned tab."}]},{"category":"Bug Fixes","items":[{"title":"Re-engineered the window manager to","description":"Re-engineered the window manager to completely eliminate cursor jitter and flickering when hovering over panes, while ensuring floating buttons and menus remain perfectly responsive."},{"title":"Resolved multi-window shortcut conflicts, ensuring","description":"Resolved multi-window shortcut conflicts, ensuring actions like splitting panels, closing tabs, and swiping between workspaces are perfectly instantaneous and correctly targeted."},{"title":"Fixed an issue where the","description":"Fixed an issue where the search bar would not automatically receive keyboard focus when opening a new tab or switching back to an empty tab."},{"title":"Resolved an issue that caused","description":"Resolved an issue that caused active workspace panels to unexpectedly refresh or blink when opening the settings menu."}]}],"highlights":[{"title":"Apposition now automatically detects new","description":"Apposition now automatically detects new versions and lets you restart to apply them with a single click."},{"title":"Added a manual \\"Check for","description":"Added a manual \\"Check for Updates\\" button in the Account Settings menu."},{"title":"Dragging a pane to the","description":"Dragging a pane to the edge of the screen to switch tabs or workspaces is now significantly faster, visually sharper, and correctly transfers the pane without it disappearing."}]},{"version":"1.0.0","tag":"v1.0.0","title":"Initial Launch of Apposition","publishedAt":"2026-08-02","categories":[{"category":"Features","items":[{"title":"Multi-Pane Workspace Canvas","description":"The digital workspace designed for deep parallel work without tab chaos."}]}],"highlights":[{"title":"Multi-Pane Workspace Canvas","description":"Organize web applications and accounts in one unified window."}]}]');
 function initChangelogIpc() {
   electron.ipcMain.handle(IPC_CHANNELS.CHANGELOG.GET_STATUS, () => {
     const currentVersion = electron.app.getVersion();
@@ -13174,10 +16838,10 @@ function injectCommunicatorRecipe(webContents, url) {
 class CommunicatorService {
   views = /* @__PURE__ */ new Map();
   activeAppId = "slack";
-  updateAppUnread(appId, info) {
+  updateAppUnread(appId, info2) {
     global.appOverlayView?.webContents.send("communicator.unread-updated", {
       appId,
-      unreadCount: info.count
+      unreadCount: info2.count
     });
   }
   getOrCreateView(win, appId, customPartition, customUrl) {
@@ -13226,8 +16890,8 @@ class CommunicatorService {
     });
     view.webContents.on("page-title-updated", () => {
       const title2 = view.webContents.getTitle();
-      const info = extractUnreadBadgeFromTitle(title2);
-      this.updateAppUnread(appId, info);
+      const info2 = extractUnreadBadgeFromTitle(title2);
+      this.updateAppUnread(appId, info2);
     });
     view.webContents.on("before-input-event", (e, input) => {
       handleBeforeInputEvent(view.webContents, e, input);
@@ -13645,6 +17309,453 @@ function initDiagnosticsIpc(logFilePath, isDevMode2) {
   electron.ipcMain.handle("diagnostics.openLogFile", () => {
     electron.shell.openPath(logFilePath);
   });
+}
+function summarize(samples) {
+  let bytes = 0;
+  for (const sample of samples) bytes += sample.bytes;
+  return { requests: samples.length, bytes };
+}
+function countByUrl(samples) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const sample of samples) counts.set(sample.url, (counts.get(sample.url) ?? 0) + 1);
+  return counts;
+}
+function diffShadow(before, after, beforeDom, afterDom) {
+  const deliveredAfter = after.filter((sample) => !sample.blocked);
+  const remaining = countByUrl(deliveredAfter);
+  const blocked = [];
+  for (const sample of before) {
+    const left = remaining.get(sample.url) ?? 0;
+    if (left > 0) {
+      remaining.set(sample.url, left - 1);
+      continue;
+    }
+    blocked.push(sample);
+  }
+  const beforeTotals = summarize(before);
+  const afterTotals = summarize(deliveredAfter);
+  const byHost = /* @__PURE__ */ new Map();
+  for (const sample of blocked) {
+    const row = byHost.get(sample.host) ?? { blocked: 0, bytes: 0 };
+    byHost.set(sample.host, { blocked: row.blocked + 1, bytes: row.bytes + sample.bytes });
+  }
+  const topHosts = [...byHost.entries()].map(([host, row]) => ({ host, ...row })).sort((a, b) => b.blocked - a.blocked || b.bytes - a.bytes).slice(0, 8);
+  return {
+    requestsBefore: beforeTotals.requests,
+    requestsAfter: afterTotals.requests,
+    blocked: blocked.length,
+    bytesBefore: beforeTotals.bytes,
+    bytesAfter: afterTotals.bytes,
+    bytesSaved: Math.max(0, beforeTotals.bytes - afterTotals.bytes),
+    elementsBefore: beforeDom.elements,
+    elementsAfter: afterDom.elements,
+    elementsHidden: Math.max(0, beforeDom.elements - afterDom.elements),
+    textBefore: beforeDom.textLength,
+    textAfter: afterDom.textLength,
+    textHidden: Math.max(0, beforeDom.textLength - afterDom.textLength),
+    topHosts
+  };
+}
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+function describeShadow(diff) {
+  if (diff.requestsBefore === 0) return "This page did not send a second copy, so there is nothing to compare.";
+  const parts = [
+    `With the shield on, this page sent ${diff.blocked} fewer ${diff.blocked === 1 ? "request" : "requests"}`
+  ];
+  if (diff.bytesSaved > 0) parts.push(`and downloaded ${formatBytes(diff.bytesSaved)} less`);
+  if (diff.bytesBefore === 0) parts.push("(the site did not say how large they were)");
+  return `${parts.join(" ")}.`;
+}
+const pattern = /content-length/i;
+function bytesFromHeaders(headers) {
+  if (!headers) return 0;
+  for (const [name, value] of Object.entries(headers)) {
+    if (!pattern.test(name)) continue;
+    const raw = Array.isArray(value) ? value[0] : value;
+    const size = Number.parseInt(raw ?? "", 10);
+    return Number.isFinite(size) && size > 0 ? size : 0;
+  }
+  return 0;
+}
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+function createRequestMeter() {
+  let rows = [];
+  let order = /* @__PURE__ */ new Map();
+  return {
+    noteRequest(url, type) {
+      order.set(url, rows.length);
+      rows.push({ url, host: hostOf(url), type, bytes: 0, blocked: false });
+    },
+    noteBlocked(url) {
+      const index = order.get(url);
+      const row = index === void 0 ? void 0 : rows[index];
+      if (row && row.url === url) row.blocked = true;
+    },
+    noteResponse(url, headers) {
+      const size = bytesFromHeaders(headers);
+      if (size === 0) return;
+      const index = order.get(url);
+      const row = index === void 0 ? void 0 : rows[index];
+      if (row && row.url === url) row.bytes = size;
+    },
+    samples() {
+      return rows.map((row) => ({
+        url: row.url,
+        host: row.host,
+        type: row.type,
+        bytes: row.bytes,
+        blocked: row.blocked
+      }));
+    },
+    reset() {
+      rows = [];
+      order = /* @__PURE__ */ new Map();
+    }
+  };
+}
+const FILTER = { urls: ["http://*/*", "https://*/*"] };
+const MAX_URL = 2048;
+const DEFAULT_SETTLE = 700;
+const DEADLINE_MS = 2e4;
+function usableUrl(value) {
+  if (!value || value.length > MAX_URL) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+const DOM_MEASURE = "({ elements: document.querySelectorAll('*').length, textLength: document.body ? document.body.innerText.length : 0 })";
+async function measure(url, partition, settleMs, meter, gate) {
+  const browserSession = electron.session.fromPartition(partition);
+  const port = browserSession.webRequest;
+  const window = new electron.BrowserWindow({
+    show: false,
+    width: 1200,
+    height: 900,
+    webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false }
+  });
+  port.onBeforeRequest(FILTER, (details, callback) => {
+    meter.noteRequest(details.url, details.resourceType);
+    callback({});
+  });
+  port.onHeadersReceived(FILTER, (details, callback) => {
+    meter.noteResponse(details.url, details.responseHeaders);
+    callback({});
+  });
+  gate?.(port);
+  try {
+    await window.loadURL(url);
+    await wait(settleMs);
+    const dom = await window.webContents.executeJavaScript(DOM_MEASURE);
+    return { samples: meter.samples(), dom };
+  } catch {
+    return null;
+  } finally {
+    port.onBeforeRequest(FILTER, null);
+    port.onHeadersReceived(FILTER, null);
+    if (!window.isDestroyed()) window.destroy();
+  }
+}
+let inFlight = null;
+function runShadowDiff(input) {
+  if (inFlight) return inFlight;
+  const url = usableUrl(input.url);
+  if (!url) return Promise.resolve(null);
+  const settleMs = input.settleMs ?? DEFAULT_SETTLE;
+  const now = input.now ?? Date.now;
+  const run = (async () => {
+    const stamp = `${now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const off = await measure(url, `shadow-off-${stamp}`, settleMs, createRequestMeter(), null);
+    if (!off) return null;
+    const meter = createRequestMeter();
+    const on = await measure(url, `shadow-on-${stamp}`, settleMs, meter, (port) => {
+      installSessionGate(port, {
+        engine: input.engine,
+        resolve: () => ({ policy: input.policy, topHost: new URL(url).hostname.toLowerCase() }),
+        isEnabled: () => true,
+        reputation: createHostReputation(),
+        gestures: createGestureTracker(),
+        observer: {
+          request: (requestUrl, type) => meter.noteRequest(requestUrl, type),
+          blocked: (blockedUrl) => meter.noteBlocked(blockedUrl),
+          response: (requestUrl, headers) => meter.noteResponse(requestUrl, headers)
+        }
+      });
+    });
+    if (!on) return null;
+    const diff = diffShadow(off.samples, on.samples, off.dom, on.dom);
+    return { url, diff, sentence: describeShadow(diff), measuredAt: now() };
+  })();
+  const deadline = wait(DEADLINE_MS).then(() => null);
+  inFlight = Promise.race([run, deadline]).finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+const PICK_SCRIPT = `
+(() => {
+  if (window.__appositionPickActive) return Promise.resolve(null);
+  window.__appositionPickActive = true;
+  return new Promise((resolve) => {
+    var Z = 2147483600;
+    var current = null;
+    var done = false;
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;pointer-events:none;z-index:" + Z + ";border:2px solid #111;background:rgba(17,17,17,0.10);border-radius:4px";
+    var tip = document.createElement("div");
+    tip.textContent = "Click to hide this element \\u00b7 Esc to cancel";
+    tip.style.cssText = "position:fixed;pointer-events:none;z-index:" + (Z + 1) + ";background:#111;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.25)";
+    document.documentElement.appendChild(box);
+    document.documentElement.appendChild(tip);
+
+    function selectorFor(el) {
+      if (el.id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(el.id)) return "#" + el.id;
+      var testid = el.getAttribute("data-testid") || el.getAttribute("data-test-id") || el.getAttribute("data-test");
+      if (testid && testid.length < 120) return '[data-testid="' + testid.replace(/"/g, '\\\\"') + '"]';
+      var parts = [];
+      var node = el;
+      while (node && node.nodeType === 1 && parts.length < 6) {
+        var part = node.tagName.toLowerCase();
+        var parent = node.parentElement;
+        if (parent) {
+          var same = [];
+          for (var i = 0; i < parent.children.length; i += 1) {
+            if (parent.children[i].tagName === node.tagName) same.push(parent.children[i]);
+          }
+          if (same.length > 1) part += ":nth-of-type(" + (same.indexOf(node) + 1) + ")";
+        }
+        parts.unshift(part);
+        if (part.indexOf("body") === 0 || part.indexOf("html") === 0) break;
+        node = parent;
+      }
+      return parts.join(" > ");
+    }
+
+    function cleanup() {
+      done = true;
+      document.removeEventListener("mousemove", onMove, true);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey, true);
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (tip.parentNode) tip.parentNode.removeChild(tip);
+      window.__appositionPickActive = false;
+    }
+
+    function onMove(event) {
+      if (done) return;
+      var el = document.elementFromPoint(event.clientX, event.clientY);
+      if (!el || el === box || el === tip || el.nodeType !== 1) return;
+      current = el;
+      var rect = el.getBoundingClientRect();
+      box.style.left = rect.left + "px";
+      box.style.top = rect.top + "px";
+      box.style.width = Math.max(0, rect.width) + "px";
+      box.style.height = Math.max(0, rect.height) + "px";
+      tip.style.left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - 260)) + "px";
+      tip.style.top = (rect.top > 44 ? rect.top - 36 : rect.bottom + 8) + "px";
+    }
+
+    function onClick(event) {
+      if (done) return;
+      event.preventDefault();
+      event.stopPropagation();
+      var selector = current ? selectorFor(current) : null;
+      cleanup();
+      resolve(selector);
+    }
+
+    function onKey(event) {
+      if (done) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cleanup();
+        resolve(null);
+      }
+    }
+
+    document.addEventListener("mousemove", onMove, true);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", onKey, true);
+    setTimeout(() => {
+      if (!done) {
+        cleanup();
+        resolve(null);
+      }
+    }, 30000);
+  });
+})()
+`;
+async function pickElementOn(contents, timeoutMs = 32e3) {
+  if (contents.isDestroyed()) return null;
+  let timer = null;
+  try {
+    const answer = await Promise.race([
+      contents.executeJavaScript(PICK_SCRIPT, true),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      })
+    ]);
+    return typeof answer === "string" && answer.length > 0 ? answer : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+const MODES = [
+  "off",
+  "standard",
+  "strict",
+  "light",
+  "balanced",
+  "aggressive"
+];
+function readClientId(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 64 ? trimmed : null;
+}
+function readHost(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed.length === 0 || trimmed.length > 253) return null;
+  return /^[a-z0-9.-]+$/.test(trimmed) ? trimmed : null;
+}
+function readMode(value) {
+  return typeof value === "string" && MODES.includes(value) ? value : null;
+}
+function readPackId(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  return /^[a-z0-9-]{1,64}$/.test(trimmed) ? trimmed : null;
+}
+function readPageUrl(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+function initPrivacyIpc() {
+  const runtime2 = privacyRuntime();
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.GET_STATE, (_event, clientId) => {
+    const id = readClientId(clientId);
+    return id ? runtime2.state(id) : null;
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.SET_ENABLED, (_event, clientId, enabled) => {
+    const id = readClientId(clientId);
+    if (id) runtime2.setEnabled(id, enabled === true);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.SET_GLOBAL_ENABLED, (_event, enabled) => {
+    runtime2.setGlobalEnabled(enabled === true);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.SET_MODE, (_event, clientId, mode) => {
+    const id = readClientId(clientId);
+    const next = readMode(mode);
+    if (id && next) runtime2.setMode(id, next);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.PAUSE_SITE, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (id && target) runtime2.pauseSite(id, target);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.RESUME_SITE, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (id && target) runtime2.resumeSite(id, target);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.ALLOW_SITE, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (id && target) runtime2.allowSite(id, target);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.DISALLOW_SITE, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (id && target) runtime2.disallowSite(id, target);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.RETRY_PACK, async (_event, _clientId, packId) => {
+    const id = readPackId(packId);
+    if (!id) return false;
+    return runtime2.retryPack(id);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.SHADOW_DIFF, async (_event, clientId, url) => {
+    const id = readClientId(clientId);
+    const target = readPageUrl(url);
+    if (!id || !target) return null;
+    const state = runtime2.state(id);
+    if (!state.enabled || state.mode === "off" || state.mode === "light") return null;
+    const result2 = await runShadowDiff({
+      engine: runtime2.engine,
+      policy: createPolicy({ clientId: id, mode: state.mode, enabled: true }),
+      url: target
+    });
+    if (!result2) return null;
+    return {
+      url: result2.url,
+      blocked: result2.diff.blocked,
+      bytesSaved: result2.diff.bytesSaved,
+      elementsHidden: result2.diff.elementsHidden,
+      requestsBefore: result2.diff.requestsBefore,
+      sentence: result2.sentence,
+      measuredAt: result2.measuredAt
+    };
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.PICK_ELEMENT, async (_event, clientId) => {
+    const id = readClientId(clientId);
+    if (!id) return null;
+    const view = activePaneView();
+    if (!view) return null;
+    const contents = view.webContents;
+    const host = hostOf$2(contents.getURL());
+    if (!host) return null;
+    const selector = readSelector(await pickElementOn(contents));
+    if (!selector) return null;
+    addPicked(id, host, selector);
+    try {
+      await contents.insertCSS(`${selector}{display:none !important}`);
+    } catch {
+    }
+    return selector;
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.PICKED_LIST, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (!id || !target) return [];
+    return pickedSelectors(id, target);
+  });
+  electron.ipcMain.handle(IPC_CHANNELS.PRIVACY.CLEAR_PICKED, (_event, clientId, host) => {
+    const id = readClientId(clientId);
+    const target = readHost(host);
+    if (id && target) clearPicked(id, target);
+  });
+}
+function activePaneView() {
+  const win = global.mainWindow;
+  if (!win || win.isDestroyed()) return null;
+  const paneId = FocusArbiter.getActivePaneId(win.id);
+  const view = paneId ? viewRegistry.getView(paneId) : void 0;
+  if (!view || view.webContents.isDestroyed()) return null;
+  return view;
 }
 function initDevCommandBridge(isDevMode2) {
   if (!isDevMode2) return;
@@ -14673,6 +18784,7 @@ function initGlobalServices(logFile, isDevMode2) {
   initCatalogService();
   initCommunicatorIpc(() => global.mainWindow || void 0);
   initDiagnosticsIpc(logFile);
+  initPrivacyIpc();
   initDevCommandBridge(isDevMode2);
   const guestLogger = createLogger("GUEST");
   electron.ipcMain.handle("pane.ping", () => "pong");
@@ -14753,6 +18865,8 @@ if (!gotTheLock) {
     if (!isBackground) electron.ipcMain.once("app:ui-mounted", showWindow);
     overlay.webContents.once("dom-ready", () => {
       syncAppOverlayBounds(win);
+      global.appOverlayView?.webContents.send(IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, Boolean(win.isFullScreen()));
+      global.appOverlayView?.webContents.send(IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, Boolean(win.isMaximized()));
       setTimeout(() => sessionIdentityService.scanAllProfiles().catch(() => {
       }), 15e3);
     });
@@ -14762,8 +18876,22 @@ if (!gotTheLock) {
       reRoundAllPanes(win);
       invalidateAllPanes(win);
     };
-    win.on("enter-full-screen", syncPanes);
-    win.on("leave-full-screen", syncPanes);
+    win.on("enter-full-screen", () => {
+      syncPanes();
+      safeSendToOverlay(IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, true);
+    });
+    win.on("leave-full-screen", () => {
+      syncPanes();
+      safeSendToOverlay(IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, false);
+    });
+    win.on("maximize", () => {
+      syncPanes();
+      safeSendToOverlay(IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, true);
+    });
+    win.on("unmaximize", () => {
+      syncPanes();
+      safeSendToOverlay(IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, false);
+    });
     win.on("resize", () => {
       if (!win.isDestroyed()) {
         syncAppOverlayBounds(win);

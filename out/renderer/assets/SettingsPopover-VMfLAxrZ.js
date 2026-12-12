@@ -1,5 +1,5 @@
-import { o as onMount, i as initUpdateStore, a as insert, u as updateStore, c as createComponent, S as Switch, M as Match, b as Show, m as memo, d as createRenderEffect, s as setStyleProperty, t as template, F as For, e as className, f as delegateEvents, g as syncOverlayFocus, h as setLayoutStore, j as createSignal, k as setAttribute, l as layoutStore, W as WorkspaceIcon, n as createEffect, A as AppIcon, p as frecencyEngine, q as getAppNameFromUrl, r as addEventListener, v as getProviderDomain, w as canSwitchProfile, x as getSortedIdentities, y as canCreateProfile, P as ProfileForm, z as setActiveShortcuts, D as DEFAULT_SHORTCUTS, B as activeShortcuts, C as isMacPlatform, E as saveShortcut, G as onCleanup, H as style, I as use, J as Portal } from "./index-Bni-3Yt8.js";
-import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-B5uJo0yK.js";
+import { o as onMount, i as initUpdateStore, a as insert, u as updateStore, c as createComponent, S as Switch, M as Match, b as Show, m as memo, d as createRenderEffect, s as setStyleProperty, t as template, F as For, e as className, f as delegateEvents, g as syncOverlayFocus, h as setLayoutStore, j as createSignal, k as setAttribute, l as layoutStore, W as WorkspaceIcon, n as createEffect, A as AppIcon, p as frecencyEngine, q as getAppNameFromUrl, r as addEventListener, v as getProviderDomain, w as canSwitchProfile, x as getSortedIdentities, y as canCreateProfile, P as ProfileForm, z as setActiveShortcuts, D as DEFAULT_SHORTCUTS, B as activeShortcuts, C as isMacPlatform, E as saveShortcut, G as onCleanup, H as ExtensionsTab, I as style, J as use, K as Portal } from "./index-CifE9RKW.js";
+import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-DJRVRSUi.js";
 var _tmpl$$a = /* @__PURE__ */ template(`<p class="type-caption text-neutral-400 mt-1 pl-3 font-telemetry">`), _tmpl$2$a = /* @__PURE__ */ template(`<div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-neutral-900"></span><span class="font-medium text-neutral-800">`), _tmpl$3$a = /* @__PURE__ */ template(`<p class=text-neutral-500>Checking for a newer version…`), _tmpl$4$7 = /* @__PURE__ */ template(`<div class=space-y-1><p class="font-medium text-neutral-900">Version <!> is downloading quietly in the background.</p><p class="text-neutral-500 type-caption">You can keep working. The update installs itself when Apposition restarts.`), _tmpl$5$5 = /* @__PURE__ */ template(`<div class="space-y-2 pt-1"><div class="flex justify-between type-caption font-medium text-neutral-700"><span>Downloading update in the background…</span><span class=font-telemetry>%</span></div><div class="w-full bg-neutral-200 h-2 rounded-full overflow-hidden border border-neutral-300/50"><div class="bg-neutral-900 h-full rounded-full transition-all duration-300 ease-out">`), _tmpl$6$4 = /* @__PURE__ */ template(`<div class="flex items-center gap-2 text-neutral-900 bg-neutral-100 border border-neutral-300 p-2.5 rounded-xl font-medium shadow-2xs"><span class="w-2 h-2 rounded-full bg-neutral-900 shrink-0"></span><span>Version <!> is ready. It installs itself on the next restart.`), _tmpl$7$2 = /* @__PURE__ */ template(`<p class="text-neutral-700 font-medium type-caption">The update paused and retries on its own. Nothing is needed from you.`), _tmpl$8$2 = /* @__PURE__ */ template(`<div class="bg-neutral-50/60 border border-neutral-200/80 rounded-xl p-4 space-y-3 shadow-2xs select-none"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="type-ui font-semibold text-neutral-900">Application Updates</span><span class="type-telemetry font-medium text-neutral-600 bg-white border border-neutral-200 px-2 py-0.5 rounded-md shadow-2xs font-telemetry">v</span></div><span class="type-caption font-medium text-neutral-500">Automatic</span></div><div class="type-caption text-neutral-600">`);
 function checkedLabel(ts) {
   if (!ts) return null;
@@ -1124,12 +1124,12 @@ function SettingsPopover(props) {
         var _ref$ = popoverRef;
         typeof _ref$ === "function" ? use(_ref$, _el$2) : popoverRef = _el$2;
         insert(_el$6, createComponent(For, {
-          each: ["account", "profiles", "workspaces", "shortcuts"],
+          each: ["account", "profiles", "workspaces", "shortcuts", "extensions"],
           children: (tab) => (() => {
             var _el$9 = _tmpl$3();
             _el$9.$$click = () => setActiveTab(tab);
             _el$9.$$mousedown = (e) => e.stopPropagation();
-            insert(_el$9, () => tab.charAt(0).toUpperCase() + tab.slice(1));
+            insert(_el$9, () => tab === "extensions" ? "Power-Ups" : tab.charAt(0).toUpperCase() + tab.slice(1));
             createRenderEffect(() => className(_el$9, `px-2.5 py-1 rounded-md type-ui transition-all cursor-pointer ${activeTab() === tab ? "bg-white text-neutral-900 shadow-2xs font-semibold" : "text-neutral-500 hover:text-neutral-800 font-medium"}`));
             return _el$9;
           })()
@@ -1187,6 +1187,14 @@ function SettingsPopover(props) {
           },
           get children() {
             return createComponent(ShortcutsTab, {});
+          }
+        }), null);
+        insert(_el$8, createComponent(Show, {
+          get when() {
+            return activeTab() === "extensions";
+          },
+          get children() {
+            return createComponent(ExtensionsTab, {});
           }
         }), null);
         createRenderEffect((_$p) => style(_el$2, position(), _$p));

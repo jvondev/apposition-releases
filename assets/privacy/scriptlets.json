@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "generatedFrom": [
+    "easylist.txt",
+    "easyprivacy.txt",
+    "cookie.txt"
+  ],
+  "allowlist": [
+    "set",
+    "set-constant",
+    "set-cookie",
+    "set-cookie-reload",
+    "cookie-remover",
+    "set-local-storage-item"
+  ],
+  "skipped": 23,
+  "rules": [
+    {
+      "hosts": [
+        "accuweather.com",
+        "acmemarkets.com",
+        "aiskillsnavigator.microsoft.com",
+        "boston.com",
+        "capezio.com",
+        "chime.com",
+        "costco.com",
+        "crunchyroll.com",
+        "deezer.com",
+        "delta.com",
+        "dnb.co.uk",
+        "dnb.com",
+        "dollargeneral.com",
+        "engadget.com",
+        "espn.com",
+        "eventbrite.com",
+        "filson.com",
+        "flyfrontier.com",
+        "formula1.com",
+        "geizhals.de",
+        "gladiatorgarageworks.com",
+        "harborfreight.com",
+        "hopwtr.com",
+        "jdsports.com",
+        "kkrt.com",
+        "lenscrafters.com",
+        "livewithkellyandmark.com",
+        "madewell.com",
+        "mail.yahoo.com",
+        "mazdausa.com",
+        "michaels.com",
+        "milesplit.live",
+        "monsterenergy.com",
+        "newyorker.com",
+        "norton.com",
+        "pandora.com",
+        "payment.nba.com",
+        "porsche.com",
+        "qobuz.com",
+        "rivals.com",
+        "soundcloud.com",
+        "spotify.com",
+        "subway.com",
+        "techcrunch.com",
+        "ticketmaster.*",
+        "tidal.com",
+        "tirerack.com",
+        "twitter.com",
+        "uber.com",
+        "ubereats.com",
+        "usaa.com",
+        "vimeo.com",
+        "visible.com",
+        "weather.com",
+        "wunderground.com",
+        "www.yahoo.com",
+        "x.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "hosts": [
+        "accuweather.com",
+        "acmemarkets.com",
+        "aiskillsnavigator.microsoft.com",
+        "boston.com",
+        "capezio.com",
+        "chime.com",
+        "costco.com",
+        "crunchyroll.com",
+        "deezer.com",
+        "delta.com",
+        "dnb.co.uk",
+        "dnb.com",
+        "dollargeneral.com",
+        "engadget.com",
+        "espn.com",
+        "eventbrite.com",
+        "filson.com",
+        "flyfrontier.com",
+        "formula1.com",
+        "geizhals.de",
+        "gladiatorgarageworks.com",
+        "harborfreight.com",
+        "hopwtr.com",
+        "jdsports.com",
+        "kkrt.com",
+        "lenscrafters.com",
+        "livewithkellyandmark.com",
+        "madewell.com",
+        "mail.yahoo.com",
+        "mazdausa.com",
+        "michaels.com",
+        "milesplit.live",
+        "monsterenergy.com",
+        "newyorker.com",
+        "norton.com",
+        "pandora.com",
+        "payment.nba.com",
+        "porsche.com",
+        "qobuz.com",
+        "rivals.com",
+        "soundcloud.com",
+        "spotify.com",
+        "subway.com",
+        "techcrunch.com",
+        "ticketmaster.*",
+        "tidal.com",
+        "tirerack.com",
+        "twitter.com",
+        "uber.com",
+        "ubereats.com",
+        "usaa.com",
+        "vimeo.com",
+        "visible.com",
+        "weather.com",
+        "wunderground.com",
+        "www.yahoo.com",
+        "x.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "hosts": [
+        "madewell.com"
+      ],
+      "name": "cookie-remover",
+      "args": [
+        "cookie-remover",
+        "dns_cookie"
+      ]
+    },
+    {
+      "hosts": [
+        "visible.com"
+      ],
+      "name": "set-local-storage-item",
+      "args": [
+        "set-local-storage-item",
+        "browser-ids",
+        "$remove$"
+      ]
+    },
+    {
+      "hosts": [
+        "usaa.com"
+      ],
+      "name": "set-cookie",
+      "args": [
+        "set-cookie",
+        "GPC",
+        "1",
+        "",
+        "reload",
+        "1"
+      ]
+    },
+    {
+      "hosts": [
+        "cbssports.com",
+        "gbatemp.net",
+        "news.com.au",
+        "pcworld.com",
+        "usatoday.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "admiral",
+        "noopFunc"
+      ]
+    },
+    {
+      "hosts": [
+        "usatoday.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "gnt.x.adm",
+        "''"
+      ]
+    },
+    {
+      "hosts": [
+        "foxnews.com"
+      ],
+      "name": "set-constant",
+      "args": [
+        "set-constant",
+        "admrlWpJsonP",
+        "emptyObj"
+      ]
+    },
+    {
+      "hosts": [
+        "foxbusiness.com",
+        "foxnews.com"
+      ],
+      "name": "set-cookie-reload",
+      "args": [
+        "set-cookie-reload",
+        "admbenefits",
+        "1"
+      ]
+    },
+    {
+      "hosts": [
+        "fedex.com"
+      ],
+      "name": "set-local-storage-item",
+      "args": [
+        "set-local-storage-item",
+        "fdx_enable_new_detail_page",
+        "true"
+      ]
+    },
+    {
+      "hosts": [
+        "coomer.st",
+        "kemono.cr",
+        "official.coomer.com.co"
+      ],
+      "name": "set-local-storage-item",
+      "args": [
+        "set-local-storage-item",
+        "plausible_ignore",
+        "true"
+      ]
+    },
+    {
+      "hosts": [
+        "ncbi.nlm.nih.gov"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "ncbi.sg",
+        "{}"
+      ]
+    },
+    {
+      "hosts": [
+        "ncbi.nlm.nih.gov"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "ncbi.sg.ping",
+        "noopFunc"
+      ]
+    },
+    {
+      "hosts": [
+        "aliexpress.com",
+        "aliexpress.ru",
+        "aliexpress.us"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "OfflineAudioContext",
+        "undefined"
+      ]
+    },
+    {
+      "hosts": [
+        "aliexpress.com",
+        "aliexpress.ru",
+        "aliexpress.us"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "navigator.bluetooth",
+        "undefined"
+      ]
+    },
+    {
+      "hosts": [
+        "ekitan.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "executeImpressionTicketTracking",
+        "noopFunc"
+      ]
+    },
+    {
+      "hosts": [
+        "ekitan.com"
+      ],
+      "name": "set",
+      "args": [
+        "set",
+        "initHomesTracking",
+        "noopFunc"
+      ]
+    }
+  ]
+}

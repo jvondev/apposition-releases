@@ -2,6 +2,9 @@
 const electron = require("electron");
 const preload = require("@electron-toolkit/preload");
 const path = require("path");
+function asPaneId(id) {
+  return id;
+}
 const IPC_CHANNELS = {
   DB: {
     GET_INITIAL_STATE: "db.getInitialAppState",
@@ -50,6 +53,7 @@ const IPC_CHANNELS = {
     REGISTER_WEB_CONTENTS: "view.registerWebContents",
     CREATE_PANE: "view.createPane",
     SET_BOUNDS: "view.setBounds",
+    SET_ALL_BOUNDS: "view.setAllBounds",
     DESTROY_PANE: "view.destroyPane",
     NAVIGATE: "view.navigate",
     FOCUS: "view.focusPane",
@@ -136,10 +140,26 @@ const IPC_CHANNELS = {
     GET_STATE: "updater.getState",
     OPEN_EXTERNAL: "updater.openExternal"
   },
+  PRIVACY: {
+    GET_STATE: "privacy.getState",
+    SET_ENABLED: "privacy.setEnabled",
+    SET_GLOBAL_ENABLED: "privacy.setGlobalEnabled",
+    SET_MODE: "privacy.setMode",
+    PAUSE_SITE: "privacy.pauseSite",
+    RESUME_SITE: "privacy.resumeSite",
+    ALLOW_SITE: "privacy.allowSite",
+    DISALLOW_SITE: "privacy.disallowSite",
+    RETRY_PACK: "privacy.retryPack",
+    SHADOW_DIFF: "privacy.shadowDiff",
+    PICK_ELEMENT: "privacy.pickElement",
+    PICKED_LIST: "privacy.pickedList",
+    CLEAR_PICKED: "privacy.clearPicked"
+  },
   EVENTS: {
     FULLSCREEN_CHANGED: "window:fullscreen-changed",
     MAXIMIZE_CHANGED: "window:maximize-changed",
     UPDATE_STATE_CHANGED: "app:update-state-changed",
+    PRIVACY_CHANGED: "app:privacy-changed",
     AUTH_DETECTED: "pane.auth-detected",
     DEEP_LINK_WORKSPACE: "app.deep-link.workspace",
     DEEP_LINK_LICENSE: "app.deep-link.license",
@@ -263,6 +283,7 @@ function createIpcClient(ipcRenderer) {
       registerWebContents: (paneId, wcId) => ipcRenderer.send(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, paneId, wcId),
       createPane: (req) => ipcRenderer.send(IPC_CHANNELS.VIEW.CREATE_PANE, req),
       setBounds: (paneId, rect) => ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, rect),
+      setAllBounds: (boundsMap) => ipcRenderer.send(IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
       destroyPane: (paneId) => ipcRenderer.send(IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
       navigate: (paneId, url) => ipcRenderer.send(IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
       focus: (paneId) => ipcRenderer.send(IPC_CHANNELS.VIEW.FOCUS, paneId),
@@ -321,6 +342,21 @@ function createIpcClient(ipcRenderer) {
       update: (paneId, x, y) => ipcRenderer.send(IPC_CHANNELS.TEARING.UPDATE, paneId, x, y),
       hide: (paneId) => ipcRenderer.send(IPC_CHANNELS.TEARING.HIDE, paneId),
       commit: (paneId) => ipcRenderer.send(IPC_CHANNELS.TEARING.COMMIT, paneId)
+    },
+    privacy: {
+      getState: (clientId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.GET_STATE, clientId),
+      setEnabled: (clientId, enabled) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_ENABLED, clientId, enabled),
+      setGlobalEnabled: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_GLOBAL_ENABLED, enabled),
+      setMode: (clientId, mode) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_MODE, clientId, mode),
+      pauseSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PAUSE_SITE, clientId, host),
+      resumeSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.RESUME_SITE, clientId, host),
+      allowSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.ALLOW_SITE, clientId, host),
+      disallowSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.DISALLOW_SITE, clientId, host),
+      retryPack: (clientId, packId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.RETRY_PACK, clientId, packId),
+      shadowDiff: (clientId, url) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SHADOW_DIFF, clientId, url),
+      pickElement: (clientId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PICK_ELEMENT, clientId),
+      pickedList: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PICKED_LIST, clientId, host),
+      clearPicked: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.CLEAR_PICKED, clientId, host)
     }
   };
 }
@@ -692,7 +728,7 @@ const CURSOR_ALLOWLIST = /* @__PURE__ */ new Set([
 function modifiers(e) {
   return (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.metaKey ? 4 : 0) | (e.shiftKey ? 8 : 0);
 }
-function buildForwardMsg(type, e) {
+function buildForwardMsg(type, e, targetPaneId) {
   const x = e.clientX;
   const y = e.clientY;
   const mods = modifiers(e);
@@ -706,7 +742,8 @@ function buildForwardMsg(type, e) {
       buttons: e.buttons,
       deltaX: w.deltaX,
       deltaY: w.deltaY,
-      modifiers: mods
+      modifiers: mods,
+      targetPaneId
     };
   }
   return {
@@ -716,7 +753,8 @@ function buildForwardMsg(type, e) {
     button: e.button,
     buttons: e.buttons,
     clickCount: e.detail || 1,
-    modifiers: mods
+    modifiers: mods,
+    targetPaneId
   };
 }
 function toCssCursor(type) {
@@ -724,33 +762,180 @@ function toCssCursor(type) {
   if (type === "hand") return "pointer";
   return CURSOR_ALLOWLIST.has(type) ? type : "default";
 }
-function isChrome(x, y, isDirectAction = false) {
-  if (!isDirectAction) {
-    const hasActiveModal = Boolean(
-      document.querySelector(
-        "#app-portal-root > *, [role='dialog'], [role='menu'], [role='tooltip'], [data-portal-child], portal-container, .portal-root, [aria-modal='true'], [data-overlay-modal]"
-      )
-    );
-    if (!hasActiveModal) {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      if (x > 60 && y > 60 && x < w - 20 && y < h - 20) {
-        return false;
+const RESIZER_THICKNESS = 8;
+function resolveBspHitAt(tree, canvasRect, x, y, maximizedPaneId) {
+  if (!tree.rootId || !tree.nodes[tree.rootId]) return void 0;
+  if (x < canvasRect.x || x >= canvasRect.x + canvasRect.width || y < canvasRect.y || y >= canvasRect.y + canvasRect.height) {
+    return void 0;
+  }
+  if (maximizedPaneId && tree.nodes[asPaneId(maximizedPaneId)]) {
+    const node = tree.nodes[asPaneId(maximizedPaneId)];
+    if (node && node.type === "pane") {
+      const isNative = Boolean(node.url || node.paneType === "terminal");
+      return {
+        paneId: node.id,
+        isNative,
+        rect: canvasRect,
+        localX: Math.round(x - canvasRect.x),
+        localY: Math.round(y - canvasRect.y)
+      };
+    }
+  }
+  function traverse(nodeId, rect) {
+    const node = tree.nodes[nodeId];
+    if (!node) return void 0;
+    if (node.type === "pane") {
+      const isNative = Boolean(node.url || node.paneType === "terminal");
+      return {
+        paneId: node.id,
+        isNative,
+        rect,
+        localX: Math.round(x - rect.x),
+        localY: Math.round(y - rect.y)
+      };
+    }
+    if (node.type === "split") {
+      const split = node;
+      const ratio = Math.max(0.05, Math.min(0.95, split.ratio || 0.5));
+      if (split.direction === "horizontal") {
+        const available = Math.max(0, rect.width - RESIZER_THICKNESS);
+        const leftWidth = Math.round(available * ratio);
+        const resizerStart = rect.x + leftWidth;
+        const resizerEnd = resizerStart + RESIZER_THICKNESS;
+        if (x < resizerStart) {
+          return traverse(split.a, { x: rect.x, y: rect.y, width: leftWidth, height: rect.height });
+        } else if (x >= resizerEnd) {
+          const rightWidth = Math.max(0, rect.width - (leftWidth + RESIZER_THICKNESS));
+          return traverse(split.b, { x: resizerEnd, y: rect.y, width: rightWidth, height: rect.height });
+        } else {
+          return {
+            paneId: split.id,
+            isNative: false,
+            rect: { x: resizerStart, y: rect.y, width: RESIZER_THICKNESS, height: rect.height },
+            localX: Math.round(x - resizerStart),
+            localY: Math.round(y - rect.y),
+            isResizer: true
+          };
+        }
+      } else {
+        const available = Math.max(0, rect.height - RESIZER_THICKNESS);
+        const topHeight = Math.round(available * ratio);
+        const resizerStart = rect.y + topHeight;
+        const resizerEnd = resizerStart + RESIZER_THICKNESS;
+        if (y < resizerStart) {
+          return traverse(split.a, { x: rect.x, y: rect.y, width: rect.width, height: topHeight });
+        } else if (y >= resizerEnd) {
+          const bottomHeight = Math.max(0, rect.height - (topHeight + RESIZER_THICKNESS));
+          return traverse(split.b, { x: rect.x, y: resizerEnd, width: rect.width, height: bottomHeight });
+        } else {
+          return {
+            paneId: split.id,
+            isNative: false,
+            rect: { x: rect.x, y: resizerStart, width: rect.width, height: RESIZER_THICKNESS },
+            localX: Math.round(x - rect.x),
+            localY: Math.round(y - resizerStart),
+            isResizer: true
+          };
+        }
+      }
+    }
+    return void 0;
+  }
+  return traverse(tree.rootId, canvasRect);
+}
+let lastRawLayout = "";
+let cachedLayoutState = null;
+function getPublishedLayoutState() {
+  if (typeof document === "undefined") return null;
+  const raw = document.documentElement.getAttribute("data-layout-tree") || document.documentElement.dataset.layoutTree;
+  if (!raw) return null;
+  if (raw === lastRawLayout && cachedLayoutState) {
+    return cachedLayoutState;
+  }
+  try {
+    cachedLayoutState = JSON.parse(raw);
+    lastRawLayout = raw;
+    return cachedLayoutState;
+  } catch {
+    return null;
+  }
+}
+function findAuthoritativePaneAt(x, y) {
+  if (typeof document === "undefined") return void 0;
+  const layoutState = getPublishedLayoutState();
+  const canvasEl = document.getElementById("main-canvas");
+  if (layoutState?.tree && canvasEl) {
+    const cRect = canvasEl.getBoundingClientRect();
+    if (x >= cRect.left && x < cRect.right && y >= cRect.top && y < cRect.bottom) {
+      const bspHit = resolveBspHitAt(
+        layoutState.tree,
+        { x: cRect.left, y: cRect.top, width: cRect.width, height: cRect.height },
+        x,
+        y,
+        layoutState.maximizedPaneId
+      );
+      if (bspHit) {
+        return {
+          paneId: bspHit.paneId,
+          isNative: bspHit.isNative,
+          rect: new DOMRect(bspHit.rect.x, bspHit.rect.y, bspHit.rect.width, bspHit.rect.height),
+          isResizer: bspHit.isResizer
+        };
       }
     }
   }
-  const el = document.elementFromPoint(x, y);
-  if (!el) return false;
-  if (el.closest("[data-overlay-chrome]")) return true;
-  if (el.closest(
-    "[role='dialog'], [role='menu'], [role='tooltip'], [role='toolbar'], [data-portal], portal-container, .portal-root, [aria-modal='true'], [data-overlay-modal]"
-  )) {
-    return true;
+  const containers = document.querySelectorAll("[id^='pane-container-']");
+  let fallbackHit;
+  let minGutterDist = Infinity;
+  for (let i = 0; i < containers.length; i++) {
+    const el = containers[i];
+    const id = el.id.slice(15);
+    if (!id) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) continue;
+    if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) {
+      const isNative = Boolean(document.getElementById(`webview-container-${id}`));
+      return { paneId: id, isNative, rect: r };
+    }
+    const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 16 && dist < minGutterDist) {
+      minGutterDist = dist;
+      const isNative = Boolean(document.getElementById(`webview-container-${id}`));
+      fallbackHit = { paneId: id, isNative, rect: r };
+    }
   }
-  return false;
+  return fallbackHit;
+}
+function resolveSpatialTarget(x, y) {
+  if (typeof document === "undefined") return { isChrome: false };
+  const el = document.elementFromPoint(x, y);
+  if (!el) return { isChrome: false };
+  const auth = findAuthoritativePaneAt(x, y);
+  const isExplicitChrome = el.closest(
+    "#window-controls, #ui-hub, #active-pane-bar, #main-tab-bar, [data-hub], [data-omnibar], [data-tab-bar], [data-overlay-chrome], #app-portal-root > *, [role='dialog'], [role='menu'], [role='tooltip'], [role='toolbar'], [data-portal], [data-portal-child], portal-container, .portal-root, [aria-modal='true'], [data-overlay-modal]"
+  );
+  if (isExplicitChrome) {
+    return { isChrome: true, targetPaneId: auth?.paneId };
+  }
+  if (auth?.isResizer || el.closest("[data-resizer='true'], [data-split-edge-button='true']")) {
+    return { isChrome: true };
+  }
+  if (el.closest(".group\\/island") && !el.closest("[data-pane-gap]")) {
+    return { isChrome: true, targetPaneId: auth?.paneId };
+  }
+  if (auth) {
+    if (auth.isNative) {
+      return { isChrome: false, targetPaneId: auth.paneId };
+    }
+    return { isChrome: true, targetPaneId: auth.paneId };
+  }
+  return { isChrome: false };
 }
 let gapInstalled = false;
 let isDraggingGuest = false;
+let activeGuestDragPaneId = void 0;
 let wasInChrome = false;
 let pendingMoveMsg = null;
 let rafMoveId = null;
@@ -785,7 +970,8 @@ function installGapPointerForwarding() {
     "pointerdown",
     (ev) => {
       flushPendingMove();
-      if (isChrome(ev.clientX, ev.clientY, true)) {
+      const target = resolveSpatialTarget(ev.clientX, ev.clientY);
+      if (target.isChrome) {
         wasInChrome = true;
         electron.ipcRenderer.send("airspace:chrome-clicked");
         return;
@@ -793,11 +979,12 @@ function installGapPointerForwarding() {
       wasInChrome = false;
       if (ev.button === 0) {
         isDraggingGuest = true;
+        activeGuestDragPaneId = target.targetPaneId;
       }
       ev.preventDefault();
       electron.ipcRenderer.send(
         IPC_CHANNELS.OVERLAY.FORWARD_POINTER,
-        buildForwardMsg("mousedown", ev)
+        buildForwardMsg("mousedown", ev, target.targetPaneId)
       );
     },
     { capture: true, passive: false }
@@ -807,11 +994,11 @@ function installGapPointerForwarding() {
     (ev) => {
       if (isDraggingGuest) {
         ev.preventDefault();
-        queueMove(buildForwardMsg("mousemove", ev));
+        queueMove(buildForwardMsg("mousemove", ev, activeGuestDragPaneId));
         return;
       }
-      const inChrome = isChrome(ev.clientX, ev.clientY);
-      if (inChrome) {
+      const target = resolveSpatialTarget(ev.clientX, ev.clientY);
+      if (target.isChrome) {
         pendingMoveMsg = null;
         if (!wasInChrome) {
           wasInChrome = true;
@@ -825,7 +1012,7 @@ function installGapPointerForwarding() {
       if (wasInChrome) {
         wasInChrome = false;
       }
-      queueMove(buildForwardMsg("mousemove", ev));
+      queueMove(buildForwardMsg("mousemove", ev, target.targetPaneId));
     },
     { capture: true, passive: true }
   );
@@ -835,17 +1022,20 @@ function installGapPointerForwarding() {
       flushPendingMove();
       if (isDraggingGuest) {
         isDraggingGuest = false;
+        const dragPaneId = activeGuestDragPaneId;
+        activeGuestDragPaneId = void 0;
         ev.preventDefault();
         electron.ipcRenderer.send(
           IPC_CHANNELS.OVERLAY.FORWARD_POINTER,
-          buildForwardMsg("mouseup", ev)
+          buildForwardMsg("mouseup", ev, dragPaneId)
         );
         return;
       }
-      if (isChrome(ev.clientX, ev.clientY, true)) return;
+      const target = resolveSpatialTarget(ev.clientX, ev.clientY);
+      if (target.isChrome) return;
       electron.ipcRenderer.send(
         IPC_CHANNELS.OVERLAY.FORWARD_POINTER,
-        buildForwardMsg("mouseup", ev)
+        buildForwardMsg("mouseup", ev, target.targetPaneId)
       );
     },
     { capture: true, passive: false }
@@ -853,11 +1043,12 @@ function installGapPointerForwarding() {
   window.addEventListener(
     "wheel",
     (ev) => {
-      if (isChrome(ev.clientX, ev.clientY)) return;
+      const target = resolveSpatialTarget(ev.clientX, ev.clientY);
+      if (target.isChrome) return;
       ev.preventDefault();
       electron.ipcRenderer.send(
         IPC_CHANNELS.OVERLAY.FORWARD_POINTER,
-        buildForwardMsg("wheel", ev)
+        buildForwardMsg("wheel", ev, target.targetPaneId)
       );
     },
     { capture: true, passive: false }
@@ -867,7 +1058,9 @@ function installGapPointerForwarding() {
     (ev) => {
       flushPendingMove();
       isDraggingGuest = false;
-      if (isChrome(ev.clientX, ev.clientY, true)) return;
+      activeGuestDragPaneId = void 0;
+      const target = resolveSpatialTarget(ev.clientX, ev.clientY);
+      if (target.isChrome) return;
       ev.preventDefault();
       ev.stopPropagation();
       ev.stopImmediatePropagation();
@@ -882,6 +1075,7 @@ function installGapPointerForwarding() {
   const resetState = () => {
     flushPendingMove();
     isDraggingGuest = false;
+    activeGuestDragPaneId = void 0;
     wasInChrome = false;
   };
   window.addEventListener("blur", resetState);
@@ -995,10 +1189,28 @@ const api = {
     electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
     return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
   },
+  onPrivacyChanged: (callback) => {
+    const handler = () => callback();
+    electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
+    return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
+  },
   // Changelog & What's New
   getChangelogStatus: client.changelog.getStatus,
   markChangelogSeen: client.changelog.markSeen,
   getChangelogReleases: client.changelog.getReleases,
+  privacyGetState: client.privacy.getState,
+  privacySetEnabled: client.privacy.setEnabled,
+  privacySetGlobalEnabled: client.privacy.setGlobalEnabled,
+  privacySetMode: client.privacy.setMode,
+  privacyPauseSite: client.privacy.pauseSite,
+  privacyResumeSite: client.privacy.resumeSite,
+  privacyAllowSite: client.privacy.allowSite,
+  privacyDisallowSite: client.privacy.disallowSite,
+  privacyRetryPack: client.privacy.retryPack,
+  privacyShadowDiff: client.privacy.shadowDiff,
+  privacyPickElement: client.privacy.pickElement,
+  privacyPickedList: client.privacy.pickedList,
+  privacyClearPicked: client.privacy.clearPicked,
   // Auth & Session
   clearSiteData: client.auth.clearSiteData,
   startAuthRelay: client.auth.startRelay,
@@ -1127,6 +1339,7 @@ const api = {
       }
     },
     setBounds: (paneId, bounds) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds),
+    setAllBounds: (boundsMap) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
     destroyPane: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
     navigate: (paneId, url) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
     focus: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.FOCUS, paneId),

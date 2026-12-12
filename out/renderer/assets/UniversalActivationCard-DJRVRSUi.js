@@ -1,4 +1,4 @@
-import { j as createSignal, G as onCleanup, h as setLayoutStore, g as syncOverlayFocus, r as addEventListener, a as insert, c as createComponent, b as Show, m as memo, I as use, k as setAttribute, d as createRenderEffect, e as className, t as template, f as delegateEvents } from "./index-Bni-3Yt8.js";
+import { j as createSignal, G as onCleanup, h as setLayoutStore, Q as pluginStore, g as syncOverlayFocus, r as addEventListener, a as insert, c as createComponent, b as Show, m as memo, J as use, k as setAttribute, d as createRenderEffect, e as className, t as template, f as delegateEvents } from "./index-CifE9RKW.js";
 function sanitizeLicenseKey(rawKey) {
   if (!rawKey) return "";
   return rawKey.replace(/^[\uFEFF\xA0\s"']+|[\uFEFF\xA0\s"']+$/g, "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
@@ -195,6 +195,7 @@ function useLicenseActivationController(options = {}) {
             setLayoutStore("isPremium", true);
             const caps = await window.api?.getCapabilities?.();
             if (caps) setLayoutStore("capabilities", caps);
+            pluginStore.applyPlanLimits(caps ?? true);
             options.onSuccess?.();
             dispatch({ type: "RESET" });
           }, options.closeDelayMs ?? eff.delayMs);
@@ -228,6 +229,7 @@ function useLicenseActivationController(options = {}) {
           ]);
           if (state) setLayoutStore("licenseState", state);
           if (caps) setLayoutStore("capabilities", caps);
+          pluginStore.applyPlanLimits(caps ?? true);
           setLayoutStore("isPremium", true);
         } catch {
         }

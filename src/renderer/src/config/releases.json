@@ -1,5 +1,98 @@
 [
   {
+    "version": "1.5.0",
+    "tag": "v1.5.0",
+    "title": "Power-Ups, Per-Client Ad Blocking & Quieter Chrome",
+    "publishedAt": "2026-12-12",
+    "categories": [
+      {
+        "category": "Features",
+        "items": [
+          {
+            "title": "Power-Ups",
+            "description": "A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts."
+          },
+          {
+            "title": "Ad Blocking",
+            "description": "Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved."
+          },
+          {
+            "title": "Auto-Focus Expansion",
+            "description": "Your active split screen can widen itself so you have room to work while the other screens stay visible, with three width presets and one click for an even split."
+          },
+          {
+            "title": "Translated Links",
+            "description": "A page that Google serves as a translated copy now opens the real site, so signing in and site features keep working."
+          }
+        ]
+      },
+      {
+        "category": "Improvements",
+        "items": [
+          {
+            "title": "Cleaner Corners",
+            "description": "The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone."
+          },
+          {
+            "title": "Workspace Modes",
+            "description": "One click on the monogram cycles Docked Inset, Floating Overlap and Fullscreen Focus."
+          },
+          {
+            "title": "Calmer Panes",
+            "description": "Focus changes animate, clicks near a border land on the pane you meant, and Ctrl+T arranges up to four panes into a clean 2x2 grid before adding tabs."
+          },
+          {
+            "title": "Ad Blocking Details In One Place",
+            "description": "Activity, paused sites, the measure button and the support report now live under Settings, Power-Ups, Ad Blocking."
+          },
+          {
+            "title": "Counts That Survive Restarts",
+            "description": "Blocked totals keep counting per client after you close and reopen the app, and the panel says which protection stopped each request."
+          },
+          {
+            "title": "Self-Check With One Retry",
+            "description": "If a site changes and one protection stops working, the app switches off only that one, keeps the rest on, and offers a single retry."
+          }
+        ]
+      },
+      {
+        "category": "Bug Fixes",
+        "items": [
+          {
+            "title": "Window Controls",
+            "description": "Minimize, maximize and close stay responsive and highlight on hover in edge-to-edge workspaces."
+          },
+          {
+            "title": "Tab Crash",
+            "description": "Asking for navigation history during very fast tab changes could crash a view; it no longer does."
+          },
+          {
+            "title": "Feed Ads",
+            "description": "Promoted posts in Reddit's feed and YouTube's ad breaks are removed, including on pages that update without a reload."
+          },
+          {
+            "title": "Recording Tool",
+            "description": "The developer recording button and its shortcut no longer appear in customer builds."
+          }
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "Power-Ups",
+        "description": "A new Power-Ups manager in Settings, also one press of Ctrl+K away. Every extra starts switched off, a free plan runs up to two at a time, and what your plan allows is re-checked each time the app starts."
+      },
+      {
+        "title": "Ad Blocking",
+        "description": "Ads, trackers and cookie notices are blocked per client with the full EasyList and EasyPrivacy lists, with Light, Balanced and Aggressive levels, a one-click pause for any site, and a panel that shows what was stopped and how much data it saved."
+      },
+      {
+        "title": "Cleaner Corners",
+        "description": "The split and window buttons in the bottom-right corner stay hidden until you point there, and the extra layout toggle that sat among them is gone."
+      }
+    ]
+  },
+  {
     "version": "1.4.5",
     "tag": "v1.4.5",
     "title": "Silent Background Updates & Update Checks That Never Fail",

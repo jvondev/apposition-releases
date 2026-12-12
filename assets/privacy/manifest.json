@@ -1,0 +1,24 @@
+{
+  "listHash": "f84b0b9d-48e392",
+  "ruleCount": 165371,
+  "bytes": 6603811,
+  "proceduralRules": 349,
+  "lists": [
+    {
+      "name": "easylist",
+      "sha256": "c052e9ad9a9653d76ee0c57c1ec6e86a02633c6b5f1a27df5feaad95d0df03c7",
+      "rules": 82611
+    },
+    {
+      "name": "easyprivacy",
+      "sha256": "47abe588b118882ae08fd9b0712b7cc9a4cc3b3c0903743ef99aa141534c2b98",
+      "rules": 57028
+    },
+    {
+      "name": "cookie",
+      "sha256": "641ad928fd5f21b8b8d5bb536bcef22f0641b8e4e843552040c6a6fdef3f4248",
+      "rules": 25441
+    }
+  ],
+  "builtAt": "2026-12-11T07:44:01.762Z"
+}

@@ -1,5 +1,5 @@
-import { a as insert, c as createComponent, b as Show, d as createRenderEffect, e as className, F as For, t as template, l as layoutStore, j as createSignal, o as onMount, g as syncOverlayFocus, G as onCleanup, h as setLayoutStore, m as memo, r as addEventListener, L as DoubleBezel, f as delegateEvents, J as Portal, H as style } from "./index-Bni-3Yt8.js";
-import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-B5uJo0yK.js";
+import { a as insert, c as createComponent, b as Show, d as createRenderEffect, e as className, F as For, t as template, l as layoutStore, j as createSignal, o as onMount, g as syncOverlayFocus, G as onCleanup, h as setLayoutStore, m as memo, r as addEventListener, N as DoubleBezel, f as delegateEvents, K as Portal, I as style } from "./index-CifE9RKW.js";
+import { u as useLicenseActivationController, U as UniversalActivationCard } from "./UniversalActivationCard-DJRVRSUi.js";
 var _tmpl$$3 = /* @__PURE__ */ template(`<div class="w-full font-sans select-none"><div class="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white shadow-2xs [webkit-overflow-scrolling:touch]"><div class="sm:hidden text-center py-1.5 px-3 text-[11px] text-neutral-400 font-telemetry flex items-center justify-center gap-1.5 border-b border-neutral-100 bg-neutral-50/60"><span>Swipe horizontally to compare plans</span><span>→</span></div><table class="w-full min-w-[620px] text-left border-collapse"><thead><tr class="border-b border-neutral-200 bg-neutral-50/80 type-caption font-semibold text-neutral-900"><th>Feature</th><th>Free Forever</th><th>Pro ($10 - $12/mo)</th><th><div class="font-bold text-neutral-900">Lifetime ($149)</div><div class="type-caption text-neutral-500 font-normal mt-0.5">Pay once, own forever</div></th></tr></thead><tbody class="divide-y divide-neutral-200/60 type-caption text-neutral-700">`), _tmpl$2$2 = /* @__PURE__ */ template(`<tr class="hover:bg-neutral-50/60 transition-colors"><td></td><td></td><td></td><td>`), _tmpl$3$2 = /* @__PURE__ */ template(`<tr class="bg-neutral-100/70 font-semibold text-neutral-900 type-telemetry uppercase tracking-wider"><td colspan=4>`);
 const COMPARISON_DATA = [{
   name: "Workspace & Window Canvas",
@@ -195,6 +195,8 @@ function getPaywallReasonText(reason) {
       return "Custom proxy setup (HTTP & SOCKS5) is a Pro feature. Upgrade to Pro to configure your own proxies for each account.";
     case "floating_pane":
       return "Free plan includes 1 pinned reference window. Upgrade to Pro to keep unlimited notes, spreadsheets, and reference docs open on top.";
+    case "power_up_limit":
+      return "Free plan runs up to 2 Power-Ups at a time. Upgrade to Pro to run them all at once.";
     default:
       return "Upgrade to Pro to manage all your client accounts and work projects in one clean desktop app.";
   }
