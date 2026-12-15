@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-VMfLAxrZ.js","./UniversalActivationCard-DJRVRSUi.js","./PaywallPopover-DTVVplM7.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-BipJaPHN.js","./UniversalActivationCard-3uj9_kkv.js","./PaywallPopover-CHpZ0woI.js"])))=>i.map(i=>d[i]);
 const sharedConfig = {
   context: void 0,
   registry: void 0,
@@ -9413,7 +9413,7 @@ function matchAccelerator(acc, isMac) {
     isMac
   );
 }
-var _tmpl$$2f = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="M9 9h12">`), _tmpl$2$1u = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3">`), _tmpl$3$10 = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="m13 9 3 3-3 3">`), _tmpl$4$L = /* @__PURE__ */ template(`<div id=ui-hub><button class="group relative w-[28px] h-[28px] rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 transition-all active:scale-95 active:shadow-double-bezel-active"style=-webkit-app-region:no-drag><div class="relative w-full h-full flex items-center justify-center"><div class="absolute inset-0 flex items-center justify-center transition-all duration-200 opacity-100 group-hover:opacity-0 group-hover:scale-90 text-neutral-800 dark:text-neutral-200"><svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 100 100"fill=currentColor class="w-[14px] h-[14px]"><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z"></path></svg></div><div class="absolute inset-0 flex items-center justify-center transition-all duration-200 opacity-0 group-hover:opacity-100 group-hover:scale-100 text-neutral-900 dark:text-neutral-100">`);
+var _tmpl$$2h = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="M9 9h12">`), _tmpl$2$1w = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3">`), _tmpl$3$11 = /* @__PURE__ */ template(`<svg width=15 height=15 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M9 3v18"></path><path d="m13 9 3 3-3 3">`), _tmpl$4$M = /* @__PURE__ */ template(`<div id=ui-hub><button class="group relative w-[28px] h-[28px] rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 transition-all active:scale-95 active:shadow-double-bezel-active"style=-webkit-app-region:no-drag><div class="relative w-full h-full flex items-center justify-center"><div class="absolute inset-0 flex items-center justify-center transition-all duration-200 opacity-100 group-hover:opacity-0 group-hover:scale-90 text-neutral-800 dark:text-neutral-200"><svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 100 100"fill=currentColor class="w-[14px] h-[14px]"><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z"></path></svg></div><div class="absolute inset-0 flex items-center justify-center transition-all duration-200 opacity-0 group-hover:opacity-100 group-hover:scale-100 text-neutral-900 dark:text-neutral-100">`);
 function AppUiHub(props) {
   const cycleMode = () => {
     const current = props.uiMode();
@@ -9439,7 +9439,7 @@ function AppUiHub(props) {
     }
   };
   return (() => {
-    var _el$ = _tmpl$4$L(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling;
+    var _el$ = _tmpl$4$M(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling;
     _el$.addEventListener("mouseenter", () => props.onZoneEnter("topLeft"));
     var _ref$ = props.hubRef;
     typeof _ref$ === "function" ? use(_ref$, _el$) : props.hubRef = _el$;
@@ -9451,21 +9451,21 @@ function AppUiHub(props) {
             return props.uiMode() === "inset";
           },
           get children() {
-            return _tmpl$$2f();
+            return _tmpl$$2h();
           }
         }), createComponent(Match, {
           get when() {
             return props.uiMode() === "overlap";
           },
           get children() {
-            return _tmpl$2$1u();
+            return _tmpl$2$1w();
           }
         }), createComponent(Match, {
           get when() {
             return props.uiMode() === "collapse";
           },
           get children() {
-            return _tmpl$3$10();
+            return _tmpl$3$11();
           }
         })];
       }
@@ -9518,11 +9518,11 @@ const mergeClasses = (...classes) => classes.filter((className2, index, array) =
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-var _tmpl$$2e = /* @__PURE__ */ template(`<svg>`);
+var _tmpl$$2g = /* @__PURE__ */ template(`<svg>`);
 const Icon = (props) => {
   const [localProps, rest] = splitProps(props, ["color", "size", "strokeWidth", "children", "class", "name", "iconNode", "absoluteStrokeWidth"]);
   return (() => {
-    var _el$ = _tmpl$$2e();
+    var _el$ = _tmpl$$2g();
     spread(_el$, mergeProps(defaultAttributes, {
       get width() {
         return localProps.size ?? defaultAttributes.width;
@@ -12994,7 +12994,7 @@ function getSmartIconId(name = "") {
     return "moon";
   return "folder";
 }
-var _tmpl$$2d = /* @__PURE__ */ template(`<span>`);
+var _tmpl$$2f = /* @__PURE__ */ template(`<span>`);
 function WorkspaceIcon(props) {
   const iconId = () => {
     if (props.icon && props.icon !== "auto") {
@@ -13007,7 +13007,7 @@ function WorkspaceIcon(props) {
     return item ? item.component : Folder;
   };
   return (() => {
-    var _el$ = _tmpl$$2d();
+    var _el$ = _tmpl$$2f();
     insert(_el$, () => {
       const Comp = IconComp();
       return createComponent(Comp, {
@@ -13023,7 +13023,7 @@ function WorkspaceIcon(props) {
     return _el$;
   })();
 }
-var _tmpl$$2c = /* @__PURE__ */ template(`<span><span class=text-neutral-400></span><span>`);
+var _tmpl$$2e = /* @__PURE__ */ template(`<span><span class=text-neutral-400></span><span>`);
 function TabIslandEyebrow(props) {
   const isIconOnly = () => props.mode === "icon-only";
   return createComponent(Show, {
@@ -13031,7 +13031,7 @@ function TabIslandEyebrow(props) {
       return props.workspaceName;
     },
     get children() {
-      var _el$ = _tmpl$$2c(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling;
+      var _el$ = _tmpl$$2e(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling;
       insert(_el$2, createComponent(WorkspaceIcon, {
         get icon() {
           return props.workspaceIcon;
@@ -18381,7 +18381,7 @@ var Flip = /* @__PURE__ */ (function() {
 })();
 Flip.version = "3.15.0";
 typeof window !== "undefined" && window.gsap && window.gsap.registerPlugin(Flip);
-var _tmpl$$2b = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] pointer-events-auto">`), _tmpl$2$1t = /* @__PURE__ */ template(`<div class="flex gap-[1px] w-3 h-2 p-[1px] rounded-[2px] border border-neutral-400/80"><div class="flex-1 bg-neutral-400/60 rounded-[1px]"></div><div class="flex-1 bg-neutral-400/60 rounded-[1px]">`), _tmpl$3$$ = /* @__PURE__ */ template(`<span class="type-telemetry font-medium text-neutral-400 italic">Auto-naming`), _tmpl$4$K = /* @__PURE__ */ template(`<div class="flex flex-col gap-1 p-2"><div class="flex items-center justify-between pl-1"><div class="flex items-center gap-1.5"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-widest">Tab</span><div class="flex items-center gap-[2px] p-[2px] rounded-[4px] bg-neutral-100 dark:bg-neutral-800 text-neutral-400"></div></div></div><div class="relative group/input"><input type=text autofocus class="w-full type-body font-semibold text-neutral-800 bg-neutral-100/50 hover:bg-neutral-100 focus:bg-white focus:ring-2 focus:ring-neutral-200/60 rounded-xl px-2.5 py-1.5 outline-none transition-all placeholder-neutral-400">`), _tmpl$5$y = /* @__PURE__ */ template(`<div class="flex flex-col gap-1 px-2 pb-2"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-widest pl-1 mt-1">Isolated Session</span><div class="flex flex-wrap gap-1 bg-neutral-100/80 p-1 rounded-[14px] relative z-0"><div class="absolute bg-white rounded-[10px] shadow-[0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.04] -z-10">`), _tmpl$6$m = /* @__PURE__ */ template(`<div class="pt-1 px-1 flex flex-col gap-1"><button class="w-full text-center type-caption font-semibold text-red-500 hover:text-white hover:bg-red-500 py-1.5 rounded-xl transition-colors active:scale-95">Delete Tab`), _tmpl$7$a = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="tab-island-popover fixed z-[9999] pointer-events-auto cursor-default transform origin-top-left"><div class="bg-white/90 backdrop-blur-3xl ring-1 ring-black/[0.06] rounded-[20px] shadow-[0_20px_60px_-16px_rgba(0,0,0,0.15)] w-[260px] flex flex-col p-1.5 overflow-hidden">`), _tmpl$8$7 = /* @__PURE__ */ template(`<div class="flex flex-col gap-2 p-3 bg-neutral-50/50 rounded-xl"><div class="type-ui font-semibold text-neutral-800">Update current panes?</div><div class="type-caption text-neutral-500 leading-relaxed">Switch all active panes to <span class="font-bold text-neutral-800"></span>?</div><div class="flex flex-col gap-1 mt-1"><button class="w-full text-center type-caption font-medium bg-neutral-900 text-white py-2 rounded-lg transition-transform active:scale-[0.98]">Yes, update all panes</button><button class="w-full text-center type-caption font-medium text-neutral-500 hover:bg-neutral-200/50 py-2 rounded-lg transition-colors">No, new panes only`), _tmpl$9$2 = /* @__PURE__ */ template(`<div class="w-2.5 h-2 rounded-[2px] border border-neutral-400/80 bg-neutral-300/40">`), _tmpl$0$1 = /* @__PURE__ */ template(`<button><div class="flex items-center justify-center w-[16px] h-[16px] rounded-full text-white type-telemetry font-bold shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] shrink-0"></div><span class="truncate max-w-[60px]">`);
+var _tmpl$$2d = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] pointer-events-auto">`), _tmpl$2$1v = /* @__PURE__ */ template(`<div class="flex gap-[1px] w-3 h-2 p-[1px] rounded-[2px] border border-neutral-400/80"><div class="flex-1 bg-neutral-400/60 rounded-[1px]"></div><div class="flex-1 bg-neutral-400/60 rounded-[1px]">`), _tmpl$3$10 = /* @__PURE__ */ template(`<span class="type-telemetry font-medium text-neutral-400 italic">Auto-naming`), _tmpl$4$L = /* @__PURE__ */ template(`<div class="flex flex-col gap-1 p-2"><div class="flex items-center justify-between pl-1"><div class="flex items-center gap-1.5"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-widest">Tab</span><div class="flex items-center gap-[2px] p-[2px] rounded-[4px] bg-neutral-100 dark:bg-neutral-800 text-neutral-400"></div></div></div><div class="relative group/input"><input type=text autofocus class="w-full type-body font-semibold text-neutral-800 bg-neutral-100/50 hover:bg-neutral-100 focus:bg-white focus:ring-2 focus:ring-neutral-200/60 rounded-xl px-2.5 py-1.5 outline-none transition-all placeholder-neutral-400">`), _tmpl$5$z = /* @__PURE__ */ template(`<div class="flex flex-col gap-1 px-2 pb-2"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-widest pl-1 mt-1">Isolated Session</span><div class="flex flex-wrap gap-1 bg-neutral-100/80 p-1 rounded-[14px] relative z-0"><div class="absolute bg-white rounded-[10px] shadow-[0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.04] -z-10">`), _tmpl$6$m = /* @__PURE__ */ template(`<div class="pt-1 px-1 flex flex-col gap-1"><button class="w-full text-center type-caption font-semibold text-red-500 hover:text-white hover:bg-red-500 py-1.5 rounded-xl transition-colors active:scale-95">Delete Tab`), _tmpl$7$a = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="tab-island-popover fixed z-[9999] pointer-events-auto cursor-default transform origin-top-left"><div class="bg-white/90 backdrop-blur-3xl ring-1 ring-black/[0.06] rounded-[20px] shadow-[0_20px_60px_-16px_rgba(0,0,0,0.15)] w-[260px] flex flex-col p-1.5 overflow-hidden">`), _tmpl$8$7 = /* @__PURE__ */ template(`<div class="flex flex-col gap-2 p-3 bg-neutral-50/50 rounded-xl"><div class="type-ui font-semibold text-neutral-800">Update current panes?</div><div class="type-caption text-neutral-500 leading-relaxed">Switch all active panes to <span class="font-bold text-neutral-800"></span>?</div><div class="flex flex-col gap-1 mt-1"><button class="w-full text-center type-caption font-medium bg-neutral-900 text-white py-2 rounded-lg transition-transform active:scale-[0.98]">Yes, update all panes</button><button class="w-full text-center type-caption font-medium text-neutral-500 hover:bg-neutral-200/50 py-2 rounded-lg transition-colors">No, new panes only`), _tmpl$9$2 = /* @__PURE__ */ template(`<div class="w-2.5 h-2 rounded-[2px] border border-neutral-400/80 bg-neutral-300/40">`), _tmpl$0$1 = /* @__PURE__ */ template(`<button><div class="flex items-center justify-center w-[16px] h-[16px] rounded-full text-white type-telemetry font-bold shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] shrink-0"></div><span class="truncate max-w-[60px]">`);
 gsapWithCSS.registerPlugin(Flip);
 function TabPopover(props) {
   let popoverRef;
@@ -18406,7 +18406,7 @@ function TabPopover(props) {
   return createComponent(Portal, {
     get children() {
       return [(() => {
-        var _el$ = _tmpl$$2b();
+        var _el$ = _tmpl$$2d();
         _el$.$$click = (e) => {
           e.stopPropagation();
           props.onClose();
@@ -18438,7 +18438,7 @@ function TabPopover(props) {
           },
           get children() {
             return [(() => {
-              var _el$4 = _tmpl$4$K(), _el$5 = _el$4.firstChild, _el$6 = _el$5.firstChild, _el$7 = _el$6.firstChild, _el$8 = _el$7.nextSibling, _el$1 = _el$5.nextSibling, _el$10 = _el$1.firstChild;
+              var _el$4 = _tmpl$4$L(), _el$5 = _el$4.firstChild, _el$6 = _el$5.firstChild, _el$7 = _el$6.firstChild, _el$8 = _el$7.nextSibling, _el$1 = _el$5.nextSibling, _el$10 = _el$1.firstChild;
               insert(_el$8, createComponent(Show, {
                 get when() {
                   return props.isSplit;
@@ -18447,7 +18447,7 @@ function TabPopover(props) {
                   return _tmpl$9$2();
                 },
                 get children() {
-                  return _tmpl$2$1t();
+                  return _tmpl$2$1v();
                 }
               }));
               insert(_el$5, createComponent(Show, {
@@ -18455,7 +18455,7 @@ function TabPopover(props) {
                   return !props.tab.custom_name;
                 },
                 get children() {
-                  return _tmpl$3$$();
+                  return _tmpl$3$10();
                 }
               }), null);
               _el$10.$$keydown = (e) => {
@@ -18471,7 +18471,7 @@ function TabPopover(props) {
               createRenderEffect(() => _el$10.value = getCustomName());
               return _el$4;
             })(), (() => {
-              var _el$11 = _tmpl$5$y(), _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.firstChild;
+              var _el$11 = _tmpl$5$z(), _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.firstChild;
               var _ref$2 = flipThumbRef;
               typeof _ref$2 === "function" ? use(_ref$2, _el$14) : flipThumbRef = _el$14;
               insert(_el$13, createComponent(For, {
@@ -18555,7 +18555,7 @@ function TabPopover(props) {
   });
 }
 delegateEvents(["click", "keydown"]);
-var _tmpl$$2a = /* @__PURE__ */ template(`<img alt loading=lazy decoding=async class="w-3.5 h-3.5 object-contain pointer-events-none select-none">`, true, false, false), _tmpl$2$1s = /* @__PURE__ */ template(`<div>`), _tmpl$3$_ = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 100 100"fill=currentColor class="w-3.5 h-3.5 text-neutral-900 dark:text-neutral-100 shrink-0 pointer-events-none select-none"aria-label=Apposition><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z">`), _tmpl$4$J = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry font-bold text-neutral-600 dark:text-neutral-300 leading-none select-none">`), _tmpl$5$x = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 class="text-neutral-400 dark:text-neutral-500 shrink-0"><circle cx=12 cy=12 r=10></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path><path d="M2 12h20">`);
+var _tmpl$$2c = /* @__PURE__ */ template(`<img alt loading=lazy decoding=async class="w-3.5 h-3.5 object-contain pointer-events-none select-none">`, true, false, false), _tmpl$2$1u = /* @__PURE__ */ template(`<div>`), _tmpl$3$$ = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 100 100"fill=currentColor class="w-3.5 h-3.5 text-neutral-900 dark:text-neutral-100 shrink-0 pointer-events-none select-none"aria-label=Apposition><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z">`), _tmpl$4$K = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry font-bold text-neutral-600 dark:text-neutral-300 leading-none select-none">`), _tmpl$5$y = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 class="text-neutral-400 dark:text-neutral-500 shrink-0"><circle cx=12 cy=12 r=10></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path><path d="M2 12h20">`);
 function Favicon(props) {
   const [failed, setFailed] = createSignal(false);
   const isSquircle = () => props.asSquircle !== false;
@@ -18580,13 +18580,13 @@ function Favicon(props) {
     }
   };
   return (() => {
-    var _el$ = _tmpl$2$1s();
+    var _el$ = _tmpl$2$1u();
     insert(_el$, createComponent(Show, {
       get when() {
         return !isApposition();
       },
       get fallback() {
-        return _tmpl$3$_();
+        return _tmpl$3$$();
       },
       get children() {
         return createComponent(Show, {
@@ -18599,17 +18599,17 @@ function Favicon(props) {
                 return domainInitial();
               },
               get fallback() {
-                return _tmpl$5$x();
+                return _tmpl$5$y();
               },
               get children() {
-                var _el$4 = _tmpl$4$J();
+                var _el$4 = _tmpl$4$K();
                 insert(_el$4, domainInitial);
                 return _el$4;
               }
             });
           },
           get children() {
-            var _el$2 = _tmpl$$2a();
+            var _el$2 = _tmpl$$2c();
             _el$2.addEventListener("error", handleError2);
             createRenderEffect(() => setAttribute(_el$2, "src", faviconUrl()));
             return _el$2;
@@ -18632,7 +18632,7 @@ function Favicon(props) {
     return _el$;
   })();
 }
-var _tmpl$$29 = /* @__PURE__ */ template(`<div class="w-5 h-5 flex items-center justify-center rounded-[6px] bg-neutral-200/80 dark:bg-neutral-800 type-telemetry font-telemetry font-bold text-neutral-600 dark:text-neutral-400 border border-neutral-300/50 dark:border-neutral-700/50 z-0 shrink-0 ml-0.5 select-none">+`), _tmpl$2$1r = /* @__PURE__ */ template(`<div>`);
+var _tmpl$$2b = /* @__PURE__ */ template(`<div class="w-5 h-5 flex items-center justify-center rounded-[6px] bg-neutral-200/80 dark:bg-neutral-800 type-telemetry font-telemetry font-bold text-neutral-600 dark:text-neutral-400 border border-neutral-300/50 dark:border-neutral-700/50 z-0 shrink-0 ml-0.5 select-none">+`), _tmpl$2$1t = /* @__PURE__ */ template(`<div>`);
 function TabFaviconStack(props) {
   const size = () => props.size || 14;
   const validUrls = createMemo(() => (props.urls || []).filter((u) => u && u.trim().length > 0 && u !== "about:blank"));
@@ -18651,7 +18651,7 @@ function TabFaviconStack(props) {
       return validUrls().length > 0;
     },
     get children() {
-      var _el$ = _tmpl$2$1r();
+      var _el$ = _tmpl$2$1t();
       insert(_el$, createComponent(For, {
         get each() {
           return visibleUrls();
@@ -18659,7 +18659,7 @@ function TabFaviconStack(props) {
         children: (url, idx) => {
           const isFocused = createMemo(() => Boolean(props.activeUrl && (props.activeUrl === url || extractDomain(props.activeUrl) && extractDomain(props.activeUrl) === extractDomain(url))));
           return (() => {
-            var _el$4 = _tmpl$2$1r();
+            var _el$4 = _tmpl$2$1t();
             insert(_el$4, createComponent(Favicon, {
               url,
               get size() {
@@ -18687,7 +18687,7 @@ function TabFaviconStack(props) {
           return validUrls().length > 3;
         },
         get children() {
-          var _el$2 = _tmpl$$29();
+          var _el$2 = _tmpl$$2b();
           _el$2.firstChild;
           insert(_el$2, () => validUrls().length - 3, null);
           return _el$2;
@@ -18833,14 +18833,14 @@ function initAudioMatrixListener() {
     window.removeEventListener("app:media-status", handleDynamic);
   };
 }
-var _tmpl$$28 = /* @__PURE__ */ template(`<span class="flex items-end pb-[3px] gap-[2px] h-4 px-1.5 rounded-[6px] bg-neutral-900/10 dark:bg-white/10 hover:bg-neutral-900/20 dark:hover:bg-white/20 active:scale-95 cursor-pointer shrink-0 transition-all text-current select-none ml-1 group/eq"title="Playing audio - Click to mute"><span class="w-[1.5px] h-[6px] bg-current rounded-full animate-eq-soft-1"></span><span class="w-[1.5px] h-[10px] bg-current rounded-full animate-eq-soft-2"></span><span class="w-[1.5px] h-[6px] bg-current rounded-full animate-eq-soft-3">`);
+var _tmpl$$2a = /* @__PURE__ */ template(`<span class="flex items-end pb-[3px] gap-[2px] h-4 px-1.5 rounded-[6px] bg-neutral-900/10 dark:bg-white/10 hover:bg-neutral-900/20 dark:hover:bg-white/20 active:scale-95 cursor-pointer shrink-0 transition-all text-current select-none ml-1 group/eq"title="Playing audio - Click to mute"><span class="w-[1.5px] h-[6px] bg-current rounded-full animate-eq-soft-1"></span><span class="w-[1.5px] h-[10px] bg-current rounded-full animate-eq-soft-2"></span><span class="w-[1.5px] h-[6px] bg-current rounded-full animate-eq-soft-3">`);
 function TabAudioEqualizer(props) {
   return createComponent(Show, {
     get when() {
       return props.isPlaying;
     },
     get children() {
-      var _el$ = _tmpl$$28();
+      var _el$ = _tmpl$$2a();
       _el$.$$click = (e) => {
         e.stopPropagation();
         const targetIds = Array.from(/* @__PURE__ */ new Set([...props.leafPaneIds, ...props.activePaneId ? [props.activePaneId] : []]));
@@ -19556,7 +19556,7 @@ class TrpcClient {
   };
 }
 const trpc = new TrpcClient();
-var _tmpl$$27 = /* @__PURE__ */ template(`<button><svg width=8 height=8 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round><path d="M18 6 6 18M6 6l12 12">`), _tmpl$2$1q = /* @__PURE__ */ template(`<div class="relative group/tab shrink-0"role=presentation><div><button role=tab><span>`);
+var _tmpl$$29 = /* @__PURE__ */ template(`<button><svg width=8 height=8 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round><path d="M18 6 6 18M6 6l12 12">`), _tmpl$2$1s = /* @__PURE__ */ template(`<div class="relative group/tab shrink-0"role=presentation><div><button role=tab><span>`);
 function TabItem(props) {
   const leafInfo = createMemo(() => {
     const isActive = props.isActive;
@@ -19617,7 +19617,7 @@ function TabItem(props) {
     if (hoverTimer) clearTimeout(hoverTimer);
   });
   return (() => {
-    var _el$ = _tmpl$2$1q(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild;
+    var _el$ = _tmpl$2$1s(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild;
     _el$.addEventListener("mouseleave", handleMouseLeave);
     _el$.addEventListener("mouseenter", handleMouseEnter);
     addEventListener(_el$3, "contextmenu", props.onContextMenu, true);
@@ -19690,7 +19690,7 @@ function TabItem(props) {
         return props.onCloseTab;
       },
       get children() {
-        var _el$5 = _tmpl$$27();
+        var _el$5 = _tmpl$$29();
         _el$5.$$click = (e) => {
           e.stopPropagation();
           props.onCloseTab?.(props.tab.id);
@@ -19728,16 +19728,16 @@ function TabItem(props) {
   })();
 }
 delegateEvents(["click", "contextmenu"]);
-var _tmpl$$26 = /* @__PURE__ */ template(`<div class="p-[2px] rounded-[12px] ml-0.5 shrink-0 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] bg-transparent hover:bg-neutral-900/10"><button title="New Tab"aria-label="New Tab"class="group/newtab flex items-center justify-center w-7 h-7 rounded-[10px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.92] bg-white/70 text-neutral-500 hover:bg-neutral-900 hover:text-white hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40"><span class="transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/newtab:rotate-90 group-active/newtab:scale-[0.9]"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round><path d="M12 5v14M5 12h14">`);
+var _tmpl$$28 = /* @__PURE__ */ template(`<div class="p-[2px] rounded-[12px] ml-0.5 shrink-0 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] bg-transparent hover:bg-neutral-900/10"><button title="New Tab"aria-label="New Tab"class="group/newtab flex items-center justify-center w-7 h-7 rounded-[10px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.92] bg-white/70 text-neutral-500 hover:bg-neutral-900 hover:text-white hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/40"><span class="transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/newtab:rotate-90 group-active/newtab:scale-[0.9]"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round><path d="M12 5v14M5 12h14">`);
 function TabIslandAddButton(props) {
   return (() => {
-    var _el$ = _tmpl$$26(), _el$2 = _el$.firstChild;
+    var _el$ = _tmpl$$28(), _el$2 = _el$.firstChild;
     _el$2.$$click = (e) => props.onCreateTab(e.currentTarget.getBoundingClientRect());
     return _el$;
   })();
 }
 delegateEvents(["click"]);
-var _tmpl$$25 = /* @__PURE__ */ template(`<span class="type-caption text-neutral-400 italic px-2 select-none shrink-0">No tabs — start one →`), _tmpl$2$1p = /* @__PURE__ */ template(`<div class="flex items-center gap-1.5 pointer-events-auto w-full max-w-full overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] shrink min-w-0"role=tablist style=-webkit-app-region:no-drag><div class="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&amp;::-webkit-scrollbar]:hidden flex-1 min-w-0 shrink [mask-image:linear-gradient(to_right,transparent_0px,black_12px,black_calc(100%-12px),transparent_100%)] px-1">`);
+var _tmpl$$27 = /* @__PURE__ */ template(`<span class="type-caption text-neutral-400 italic px-2 select-none shrink-0">No tabs — start one →`), _tmpl$2$1r = /* @__PURE__ */ template(`<div class="flex items-center gap-1.5 pointer-events-auto w-full max-w-full overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] shrink min-w-0"role=tablist style=-webkit-app-region:no-drag><div class="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&amp;::-webkit-scrollbar]:hidden flex-1 min-w-0 shrink [mask-image:linear-gradient(to_right,transparent_0px,black_12px,black_calc(100%-12px),transparent_100%)] px-1">`);
 function TabIsland(props) {
   const [configOpenId, setConfigOpenId] = createSignal(null);
   const [configPos, setConfigPos] = createSignal(null);
@@ -19759,7 +19759,7 @@ function TabIsland(props) {
   });
   const tabItemMode = () => props.tabItemMode || "expanded";
   return (() => {
-    var _el$ = _tmpl$2$1p(), _el$2 = _el$.firstChild;
+    var _el$ = _tmpl$2$1r(), _el$2 = _el$.firstChild;
     insert(_el$, createComponent(TabIslandEyebrow, {
       get workspaceName() {
         return props.activeWorkspaceName;
@@ -19886,7 +19886,7 @@ function TabIsland(props) {
         return props.tabs.length === 0;
       },
       get children() {
-        return _tmpl$$25();
+        return _tmpl$$27();
       }
     }), null);
     insert(_el$, createComponent(TabIslandAddButton, {
@@ -19898,7 +19898,7 @@ function TabIsland(props) {
     return _el$;
   })();
 }
-var _tmpl$$24 = /* @__PURE__ */ template(`<div id=topbar class="absolute top-2 z-[60] h-[40px] pointer-events-auto flex items-center bg-white border border-neutral-200/60 rounded-2xl shadow-md overflow-hidden left-2 max-w-0 opacity-0"><div class="h-full flex items-center min-w-0 w-full max-w-full px-1"style=-webkit-app-region:no-drag>`);
+var _tmpl$$26 = /* @__PURE__ */ template(`<div id=topbar class="absolute top-2 z-[60] h-[40px] pointer-events-auto flex items-center bg-white border border-neutral-200/60 rounded-2xl shadow-md overflow-hidden left-2 max-w-0 opacity-0"><div class="h-full flex items-center min-w-0 w-full max-w-full px-1"style=-webkit-app-region:no-drag>`);
 function AppTopbar(props) {
   const handleCloseTab = async (tabId) => {
     const currentTabs = props.ws.tabs();
@@ -19959,7 +19959,7 @@ function AppTopbar(props) {
       return !props.isMaximized;
     },
     get children() {
-      var _el$ = _tmpl$$24(), _el$2 = _el$.firstChild;
+      var _el$ = _tmpl$$26(), _el$2 = _el$.firstChild;
       _el$.addEventListener("mouseenter", () => props.onZoneEnter("topLeft"));
       var _ref$ = props.topbarRef;
       typeof _ref$ === "function" ? use(_ref$, _el$) : props.topbarRef = _el$;
@@ -20001,7 +20001,7 @@ function AppTopbar(props) {
     }
   });
 }
-var _tmpl$$23 = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9990] pointer-events-auto cursor-default">`), _tmpl$2$1o = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="pointer-events-auto fixed z-[9999] animate-in fade-in slide-in-from-top-1 duration-150"><div class="p-1 bg-white/95 backdrop-blur-xl ring-1 ring-black/10 rounded-2xl shadow-double-bezel-elevated border border-neutral-200/80 w-[260px] flex flex-col overflow-hidden"><div class="px-3 pt-2 pb-1.5 border-b border-neutral-100 flex items-center justify-between"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-[0.12em]"></span><span class="type-telemetry text-neutral-400 font-medium"> </span></div><div class="p-1 max-h-[240px] overflow-y-auto flex flex-col gap-0.5">`), _tmpl$3$Z = /* @__PURE__ */ template(`<span class="truncate type-telemetry text-neutral-400 font-telemetry leading-none mt-0.5">`), _tmpl$4$I = /* @__PURE__ */ template(`<span class="type-telemetry text-neutral-400 font-telemetry shrink-0">↵`), _tmpl$5$w = /* @__PURE__ */ template(`<button><div class="flex flex-col min-w-0 flex-1"><span class="truncate type-caption leading-tight">`);
+var _tmpl$$25 = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9990] pointer-events-auto cursor-default">`), _tmpl$2$1q = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="pointer-events-auto fixed z-[9999] animate-in fade-in slide-in-from-top-1 duration-150"><div class="p-1 bg-white/95 backdrop-blur-xl ring-1 ring-black/10 rounded-2xl shadow-double-bezel-elevated border border-neutral-200/80 w-[260px] flex flex-col overflow-hidden"><div class="px-3 pt-2 pb-1.5 border-b border-neutral-100 flex items-center justify-between"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-[0.12em]"></span><span class="type-telemetry text-neutral-400 font-medium"> </span></div><div class="p-1 max-h-[240px] overflow-y-auto flex flex-col gap-0.5">`), _tmpl$3$_ = /* @__PURE__ */ template(`<span class="truncate type-telemetry text-neutral-400 font-telemetry leading-none mt-0.5">`), _tmpl$4$J = /* @__PURE__ */ template(`<span class="type-telemetry text-neutral-400 font-telemetry shrink-0">↵`), _tmpl$5$x = /* @__PURE__ */ template(`<button><div class="flex flex-col min-w-0 flex-1"><span class="truncate type-caption leading-tight">`);
 function formatUrlForDisplay(rawUrl) {
   try {
     const query = extractSearchQuery(rawUrl);
@@ -20083,14 +20083,14 @@ function HistoryDropdown(props) {
         },
         get children() {
           return [(() => {
-            var _el$ = _tmpl$$23();
+            var _el$ = _tmpl$$25();
             _el$.$$pointerdown = (e) => {
               e.stopPropagation();
               props.onClose();
             };
             return _el$;
           })(), (() => {
-            var _el$2 = _tmpl$2$1o(), _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$6 = _el$5.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$4.nextSibling;
+            var _el$2 = _tmpl$2$1q(), _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$6 = _el$5.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$4.nextSibling;
             _el$2.$$pointerdown = (e) => e.stopPropagation();
             insert(_el$5, () => props.position === "left" ? "Back History" : "Forward History");
             insert(_el$6, () => props.items.length, _el$7);
@@ -20102,7 +20102,7 @@ function HistoryDropdown(props) {
                 return props.items;
               },
               children: (item, idx) => (() => {
-                var _el$9 = _tmpl$5$w(), _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild;
+                var _el$9 = _tmpl$5$x(), _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild;
                 _el$9.$$click = (e) => {
                   e.stopPropagation();
                   props.onSelect(item);
@@ -20124,7 +20124,7 @@ function HistoryDropdown(props) {
                     return memo(() => !!item.title)() && item.title !== formatUrlForDisplay(item.url);
                   },
                   get children() {
-                    var _el$10 = _tmpl$3$Z();
+                    var _el$10 = _tmpl$3$_();
                     insert(_el$10, () => formatUrlForDisplay(item.url));
                     return _el$10;
                   }
@@ -20134,7 +20134,7 @@ function HistoryDropdown(props) {
                     return highlightedIndex() === idx();
                   },
                   get children() {
-                    return _tmpl$4$I();
+                    return _tmpl$4$J();
                   }
                 }), null);
                 createRenderEffect(() => className(_el$9, `w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left type-caption transition-colors cursor-pointer group ${highlightedIndex() === idx() ? "bg-neutral-100 text-neutral-950 font-semibold shadow-xs" : "text-neutral-700 hover:text-neutral-950 hover:bg-neutral-50"}`));
@@ -20158,21 +20158,21 @@ function HistoryDropdown(props) {
   });
 }
 delegateEvents(["pointerdown", "mousemove", "click"]);
-var _tmpl$$22 = /* @__PURE__ */ template(`<kbd>`);
+var _tmpl$$24 = /* @__PURE__ */ template(`<kbd>`);
 function ShortcutBadge(props) {
   return createComponent(Show, {
     get when() {
       return props.shortcut;
     },
     get children() {
-      var _el$ = _tmpl$$22();
+      var _el$ = _tmpl$$24();
       insert(_el$, () => props.shortcut);
       createRenderEffect(() => className(_el$, `px-1.5 py-0.5 type-telemetry font-semibold rounded bg-white text-neutral-900 shadow-sm border border-neutral-200/80 leading-none tracking-normal inline-flex items-center justify-center select-none ${props.class || ""}`));
       return _el$;
     }
   });
 }
-var _tmpl$$21 = /* @__PURE__ */ template(`<div><span>`), _tmpl$2$1n = /* @__PURE__ */ template(`<div class="inline-flex items-center justify-center shrink-0">`);
+var _tmpl$$23 = /* @__PURE__ */ template(`<div><span>`), _tmpl$2$1p = /* @__PURE__ */ template(`<div class="inline-flex items-center justify-center shrink-0">`);
 function ActionTooltip(props) {
   let triggerRef;
   const [isOpen, setIsOpen] = createSignal(false);
@@ -20220,7 +20220,7 @@ function ActionTooltip(props) {
   };
   onCleanup(() => clearTimeout(hoverTimer));
   return (() => {
-    var _el$ = _tmpl$2$1n();
+    var _el$ = _tmpl$2$1p();
     _el$.$$click = (e) => e.stopPropagation();
     _el$.$$pointerdown = (e) => {
       handlePointerLeave();
@@ -20238,7 +20238,7 @@ function ActionTooltip(props) {
       get children() {
         return createComponent(Portal, {
           get children() {
-            var _el$2 = _tmpl$$21(), _el$3 = _el$2.firstChild;
+            var _el$2 = _tmpl$$23(), _el$3 = _el$2.firstChild;
             insert(_el$2, createComponent(Show, {
               get when() {
                 return props.faviconUrl;
@@ -20374,7 +20374,7 @@ function usePaneNavState(node, onMenuOpenChange) {
     fwdTooltipLabel
   };
 }
-var _tmpl$$20 = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-7 h-7 rounded-[9px] hover:bg-neutral-100/90 active:scale-[0.94] transition-all text-neutral-600 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="m15 18-6-6 6-6">`), _tmpl$2$1m = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-7 h-7 rounded-[9px] hover:bg-neutral-100/90 active:scale-[0.94] transition-all text-neutral-600 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="m9 18 6-6-6-6">`), _tmpl$3$Y = /* @__PURE__ */ template(`<button title="Reload Page"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">`), _tmpl$4$H = /* @__PURE__ */ template(`<div class="flex items-center gap-1 shrink-0 relative"style=-webkit-app-region:no-drag>`);
+var _tmpl$$22 = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-7 h-7 rounded-[9px] hover:bg-neutral-100/90 active:scale-[0.94] transition-all text-neutral-600 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="m15 18-6-6 6-6">`), _tmpl$2$1o = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-7 h-7 rounded-[9px] hover:bg-neutral-100/90 active:scale-[0.94] transition-all text-neutral-600 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="m9 18 6-6-6-6">`), _tmpl$3$Z = /* @__PURE__ */ template(`<button title="Reload Page"><svg width=13 height=13 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">`), _tmpl$4$I = /* @__PURE__ */ template(`<div class="flex items-center gap-1 shrink-0 relative"style=-webkit-app-region:no-drag>`);
 function ActivePaneNav(props) {
   let longPressTimer;
   const [isReloading, setIsReloading] = createSignal(false);
@@ -20458,7 +20458,7 @@ function ActivePaneNav(props) {
   const cancelLongPress = () => clearTimeout(longPressTimer);
   onCleanup(() => clearTimeout(longPressTimer));
   return (() => {
-    var _el$ = _tmpl$4$H();
+    var _el$ = _tmpl$4$I();
     _el$.$$click = (e) => e.stopPropagation();
     _el$.$$pointerdown = (e) => e.stopPropagation();
     insert(_el$, createComponent(ActionTooltip, {
@@ -20473,7 +20473,7 @@ function ActivePaneNav(props) {
         return !canGoBack();
       },
       get children() {
-        var _el$2 = _tmpl$$20();
+        var _el$2 = _tmpl$$22();
         _el$2.$$contextmenu = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -20512,7 +20512,7 @@ function ActivePaneNav(props) {
         return !canGoForward();
       },
       get children() {
-        var _el$3 = _tmpl$2$1m();
+        var _el$3 = _tmpl$2$1o();
         _el$3.$$contextmenu = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -20546,7 +20546,7 @@ function ActivePaneNav(props) {
         return !props.node;
       },
       get children() {
-        var _el$4 = _tmpl$3$Y();
+        var _el$4 = _tmpl$3$Z();
         _el$4.$$click = handleReload;
         createRenderEffect((_p$) => {
           var _v$5 = `flex items-center justify-center w-7 h-7 rounded-[9px] hover:bg-neutral-100/90 active:scale-[0.94] transition-all text-neutral-600 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed shrink-0 ${isReloading() ? "animate-spin text-neutral-900" : ""}`, _v$6 = !props.node;
@@ -21350,7 +21350,7 @@ function useSearchSuggestions(urlInput, profileApps, enabled) {
     isDomainPattern
   };
 }
-var _tmpl$$1$ = /* @__PURE__ */ template(`<img loading=eager style=image-rendering:-webkit-optimize-contrast>`, true, false, false), _tmpl$2$1l = /* @__PURE__ */ template(`<div><svg viewBox="0 0 100 100"fill=none class="w-full h-full text-white"stroke=none><g fill=currentColor><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z">`), _tmpl$3$X = /* @__PURE__ */ template(`<div>`);
+var _tmpl$$21 = /* @__PURE__ */ template(`<img loading=eager style=image-rendering:-webkit-optimize-contrast>`, true, false, false), _tmpl$2$1n = /* @__PURE__ */ template(`<div><svg viewBox="0 0 100 100"fill=none class="w-full h-full text-white"stroke=none><g fill=currentColor><path d="M 26 18 H 50.7 A 1.8 1.8 0 0 1 52.43 20.28 L 35.88 79.95 A 2.8 2.8 0 0 1 33.19 82 H 26 A 8 8 0 0 1 18 74 V 26 A 8 8 0 0 1 26 18 Z"></path><path d="M 74 82 H 49.3 A 1.8 1.8 0 0 1 47.57 79.72 L 64.12 20.05 A 2.8 2.8 0 0 1 66.81 18 H 74 A 8 8 0 0 1 82 26 V 74 A 8 8 0 0 1 74 82 Z">`), _tmpl$3$Y = /* @__PURE__ */ template(`<div>`);
 function getDeterministicGradient(name) {
   const gradients = ["linear-gradient(135deg, #ef4444 0%, #f97316 100%)", "linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)", "linear-gradient(135deg, #10b981 0%, #059669 100%)", "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)", "linear-gradient(135deg, #f59e0b 0%, #e11d48 100%)", "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)", "linear-gradient(135deg, #14b8a6 0%, #0ea5e9 100%)"];
   let hash = 0;
@@ -21383,7 +21383,7 @@ function AppIcon(props) {
     },
     get fallback() {
       return (() => {
-        var _el$2 = _tmpl$2$1l();
+        var _el$2 = _tmpl$2$1n();
         createRenderEffect((_p$) => {
           var _v$4 = `${props.class || "w-6 h-6"} rounded-lg flex items-center justify-center p-1 bg-black text-white shrink-0 shadow-xs`, _v$5 = props.app.name || "Apposition";
           _v$4 !== _p$.e && className(_el$2, _p$.e = _v$4);
@@ -21403,7 +21403,7 @@ function AppIcon(props) {
         },
         get fallback() {
           return (() => {
-            var _el$3 = _tmpl$3$X();
+            var _el$3 = _tmpl$3$Y();
             insert(_el$3, () => (props.app.name || domain() || "A").charAt(0));
             createRenderEffect((_p$) => {
               var _v$6 = `${props.class || "w-6 h-6"} rounded-lg flex items-center justify-center type-telemetry font-bold text-white uppercase select-none shrink-0 shadow-xs`, _v$7 = getDeterministicGradient(props.app.name || domain() || "A");
@@ -21418,7 +21418,7 @@ function AppIcon(props) {
           })();
         },
         get children() {
-          var _el$ = _tmpl$$1$();
+          var _el$ = _tmpl$$21();
           _el$.addEventListener("error", () => setHasError(true));
           createRenderEffect((_p$) => {
             var _v$ = faviconSrc(), _v$2 = `${props.class || "w-6 h-6"} rounded-lg object-contain shrink-0 p-0.5 bg-white shadow-xs border border-neutral-200/50`, _v$3 = props.app.name;
@@ -21574,7 +21574,7 @@ function useProfileApps(_profileId) {
     handleDrop
   };
 }
-var _tmpl$$1_ = /* @__PURE__ */ template(`<div>`), _tmpl$2$1k = /* @__PURE__ */ template(`<div class="w-5 h-5 flex items-center justify-center shrink-0">`), _tmpl$3$W = /* @__PURE__ */ template(`<span class="type-telemetry text-neutral-500 truncate">`), _tmpl$4$G = /* @__PURE__ */ template(`<span class="type-telemetry font-bold bg-neutral-100 text-neutral-500 uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0 border border-neutral-200/50">Add App`), _tmpl$5$v = /* @__PURE__ */ template(`<button class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors cursor-pointer"><div class="flex items-center gap-3 min-w-0"><div class="flex flex-col min-w-0"><span class="type-ui truncate text-neutral-800">`), _tmpl$6$l = /* @__PURE__ */ template(`<span class="flex items-center justify-center w-5 h-5 rounded-md bg-neutral-100 shrink-0 border border-neutral-200/50">`), _tmpl$7$9 = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry text-neutral-400 flex items-center gap-0.5 shrink-0">Open`);
+var _tmpl$$20 = /* @__PURE__ */ template(`<div>`), _tmpl$2$1m = /* @__PURE__ */ template(`<div class="w-5 h-5 flex items-center justify-center shrink-0">`), _tmpl$3$X = /* @__PURE__ */ template(`<span class="type-telemetry text-neutral-500 truncate">`), _tmpl$4$H = /* @__PURE__ */ template(`<span class="type-telemetry font-bold bg-neutral-100 text-neutral-500 uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0 border border-neutral-200/50">Add App`), _tmpl$5$w = /* @__PURE__ */ template(`<button class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors cursor-pointer"><div class="flex items-center gap-3 min-w-0"><div class="flex flex-col min-w-0"><span class="type-ui truncate text-neutral-800">`), _tmpl$6$l = /* @__PURE__ */ template(`<span class="flex items-center justify-center w-5 h-5 rounded-md bg-neutral-100 shrink-0 border border-neutral-200/50">`), _tmpl$7$9 = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry text-neutral-400 flex items-center gap-0.5 shrink-0">Open`);
 function CommandBarDropdown(props) {
   let listContainer;
   createEffect(() => {
@@ -21588,7 +21588,7 @@ function CommandBarDropdown(props) {
   });
   const isVisible = () => props.show && props.suggestions.length > 0;
   return (() => {
-    var _el$ = _tmpl$$1_();
+    var _el$ = _tmpl$$20();
     use((el) => {
       listContainer = el;
       props.containerRef(el);
@@ -21598,7 +21598,7 @@ function CommandBarDropdown(props) {
         return props.suggestions;
       },
       children: (item, idx) => (() => {
-        var _el$2 = _tmpl$5$v(), _el$3 = _el$2.firstChild, _el$5 = _el$3.firstChild, _el$6 = _el$5.firstChild;
+        var _el$2 = _tmpl$5$w(), _el$3 = _el$2.firstChild, _el$5 = _el$3.firstChild, _el$6 = _el$5.firstChild;
         _el$2.$$click = () => props.onExecute(item);
         insert(_el$3, createComponent(Show, {
           get when() {
@@ -21659,7 +21659,7 @@ function CommandBarDropdown(props) {
             })();
           },
           get children() {
-            var _el$4 = _tmpl$2$1k();
+            var _el$4 = _tmpl$2$1m();
             insert(_el$4, createComponent(AppIcon, {
               get app() {
                 return item.appItem;
@@ -21675,7 +21675,7 @@ function CommandBarDropdown(props) {
             return item.subtitle;
           },
           get children() {
-            var _el$7 = _tmpl$3$W();
+            var _el$7 = _tmpl$3$X();
             insert(_el$7, () => item.subtitle);
             return _el$7;
           }
@@ -21699,7 +21699,7 @@ function CommandBarDropdown(props) {
             });
           },
           get children() {
-            return _tmpl$4$G();
+            return _tmpl$4$H();
           }
         }), null);
         createRenderEffect((_$p) => classList(_el$2, {
@@ -21760,16 +21760,16 @@ function cleanUrlString(rawUrl) {
     return rawUrl;
   }
 }
-var _tmpl$$1Z = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><circle cx=11 cy=11 r=8></circle><path d="m21 21-4.3-4.3">`), _tmpl$2$1j = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=20 height=8 x=2 y=2 rx=2></rect><rect width=20 height=8 x=2 y=14 rx=2></rect><line x1=6 x2=6.01 y1=6 y2=6></line><line x1=6 x2=6.01 y1=18 y2=18>`), _tmpl$3$V = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=18 height=11 x=3 y=11 rx=2></rect><path d="M7 11V7a5 5 0 0 1 10 0v4">`), _tmpl$4$F = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8">`), _tmpl$5$u = /* @__PURE__ */ template(`<div class="flex items-center justify-center w-6 h-full text-neutral-400 pl-1 shrink-0 select-none">`), _tmpl$6$k = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class=text-neutral-900><polyline points="20 6 9 17 4 12">`), _tmpl$7$8 = /* @__PURE__ */ template(`<button class="opacity-0 group-hover/omni:opacity-100 flex items-center justify-center w-5 h-5 rounded-md hover:bg-neutral-200/80 text-neutral-500 hover:text-neutral-900 transition-all shrink-0 active:scale-95">`), _tmpl$8$6 = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=14 height=14 x=8 y=8 rx=2></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2">`);
+var _tmpl$$1$ = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><circle cx=11 cy=11 r=8></circle><path d="m21 21-4.3-4.3">`), _tmpl$2$1l = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=20 height=8 x=2 y=2 rx=2></rect><rect width=20 height=8 x=2 y=14 rx=2></rect><line x1=6 x2=6.01 y1=6 y2=6></line><line x1=6 x2=6.01 y1=18 y2=18>`), _tmpl$3$W = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=18 height=11 x=3 y=11 rx=2></rect><path d="M7 11V7a5 5 0 0 1 10 0v4">`), _tmpl$4$G = /* @__PURE__ */ template(`<svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8">`), _tmpl$5$v = /* @__PURE__ */ template(`<div class="flex items-center justify-center w-6 h-full text-neutral-400 pl-1 shrink-0 select-none">`), _tmpl$6$k = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 class=text-neutral-900><polyline points="20 6 9 17 4 12">`), _tmpl$7$8 = /* @__PURE__ */ template(`<button class="opacity-0 group-hover/omni:opacity-100 flex items-center justify-center w-5 h-5 rounded-md hover:bg-neutral-200/80 text-neutral-500 hover:text-neutral-900 transition-all shrink-0 active:scale-95">`), _tmpl$8$6 = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5><rect width=14 height=14 x=8 y=8 rx=2></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2">`);
 function OmniboxInputIcon(props) {
   return (() => {
-    var _el$ = _tmpl$5$u();
+    var _el$ = _tmpl$5$v();
     insert(_el$, createComponent(Show, {
       get when() {
         return props.type === "search";
       },
       get children() {
-        return _tmpl$$1Z();
+        return _tmpl$$1$();
       }
     }), null);
     insert(_el$, createComponent(Show, {
@@ -21777,7 +21777,7 @@ function OmniboxInputIcon(props) {
         return props.type === "localhost";
       },
       get children() {
-        return _tmpl$2$1j();
+        return _tmpl$2$1l();
       }
     }), null);
     insert(_el$, createComponent(Show, {
@@ -21785,7 +21785,7 @@ function OmniboxInputIcon(props) {
         return props.type === "url";
       },
       get children() {
-        return _tmpl$3$V();
+        return _tmpl$3$W();
       }
     }), null);
     insert(_el$, createComponent(Show, {
@@ -21793,7 +21793,7 @@ function OmniboxInputIcon(props) {
         return props.type === "file";
       },
       get children() {
-        return _tmpl$4$F();
+        return _tmpl$4$G();
       }
     }), null);
     return _el$;
@@ -22038,7 +22038,7 @@ function useOmniboxLaunch(opts) {
   };
   return { handleLaunchUrl };
 }
-var _tmpl$$1Y = /* @__PURE__ */ template(`<div class="absolute bottom-0 left-2 right-2 h-[1.5px] bg-neutral-200/40 overflow-hidden rounded-full pointer-events-none"><div class="h-full bg-neutral-800 transition-all duration-200 ease-out">`);
+var _tmpl$$1_ = /* @__PURE__ */ template(`<div class="absolute bottom-0 left-2 right-2 h-[1.5px] bg-neutral-200/40 overflow-hidden rounded-full pointer-events-none"><div class="h-full bg-neutral-800 transition-all duration-200 ease-out">`);
 function ActivePaneProgress(props) {
   const [loading, setLoading] = createSignal(false);
   const [progress, setProgress] = createSignal(0);
@@ -22121,13 +22121,13 @@ function ActivePaneProgress(props) {
       return loading();
     },
     get children() {
-      var _el$ = _tmpl$$1Y(), _el$2 = _el$.firstChild;
+      var _el$ = _tmpl$$1_(), _el$2 = _el$.firstChild;
       createRenderEffect((_$p) => setStyleProperty(_el$2, "width", `${progress()}%`));
       return _el$;
     }
   });
 }
-var _tmpl$$1X = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round class=animate-pulse><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14">`), _tmpl$2$1i = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-5 h-5 rounded-md hover:bg-neutral-200/80 text-neutral-700 transition-colors shrink-0 active:scale-95">`), _tmpl$3$U = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1=23 y1=9 x2=17 y2=15></line><line x1=17 y1=9 x2=23 y2=15>`);
+var _tmpl$$1Z = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round class=animate-pulse><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14">`), _tmpl$2$1k = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-5 h-5 rounded-md hover:bg-neutral-200/80 text-neutral-700 transition-colors shrink-0 active:scale-95">`), _tmpl$3$V = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1=23 y1=9 x2=17 y2=15></line><line x1=17 y1=9 x2=23 y2=15>`);
 function ActivePaneAudio(props) {
   const [isPlaying, setIsPlaying] = createSignal(false);
   const [isMuted, setIsMuted] = createSignal(false);
@@ -22158,17 +22158,17 @@ function ActivePaneAudio(props) {
       return isAudible();
     },
     get children() {
-      var _el$ = _tmpl$2$1i();
+      var _el$ = _tmpl$2$1k();
       _el$.$$click = handleToggleMute;
       insert(_el$, createComponent(Show, {
         get when() {
           return !muted();
         },
         get fallback() {
-          return _tmpl$3$U();
+          return _tmpl$3$V();
         },
         get children() {
-          return _tmpl$$1X();
+          return _tmpl$$1Z();
         }
       }));
       createRenderEffect((_p$) => {
@@ -22185,7 +22185,7 @@ function ActivePaneAudio(props) {
   });
 }
 delegateEvents(["click"]);
-var _tmpl$$1W = /* @__PURE__ */ template(`<div class="relative flex items-center flex-1 min-w-0 w-full"><div style=-webkit-app-region:no-drag><input type=text autocomplete=off autocorrect=off placeholder="Search or enter address (Alt+D)..."><div><span class=truncate></span></div><div>`);
+var _tmpl$$1Y = /* @__PURE__ */ template(`<div class="relative flex items-center flex-1 min-w-0 w-full"><div style=-webkit-app-region:no-drag><input type=text autocomplete=off autocorrect=off placeholder="Search or enter address (Alt+D)..."><div><span class=truncate></span></div><div>`);
 function ActivePaneOmnibox(props) {
   let inputRef;
   let omniContainerRef;
@@ -22254,7 +22254,7 @@ function ActivePaneOmnibox(props) {
     setTimeout(() => setCopied(false), 1500);
   };
   return (() => {
-    var _el$ = _tmpl$$1W(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.nextSibling, _el$5 = _el$4.firstChild, _el$6 = _el$4.nextSibling;
+    var _el$ = _tmpl$$1Y(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.nextSibling, _el$5 = _el$4.firstChild, _el$6 = _el$4.nextSibling;
     use((el) => omniContainerRef = el, _el$);
     _el$2.$$click = (e) => {
       e.stopPropagation();
@@ -22335,7 +22335,7 @@ function ActivePaneOmnibox(props) {
   })();
 }
 delegateEvents(["click", "input", "keydown"]);
-var _tmpl$$1V = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"><div class="w-full max-w-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto"><div class="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-neutral-800"><div><h3 class="type-ui font-semibold text-neutral-900 dark:text-neutral-100">Saved Layout Presets</h3><p class="type-caption text-neutral-400 mt-0.5">Your customized multi-pane stacks</p></div><button class="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"></button></div><form class="p-4 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950/40 flex gap-2"><input type=text placeholder="Save current layout as (e.g. Daily Review)..."class="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:border-neutral-400 dark:focus:border-neutral-600 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400"><button type=submit class="px-3 py-1.5 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 rounded-xl text-xs font-medium hover:opacity-90 active:scale-95 disabled:opacity-40 transition-all flex items-center gap-1 shrink-0 cursor-pointer"><span>Save Current</span></button></form><div class="p-4 max-h-72 overflow-y-auto flex flex-col gap-2">`), _tmpl$2$1h = /* @__PURE__ */ template(`<div class="py-8 text-center text-xs text-neutral-400 font-mono">No saved presets yet. Arrange your split layout and save it above.`), _tmpl$3$T = /* @__PURE__ */ template(`<div class="group flex items-center justify-between p-3 rounded-xl border border-neutral-200/70 dark:border-neutral-800/80 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900/60 transition-all"><div><h4 class="type-ui font-semibold text-neutral-900 dark:text-neutral-100"></h4><p class="type-telemetry text-neutral-400 mt-0.5"></p></div><div class="flex items-center gap-1.5"><button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"><span>Apply</span></button><button class="p-1 text-neutral-400 hover:text-red-500 rounded-lg transition-colors cursor-pointer"title="Delete Preset">`);
+var _tmpl$$1X = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"><div class="w-full max-w-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto"><div class="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-neutral-800"><div><h3 class="type-ui font-semibold text-neutral-900 dark:text-neutral-100">Saved Layout Presets</h3><p class="type-caption text-neutral-400 mt-0.5">Your customized multi-pane stacks</p></div><button class="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"></button></div><form class="p-4 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950/40 flex gap-2"><input type=text placeholder="Save current layout as (e.g. Daily Review)..."class="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:border-neutral-400 dark:focus:border-neutral-600 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400"><button type=submit class="px-3 py-1.5 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 rounded-xl text-xs font-medium hover:opacity-90 active:scale-95 disabled:opacity-40 transition-all flex items-center gap-1 shrink-0 cursor-pointer"><span>Save Current</span></button></form><div class="p-4 max-h-72 overflow-y-auto flex flex-col gap-2">`), _tmpl$2$1j = /* @__PURE__ */ template(`<div class="py-8 text-center text-xs text-neutral-400 font-mono">No saved presets yet. Arrange your split layout and save it above.`), _tmpl$3$U = /* @__PURE__ */ template(`<div class="group flex items-center justify-between p-3 rounded-xl border border-neutral-200/70 dark:border-neutral-800/80 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900/60 transition-all"><div><h4 class="type-ui font-semibold text-neutral-900 dark:text-neutral-100"></h4><p class="type-telemetry text-neutral-400 mt-0.5"></p></div><div class="flex items-center gap-1.5"><button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"><span>Apply</span></button><button class="p-1 text-neutral-400 hover:text-red-500 rounded-lg transition-colors cursor-pointer"title="Delete Preset">`);
 function UserPresetsModal(props) {
   const [presets, setPresets] = createSignal([]);
   const [newPresetName, setNewPresetName] = createSignal("");
@@ -22377,7 +22377,7 @@ function UserPresetsModal(props) {
     get children() {
       return createComponent(Portal, {
         get children() {
-          var _el$ = _tmpl$$1V(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling, _el$6 = _el$3.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$7.nextSibling, _el$9 = _el$8.firstChild, _el$0 = _el$6.nextSibling;
+          var _el$ = _tmpl$$1X(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling, _el$6 = _el$3.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$7.nextSibling, _el$9 = _el$8.firstChild, _el$0 = _el$6.nextSibling;
           addEventListener(_el$, "click", props.onClose, true);
           _el$2.$$click = (e) => e.stopPropagation();
           addEventListener(_el$5, "click", props.onClose, true);
@@ -22394,7 +22394,7 @@ function UserPresetsModal(props) {
               return presets().length > 0;
             },
             get fallback() {
-              return _tmpl$2$1h();
+              return _tmpl$2$1j();
             },
             get children() {
               return createComponent(For, {
@@ -22402,7 +22402,7 @@ function UserPresetsModal(props) {
                   return presets();
                 },
                 children: (preset) => (() => {
-                  var _el$10 = _tmpl$3$T(), _el$11 = _el$10.firstChild, _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$11.nextSibling, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$15.nextSibling;
+                  var _el$10 = _tmpl$3$U(), _el$11 = _el$10.firstChild, _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$11.nextSibling, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$15.nextSibling;
                   insert(_el$12, () => preset.name);
                   insert(_el$13, () => preset.previewApps.map((a) => a.name).join(" + ") || "Layout");
                   _el$15.$$click = () => handleApply(preset);
@@ -22427,7 +22427,7 @@ function UserPresetsModal(props) {
   });
 }
 delegateEvents(["click", "input"]);
-var _tmpl$$1U = /* @__PURE__ */ template(`<button class="text-neutral-500 hover:text-neutral-900 pl-2 pr-1 py-1.5 flex items-center justify-center transition-colors"><svg width=14 height=14 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=1.75 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M12 3v18">`), _tmpl$2$1g = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] pointer-events-auto">`), _tmpl$3$S = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed z-[9999] pointer-events-auto select-none"><div class="p-1.5 bg-neutral-200/50 backdrop-blur-xl ring-1 ring-black/5 rounded-[1.25rem] shadow-[0_24px_56px_-12px_rgba(0,0,0,0.15)] animate-in slide-in-from-top-1 fade-in duration-200"><div class="bg-white rounded-[calc(1.25rem-0.375rem)] shadow-[inset_0_1px_1px_rgba(255,255,255,1)] w-[160px] flex flex-col overflow-hidden"><div class="px-3 pt-2.5 pb-1.5 border-b border-neutral-100"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-[0.15em]">Split Layout</span></div><div class="p-1 grid grid-cols-2 gap-0.5"><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">◧</span><span class="type-telemetry font-medium uppercase tracking-wide">Left</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">◨</span><span class="type-telemetry font-medium uppercase tracking-wide">Right</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">⬒</span><span class="type-telemetry font-medium uppercase tracking-wide">Top</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">⬓</span><span class="type-telemetry font-medium uppercase tracking-wide">Bottom</span></button></div><div class="px-2 py-1.5 border-t border-neutral-100 bg-neutral-50/50"><button class="w-full text-left px-2 py-1 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-md type-ui font-medium transition-colors flex items-center justify-between"><span>My Presets...</span><span class="type-telemetry text-neutral-400">⌘P`), _tmpl$4$E = /* @__PURE__ */ template(`<div class="relative group/splitmenu flex items-center shrink-0 bg-transparent hover:bg-neutral-100 rounded-[10px] transition-colors"><button class="text-neutral-400 hover:text-neutral-900 pr-1.5 pl-0.5 py-1.5 flex items-center justify-center transition-colors"title="Split Options"><span class="type-telemetry opacity-70">▼`);
+var _tmpl$$1W = /* @__PURE__ */ template(`<button class="text-neutral-500 hover:text-neutral-900 pl-2 pr-1 py-1.5 flex items-center justify-center transition-colors"><svg width=14 height=14 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=1.75 stroke-linecap=round stroke-linejoin=round><rect width=18 height=18 x=3 y=3 rx=2></rect><path d="M12 3v18">`), _tmpl$2$1i = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed inset-0 z-[9998] pointer-events-auto">`), _tmpl$3$T = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="fixed z-[9999] pointer-events-auto select-none"><div class="p-1.5 bg-neutral-200/50 backdrop-blur-xl ring-1 ring-black/5 rounded-[1.25rem] shadow-[0_24px_56px_-12px_rgba(0,0,0,0.15)] animate-in slide-in-from-top-1 fade-in duration-200"><div class="bg-white rounded-[calc(1.25rem-0.375rem)] shadow-[inset_0_1px_1px_rgba(255,255,255,1)] w-[160px] flex flex-col overflow-hidden"><div class="px-3 pt-2.5 pb-1.5 border-b border-neutral-100"><span class="type-telemetry font-bold text-neutral-400 uppercase tracking-[0.15em]">Split Layout</span></div><div class="p-1 grid grid-cols-2 gap-0.5"><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">◧</span><span class="type-telemetry font-medium uppercase tracking-wide">Left</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">◨</span><span class="type-telemetry font-medium uppercase tracking-wide">Right</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">⬒</span><span class="type-telemetry font-medium uppercase tracking-wide">Top</span></button><button class="flex flex-col items-center p-2 hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors active:scale-95"><span class="text-xl leading-none mb-1">⬓</span><span class="type-telemetry font-medium uppercase tracking-wide">Bottom</span></button></div><div class="px-2 py-1.5 border-t border-neutral-100 bg-neutral-50/50"><button class="w-full text-left px-2 py-1 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-md type-ui font-medium transition-colors flex items-center justify-between"><span>My Presets...</span><span class="type-telemetry text-neutral-400">⌘P`), _tmpl$4$F = /* @__PURE__ */ template(`<div class="relative group/splitmenu flex items-center shrink-0 bg-transparent hover:bg-neutral-100 rounded-[10px] transition-colors"><button class="text-neutral-400 hover:text-neutral-900 pr-1.5 pl-0.5 py-1.5 flex items-center justify-center transition-colors"title="Split Options"><span class="type-telemetry opacity-70">▼`);
 function SplitMenu(props) {
   let triggerRef;
   const [coords, setCoords] = createSignal({
@@ -22467,7 +22467,7 @@ function SplitMenu(props) {
     props.setShowSplitMenu(false);
   };
   return (() => {
-    var _el$ = _tmpl$4$E(), _el$3 = _el$.firstChild;
+    var _el$ = _tmpl$4$F(), _el$3 = _el$.firstChild;
     _el$.$$click = (e) => e.stopPropagation();
     _el$.$$pointerdown = (e) => e.stopPropagation();
     var _ref$ = triggerRef;
@@ -22481,7 +22481,7 @@ function SplitMenu(props) {
       },
       placement: "bottom",
       get children() {
-        var _el$2 = _tmpl$$1U();
+        var _el$2 = _tmpl$$1W();
         _el$2.$$click = (e) => {
           e.stopPropagation();
           PaneFocusManager.focusPane(props.paneId, void 0, {
@@ -22504,14 +22504,14 @@ function SplitMenu(props) {
         return createComponent(Portal, {
           get children() {
             return [(() => {
-              var _el$4 = _tmpl$2$1g();
+              var _el$4 = _tmpl$2$1i();
               _el$4.$$click = (e) => {
                 e.stopPropagation();
                 props.setShowSplitMenu(false);
               };
               return _el$4;
             })(), (() => {
-              var _el$5 = _tmpl$3$S(), _el$6 = _el$5.firstChild, _el$7 = _el$6.firstChild, _el$8 = _el$7.firstChild, _el$9 = _el$8.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.nextSibling, _el$10 = _el$1.nextSibling, _el$11 = _el$10.nextSibling, _el$12 = _el$9.nextSibling, _el$13 = _el$12.firstChild;
+              var _el$5 = _tmpl$3$T(), _el$6 = _el$5.firstChild, _el$7 = _el$6.firstChild, _el$8 = _el$7.firstChild, _el$9 = _el$8.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.nextSibling, _el$10 = _el$1.nextSibling, _el$11 = _el$10.nextSibling, _el$12 = _el$9.nextSibling, _el$13 = _el$12.firstChild;
               _el$5.$$pointerdown = (e) => e.stopPropagation();
               _el$0.$$click = (e) => handleSplitClick("left", e);
               _el$1.$$click = (e) => handleSplitClick("right", e);
@@ -22543,67 +22543,230 @@ function SplitMenu(props) {
   })();
 }
 delegateEvents(["pointerdown", "click"]);
-function useProfileMenuController(nodeId, onUpdatePane) {
+const PROFILE_COLORS = [
+  "#e11d48",
+  "#ea580c",
+  "#d97706",
+  "#16a34a",
+  "#0891b2",
+  "#2563eb",
+  "#4f46e5",
+  "#7c3aed",
+  "#475569",
+  "#18181b"
+];
+const DEFAULT_COLOR = PROFILE_COLORS[0];
+function emptyDraft() {
+  return {
+    name: "",
+    color: DEFAULT_COLOR,
+    isEphemeral: false,
+    proxyServer: "",
+    userAgent: ""
+  };
+}
+function draftFromProfile(profile) {
+  if (!profile) return emptyDraft();
+  return {
+    id: profile.id,
+    name: profile.name ?? "",
+    color: profile.color || DEFAULT_COLOR,
+    isEphemeral: Boolean(profile.is_ephemeral),
+    proxyServer: profile.proxy_server ?? "",
+    userAgent: profile.user_agent ?? ""
+  };
+}
+function normalizeDraft(draft) {
+  return {
+    id: draft.id,
+    name: draft.name.trim(),
+    color: draft.color,
+    isEphemeral: Boolean(draft.isEphemeral),
+    proxyServer: draft.proxyServer.trim(),
+    userAgent: draft.userAgent.trim()
+  };
+}
+function validateDraft(draft) {
+  const name = draft.name.trim();
+  if (!name) return "Give this profile a name.";
+  if (name.length > 60) return "Keep the name under 60 characters.";
+  if (/\s{2,}/.test(draft.proxyServer.trim())) {
+    return "The proxy address cannot contain spaces.";
+  }
+  return null;
+}
+function isDraftDirty(draft, initial2) {
+  const a = normalizeDraft(draft);
+  const b = normalizeDraft(initial2);
+  return a.name !== b.name || a.color !== b.color || a.isEphemeral !== b.isEphemeral || a.proxyServer !== b.proxyServer || a.userAgent !== b.userAgent;
+}
+function profileInitials(name) {
+  const clean = name.trim();
+  if (!clean) return "?";
+  const parts = clean.split(/\s+/).slice(0, 2);
+  return parts.map((part) => part.charAt(0).toUpperCase()).join("");
+}
+function identityCount(profile) {
+  if (profile.identities) return Object.keys(profile.identities).length;
+  if (!profile.identities_json) return 0;
+  try {
+    const parsed = JSON.parse(profile.identities_json);
+    return parsed && typeof parsed === "object" ? Object.keys(parsed).length : 0;
+  } catch {
+    return 0;
+  }
+}
+function proxyDisplay(value) {
+  const raw = (value ?? "").trim();
+  if (!raw) return "Direct connection";
+  const withoutScheme = raw.replace(/^[a-z0-9+.-]+:\/\//i, "");
+  const withoutAuth = withoutScheme.replace(/^[^@/]+@/, "");
+  const parts = withoutAuth.split(":");
+  if (parts.length >= 2) return `Proxy ${parts[0]}:${parts[1]}`;
+  return "Proxy configured";
+}
+function profileSummary(profile) {
+  const accounts = identityCount(profile);
+  const accountLabel = accounts === 0 ? "No accounts" : accounts === 1 ? "1 account" : `${accounts} accounts`;
+  return `${proxyDisplay(profile.proxy_server)} · ${accountLabel}`;
+}
+async function refreshProfiles() {
+  try {
+    const profiles = await window.api?.getProfiles?.();
+    if (Array.isArray(profiles)) setLayoutStore("profiles", profiles);
+  } catch {
+  }
+}
+async function scanProfileIdentities(profileId) {
+  try {
+    await window.api?.scanProfileIdentities?.(profileId);
+    await refreshProfiles();
+  } catch {
+  }
+}
+function useProfileEditor(options = {}) {
   const [editingProfileId, setEditingProfileId] = createSignal(
     null
   );
   const [isCreatingProfile, setIsCreatingProfile] = createSignal(false);
-  const handleSaveProfile = async (data) => {
-    if (!data.id) {
-      if (!canCreateProfile(layoutStore.profiles.length, layoutStore.capabilities ?? layoutStore.isPremium)) {
-        setLayoutStore("paywallReason", "profile");
-        setLayoutStore("showPaywall", true);
-        return;
-      }
-      const id = `profile_${Date.now()}`;
-      await window.api?.createProfile(
-        id,
-        data.name,
-        data.color,
-        !!data.is_ephemeral,
-        data.proxy_server,
-        data.user_agent
-      );
-      onUpdatePane(nodeId, { profileId: id });
-    } else {
-      await window.api?.updateProfile(
-        data.id,
-        data.name,
-        data.color,
-        !!data.is_ephemeral,
-        data.proxy_server,
-        data.user_agent
-      );
-    }
-    const profiles = await window.api?.getProfiles();
-    if (profiles) setLayoutStore("profiles", profiles);
-    setEditingProfileId(null);
-    setIsCreatingProfile(false);
-  };
-  const handleDeleteProfile = async (id) => {
-    if (id === "main") return;
-    if (confirm(
-      "Are you sure? This will delete the profile and move all its panes to Main."
-    )) {
-      await window.api?.deleteProfile(id);
-      const profiles = await window.api?.getProfiles();
-      if (profiles) setLayoutStore("profiles", profiles);
-      setEditingProfileId(null);
-    }
-  };
+  const [saving, setSaving] = createSignal(false);
+  const [error, setError] = createSignal(null);
+  const plan = () => layoutStore.capabilities;
+  const planFlag = () => layoutStore.capabilities ?? layoutStore.isPremium;
   const resetForm = () => {
     setEditingProfileId(null);
     setIsCreatingProfile(false);
+    setError(null);
+  };
+  const startCreate = () => {
+    setError(null);
+    if (!canCreateProfile(layoutStore.profiles.length, planFlag())) {
+      setLayoutStore("paywallReason", "multi_account");
+      setLayoutStore("showPaywall", true);
+      return false;
+    }
+    setEditingProfileId(null);
+    setIsCreatingProfile(true);
+    return true;
+  };
+  const startEdit = (profileId) => {
+    setError(null);
+    setEditingProfileId(profileId);
+    setIsCreatingProfile(false);
+    return true;
+  };
+  const handleSaveProfile = async (draft) => {
+    const clean = normalizeDraft(draft);
+    const invalid = validateDraft(clean);
+    if (invalid) {
+      setError(invalid);
+      return false;
+    }
+    if (clean.proxyServer && !plan()?.allowProxy) {
+      setLayoutStore("paywallReason", "proxy_feature");
+      setLayoutStore("showPaywall", true);
+      return false;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      if (!clean.id) {
+        if (!canCreateProfile(layoutStore.profiles.length, planFlag())) {
+          setLayoutStore("paywallReason", "multi_account");
+          setLayoutStore("showPaywall", true);
+          return false;
+        }
+        const id = `profile_${Date.now()}`;
+        await window.api?.createProfile?.(
+          id,
+          clean.name,
+          clean.color,
+          clean.isEphemeral,
+          clean.proxyServer,
+          clean.userAgent
+        );
+        await refreshProfiles();
+        options.onCreated?.(id);
+      } else {
+        await window.api?.updateProfile?.(
+          clean.id,
+          clean.name,
+          clean.color,
+          clean.isEphemeral,
+          clean.proxyServer,
+          clean.userAgent
+        );
+        await refreshProfiles();
+      }
+      resetForm();
+      return true;
+    } catch {
+      setError("Could not save this profile. Try again.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleDeleteProfile = async (profileId) => {
+    if (profileId === "main") return false;
+    if (!confirm(
+      "Delete this profile and move its panes to Main? Its separate logins stay deleted."
+    )) {
+      return false;
+    }
+    setSaving(true);
+    try {
+      await window.api?.deleteProfile?.(profileId);
+      await refreshProfiles();
+      if (editingProfileId() === profileId) resetForm();
+      return true;
+    } catch {
+      setError("Could not delete this profile. Try again.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
   return {
     editingProfileId,
     setEditingProfileId,
     isCreatingProfile,
     setIsCreatingProfile,
+    saving,
+    error,
+    startCreate,
+    startEdit,
+    resetForm,
     handleSaveProfile,
-    handleDeleteProfile,
-    resetForm
+    handleDeleteProfile
   };
+}
+function useProfileMenuController(nodeId, onUpdatePane) {
+  return useProfileEditor({
+    onCreated: (profileId) => {
+      if (nodeId) onUpdatePane(nodeId, { profileId });
+    }
+  });
 }
 const PROVIDER_PRIORITY_ORDER = [
   "google",
@@ -22694,7 +22857,7 @@ function getPrimaryIdentityDisplay(rawJson) {
   const primary = getPrimaryIdentity(rawJson);
   return primary ? primary.displayLabel : "";
 }
-var _tmpl$$1T = /* @__PURE__ */ template(`<span class="type-caption font-normal text-neutral-400"> active`), _tmpl$2$1f = /* @__PURE__ */ template(`<div class=relative><input type=text placeholder="Search accounts (Google, Figma, Stripe...)"class="w-full select-text bg-white border border-neutral-200/80 rounded-xl px-3 py-1.5 type-ui font-normal text-neutral-800 placeholder:text-neutral-400 outline-none focus:border-neutral-700 transition-colors shadow-2xs">`), _tmpl$3$R = /* @__PURE__ */ template(`<button type=button class="text-xs font-normal text-neutral-400 hover:text-neutral-700 pt-0.5 transition-colors w-full text-center cursor-pointer">`), _tmpl$4$D = /* @__PURE__ */ template(`<div class="space-y-2.5 p-3 bg-neutral-50/70 rounded-2xl border border-neutral-200/70 shadow-2xs"><div class="flex items-center justify-between px-0.5"><label class="type-ui font-normal text-neutral-500 block">Connected accounts</label></div><div class="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">`), _tmpl$5$t = /* @__PURE__ */ template(`<div class="flex items-center justify-between py-2 px-2.5 bg-white rounded-xl border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-neutral-300 transition-all duration-150"><div class="flex items-center gap-2.5 overflow-hidden min-w-0 pr-2"><div class="w-6 h-6 rounded-lg bg-neutral-100/80 border border-neutral-200/60 flex items-center justify-center p-0.5 shrink-0 overflow-hidden"><img class="w-3.5 h-3.5 object-contain"></div><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5"><span class="type-ui font-medium text-neutral-900 truncate"></span><div class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"title=Connected></div></div><button type=button title="Click to copy"class="text-left type-caption font-normal text-neutral-500 hover:text-neutral-900 truncate transition-colors cursor-pointer"></button></div></div><button type=button class="text-xs font-normal px-2.5 py-1 bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-lg text-neutral-600 hover:text-neutral-900 active:scale-95 disabled:opacity-50 transition-all shrink-0 cursor-pointer">`), _tmpl$6$j = /* @__PURE__ */ template(`<div class="flex items-center justify-between py-2 px-2.5 bg-white/60 rounded-xl border border-neutral-200/60 hover:bg-white hover:border-neutral-300 transition-all duration-150"><div class="flex items-center gap-2.5 overflow-hidden min-w-0 pr-2"><div class="w-6 h-6 rounded-lg bg-neutral-100/60 border border-neutral-200/40 flex items-center justify-center p-0.5 shrink-0 overflow-hidden"><img class="w-3.5 h-3.5 object-contain grayscale opacity-40"></div><div class="flex flex-col min-w-0"><span class="text-xs font-normal text-neutral-700 truncate"></span></div></div><button type=button class="text-xs font-normal px-2.5 py-1 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 active:scale-95 disabled:opacity-50 transition-all shrink-0 cursor-pointer shadow-xs">`);
+var _tmpl$$1V = /* @__PURE__ */ template(`<span class="type-caption font-normal text-neutral-400"> active`), _tmpl$2$1h = /* @__PURE__ */ template(`<div class=relative><input type=text placeholder="Search accounts (Google, Figma, Stripe...)"class="w-full select-text bg-white border border-neutral-200/80 rounded-xl px-3 py-1.5 type-ui font-normal text-neutral-800 placeholder:text-neutral-400 outline-none focus:border-neutral-700 transition-colors shadow-2xs">`), _tmpl$3$S = /* @__PURE__ */ template(`<button type=button class="text-xs font-normal text-neutral-400 hover:text-neutral-700 pt-0.5 transition-colors w-full text-center cursor-pointer">`), _tmpl$4$E = /* @__PURE__ */ template(`<div class="space-y-2.5 p-3 bg-neutral-50/70 rounded-2xl border border-neutral-200/70 shadow-2xs"><div class="flex items-center justify-between px-0.5"><label class="type-ui font-normal text-neutral-500 block">Connected accounts</label></div><div class="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">`), _tmpl$5$u = /* @__PURE__ */ template(`<div class="flex items-center justify-between py-2 px-2.5 bg-white rounded-xl border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-neutral-300 transition-all duration-150"><div class="flex items-center gap-2.5 overflow-hidden min-w-0 pr-2"><div class="w-6 h-6 rounded-lg bg-neutral-100/80 border border-neutral-200/60 flex items-center justify-center p-0.5 shrink-0 overflow-hidden"><img class="w-3.5 h-3.5 object-contain"></div><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5"><span class="type-ui font-medium text-neutral-900 truncate"></span><div class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"title=Connected></div></div><button type=button title="Click to copy"class="text-left type-caption font-normal text-neutral-500 hover:text-neutral-900 truncate transition-colors cursor-pointer"></button></div></div><button type=button class="text-xs font-normal px-2.5 py-1 bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-lg text-neutral-600 hover:text-neutral-900 active:scale-95 disabled:opacity-50 transition-all shrink-0 cursor-pointer">`), _tmpl$6$j = /* @__PURE__ */ template(`<div class="flex items-center justify-between py-2 px-2.5 bg-white/60 rounded-xl border border-neutral-200/60 hover:bg-white hover:border-neutral-300 transition-all duration-150"><div class="flex items-center gap-2.5 overflow-hidden min-w-0 pr-2"><div class="w-6 h-6 rounded-lg bg-neutral-100/60 border border-neutral-200/40 flex items-center justify-center p-0.5 shrink-0 overflow-hidden"><img class="w-3.5 h-3.5 object-contain grayscale opacity-40"></div><div class="flex flex-col min-w-0"><span class="text-xs font-normal text-neutral-700 truncate"></span></div></div><button type=button class="text-xs font-normal px-2.5 py-1 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 active:scale-95 disabled:opacity-50 transition-all shrink-0 cursor-pointer shadow-xs">`);
 const PINNED_PROVIDERS = [{
   id: "google",
   name: "Google",
@@ -22785,14 +22948,7 @@ function ConnectedAccountsList(props) {
   const [copiedId, setCopiedId] = createSignal(null);
   const profileId = () => props.profileId || "main";
   const syncLatestProfiles = async () => {
-    try {
-      await window.api?.scanProfileIdentities?.(profileId());
-      const profiles = await window.api?.getProfiles?.();
-      if (profiles && Array.isArray(profiles)) {
-        setLayoutStore("profiles", profiles);
-      }
-    } catch {
-    }
+    await scanProfileIdentities(profileId());
   };
   onMount(() => {
     syncLatestProfiles();
@@ -22860,7 +23016,7 @@ function ConnectedAccountsList(props) {
     return showAll() ? list : list.slice(0, 4);
   };
   return (() => {
-    var _el$ = _tmpl$4$D(), _el$2 = _el$.firstChild;
+    var _el$ = _tmpl$4$E(), _el$2 = _el$.firstChild;
     _el$2.firstChild;
     var _el$8 = _el$2.nextSibling;
     insert(_el$2, createComponent(Show, {
@@ -22868,7 +23024,7 @@ function ConnectedAccountsList(props) {
         return connectedProviders().length > 0;
       },
       get children() {
-        var _el$4 = _tmpl$$1T(), _el$5 = _el$4.firstChild;
+        var _el$4 = _tmpl$$1V(), _el$5 = _el$4.firstChild;
         insert(_el$4, () => connectedProviders().length, _el$5);
         return _el$4;
       }
@@ -22878,7 +23034,7 @@ function ConnectedAccountsList(props) {
         return ALL_SUPPORTED_PROVIDERS.length - connectedProviders().length > 4;
       },
       get children() {
-        var _el$6 = _tmpl$2$1f(), _el$7 = _el$6.firstChild;
+        var _el$6 = _tmpl$2$1h(), _el$7 = _el$6.firstChild;
         _el$7.$$mousedown = () => syncOverlayFocus();
         _el$7.addEventListener("focus", () => syncOverlayFocus());
         _el$7.$$input = (e) => setSearchQuery(e.currentTarget.value);
@@ -22895,7 +23051,7 @@ function ConnectedAccountsList(props) {
         const isLoading = () => loadingProvider() === provider.id;
         const accountText = () => identity()?.email || identity()?.handle || "";
         return (() => {
-          var _el$0 = _tmpl$5$t(), _el$1 = _el$0.firstChild, _el$10 = _el$1.firstChild, _el$11 = _el$10.firstChild, _el$12 = _el$10.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$13.firstChild, _el$15 = _el$13.nextSibling, _el$16 = _el$1.nextSibling;
+          var _el$0 = _tmpl$5$u(), _el$1 = _el$0.firstChild, _el$10 = _el$1.firstChild, _el$11 = _el$10.firstChild, _el$12 = _el$10.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$13.firstChild, _el$15 = _el$13.nextSibling, _el$16 = _el$1.nextSibling;
           _el$11.addEventListener("error", (e) => {
             e.currentTarget.style.display = "none";
           });
@@ -22956,7 +23112,7 @@ function ConnectedAccountsList(props) {
         return memo(() => !!!searchQuery())() && ALL_SUPPORTED_PROVIDERS.length - connectedProviders().length > 4;
       },
       get children() {
-        var _el$9 = _tmpl$3$R();
+        var _el$9 = _tmpl$3$S();
         _el$9.$$click = () => setShowAll(!showAll());
         insert(_el$9, (() => {
           var _c$ = memo(() => !!showAll());
@@ -22969,7 +23125,158 @@ function ConnectedAccountsList(props) {
   })();
 }
 delegateEvents(["input", "mousedown", "click"]);
-var _tmpl$$1S = /* @__PURE__ */ template(`<button type=button class="type-telemetry text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 border border-neutral-300 rounded px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-50">`), _tmpl$2$1e = /* @__PURE__ */ template(`<div class=space-y-2><div class="flex items-center justify-between"><label class="type-caption font-normal text-neutral-400">Proxy server</label></div><input type=text placeholder="e.g. socks5://127.0.0.1:9050 or host:port:user:pass"class="w-full select-text bg-white border border-neutral-200 rounded-lg px-2.5 py-1.5 type-ui font-normal outline-none focus:border-neutral-700">`), _tmpl$3$Q = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Exit IP:</span><span class="font-medium text-neutral-900 tabular-nums">`), _tmpl$4$C = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Location:</span><span class="font-medium text-neutral-900">`), _tmpl$5$s = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Latency:</span><span class="font-medium text-neutral-900 tabular-nums">ms`), _tmpl$6$i = /* @__PURE__ */ template(`<p class="type-caption text-neutral-500 pt-0.5 border-t border-neutral-200/60">Timezone (<!>) and location are auto-harmonized.`), _tmpl$7$7 = /* @__PURE__ */ template(`<div class="rounded-lg border p-2 bg-neutral-50/50 space-y-1 border-neutral-200">`), _tmpl$8$5 = /* @__PURE__ */ template(`<p class="type-caption text-red-600 font-medium">`);
+var _tmpl$$1U = /* @__PURE__ */ template(`<div class="space-y-3 mt-4 border-t border-neutral-100 pt-4"><div class=space-y-0.5><h4 class="type-ui font-semibold text-neutral-800 uppercase tracking-wider">Launchpad Shortcuts</h4><p class="type-telemetry text-neutral-500">Default bookmarks opened within this profile</p></div><div class="flex items-center gap-2"><input type=text class="flex-1 select-text bg-white border border-neutral-200 rounded-lg px-3 py-2 type-ui text-neutral-800 outline-none focus:border-neutral-800 shadow-xs"placeholder="Website URL (e.g. app.slack.com)"><button class="type-ui font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg px-3.5 py-2 disabled:opacity-50 transition-colors cursor-pointer shadow-xs">Add</button></div><div class="border border-neutral-200/80 rounded-xl overflow-hidden divide-y divide-neutral-100 max-h-40 overflow-y-auto bg-neutral-50/50">`), _tmpl$2$1g = /* @__PURE__ */ template(`<div class="p-3 text-center type-caption text-neutral-400 italic">No shortcuts configured.`), _tmpl$3$R = /* @__PURE__ */ template(`<div class="flex items-center justify-between p-2 hover:bg-white transition-colors"><div class="flex items-center gap-2 min-w-0"><div class="flex flex-col min-w-0"><span class="type-ui font-medium text-neutral-800 truncate"></span><span class="type-telemetry text-neutral-400 font-telemetry truncate"></span></div></div><div class="flex items-center gap-1"><button class="p-1 hover:bg-neutral-100 rounded text-neutral-400 hover:text-neutral-700 disabled:opacity-30 cursor-pointer">▲</button><button class="p-1 hover:bg-neutral-100 rounded text-neutral-400 hover:text-neutral-700 disabled:opacity-30 cursor-pointer">▼</button><button class="p-1 hover:bg-red-50 text-neutral-400 hover:text-red-600 rounded cursor-pointer">✕`);
+function ProfileShortcutsManager(props) {
+  const [apps, setApps] = createSignal([]);
+  const [newUrl, setNewUrl] = createSignal("");
+  const loadApps = () => {
+    const top = frecencyEngine.getTopApps(8);
+    setApps(top.map((app) => ({
+      id: app.id,
+      name: app.name,
+      domain: app.domain,
+      url: app.url,
+      category: "Tools",
+      isPinned: app.isPinned
+    })));
+  };
+  const saveApps = (list) => {
+    const key = `apposition:profile_apps:${props.profileId}`;
+    localStorage.setItem(key, JSON.stringify(list));
+    setApps(list);
+    window.dispatchEvent(new CustomEvent(`app:profile_apps_updated:${props.profileId}`, {
+      detail: list
+    }));
+  };
+  createEffect(() => {
+    loadApps();
+  });
+  const handleAdd = () => {
+    if (!newUrl().trim()) return;
+    let formattedUrl = newUrl().trim();
+    if (!formattedUrl.startsWith("http")) {
+      formattedUrl = `https://${formattedUrl}`;
+    }
+    const name = getAppNameFromUrl(formattedUrl);
+    let domain = "";
+    try {
+      domain = new URL(formattedUrl).hostname;
+    } catch {
+      domain = formattedUrl;
+    }
+    const newItem = {
+      id: `custom_${Date.now()}`,
+      name,
+      domain,
+      url: formattedUrl,
+      category: "Tools"
+    };
+    const updated = [...apps(), newItem];
+    saveApps(updated);
+    setNewUrl("");
+  };
+  const handleDelete = (idx) => {
+    if (confirm("Remove this shortcut?")) {
+      const list = [...apps()];
+      list.splice(idx, 1);
+      saveApps(list);
+    }
+  };
+  const handleMove = (idx, dir) => {
+    const list = [...apps()];
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+    const temp = list[idx];
+    list[idx] = list[targetIdx];
+    list[targetIdx] = temp;
+    saveApps(list);
+  };
+  return (() => {
+    var _el$ = _tmpl$$1U(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling, _el$6 = _el$3.nextSibling;
+    _el$4.$$mousedown = () => syncOverlayFocus();
+    _el$4.addEventListener("focus", () => syncOverlayFocus());
+    _el$4.$$input = (e) => setNewUrl(e.currentTarget.value);
+    _el$5.$$click = handleAdd;
+    insert(_el$6, createComponent(Show, {
+      get when() {
+        return apps().length > 0;
+      },
+      get fallback() {
+        return _tmpl$2$1g();
+      },
+      get children() {
+        return createComponent(For, {
+          get each() {
+            return apps();
+          },
+          children: (app, idx) => (() => {
+            var _el$8 = _tmpl$3$R(), _el$9 = _el$8.firstChild, _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling, _el$11 = _el$9.nextSibling, _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.nextSibling;
+            insert(_el$9, createComponent(AppIcon, {
+              app,
+              "class": "w-4 h-4"
+            }), _el$0);
+            insert(_el$1, () => app.name);
+            insert(_el$10, () => app.domain);
+            _el$12.$$click = () => handleMove(idx(), -1);
+            _el$13.$$click = () => handleMove(idx(), 1);
+            _el$14.$$click = () => handleDelete(idx());
+            createRenderEffect((_p$) => {
+              var _v$ = idx() === 0, _v$2 = idx() === apps().length - 1;
+              _v$ !== _p$.e && (_el$12.disabled = _p$.e = _v$);
+              _v$2 !== _p$.t && (_el$13.disabled = _p$.t = _v$2);
+              return _p$;
+            }, {
+              e: void 0,
+              t: void 0
+            });
+            return _el$8;
+          })()
+        });
+      }
+    }));
+    createRenderEffect(() => _el$5.disabled = !newUrl().trim());
+    createRenderEffect(() => _el$4.value = newUrl());
+    return _el$;
+  })();
+}
+delegateEvents(["input", "mousedown", "click"]);
+var _tmpl$$1T = /* @__PURE__ */ template(`<section class="rounded-xl border border-neutral-200/80 bg-white p-4 shadow-double-bezel"><div class="flex items-center gap-3.5"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl type-ui font-bold text-white shadow-2xs"aria-hidden=true></div><div class="min-w-0 flex-1"><label for=profile-name class="type-caption mb-1 block text-neutral-500">Profile name</label><input id=profile-name type=text placeholder="e.g. Acme Store, Northwind, Personal"autofocus class="w-full select-text rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 type-body font-semibold text-neutral-900 outline-none transition-colors placeholder:font-normal placeholder:text-neutral-400 focus:border-neutral-700"></div></div><div class="mt-4 flex items-center justify-between gap-4"><span class="type-caption text-neutral-500">Accent color</span><div class="flex flex-wrap items-center justify-end gap-2">`), _tmpl$2$1f = /* @__PURE__ */ template(`<button type=button>`);
+function ProfileBasics(props) {
+  return (() => {
+    var _el$ = _tmpl$$1T(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.nextSibling, _el$5 = _el$4.firstChild, _el$6 = _el$5.nextSibling, _el$7 = _el$2.nextSibling, _el$8 = _el$7.firstChild, _el$9 = _el$8.nextSibling;
+    insert(_el$3, () => profileInitials(props.name));
+    _el$6.$$keydown = (event) => {
+      if (event.key === "Enter") props.onEnter();
+    };
+    _el$6.$$mousedown = () => syncOverlayFocus();
+    _el$6.addEventListener("focus", () => syncOverlayFocus());
+    _el$6.$$input = (event) => props.onName(event.currentTarget.value);
+    insert(_el$9, createComponent(For, {
+      each: PROFILE_COLORS,
+      children: (swatch) => (() => {
+        var _el$0 = _tmpl$2$1f();
+        _el$0.$$click = () => props.onColor(swatch);
+        setAttribute(_el$0, "aria-label", `Use color ${swatch}`);
+        setStyleProperty(_el$0, "background-color", swatch);
+        createRenderEffect((_p$) => {
+          var _v$ = props.color === swatch, _v$2 = `h-4.5 w-4.5 shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 ${props.color === swatch ? "ring-2 ring-neutral-900 ring-offset-1" : "border border-black/10"}`;
+          _v$ !== _p$.e && setAttribute(_el$0, "aria-pressed", _p$.e = _v$);
+          _v$2 !== _p$.t && className(_el$0, _p$.t = _v$2);
+          return _p$;
+        }, {
+          e: void 0,
+          t: void 0
+        });
+        return _el$0;
+      })()
+    }));
+    createRenderEffect((_$p) => setStyleProperty(_el$3, "background-color", props.color));
+    createRenderEffect(() => _el$6.value = props.name);
+    return _el$;
+  })();
+}
+delegateEvents(["input", "mousedown", "keydown", "click"]);
+var _tmpl$$1S = /* @__PURE__ */ template(`<button type=button class="type-telemetry text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 border border-neutral-300 rounded px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-50">`), _tmpl$2$1e = /* @__PURE__ */ template(`<div class=space-y-2><div class="flex items-center justify-between"><label class="type-caption font-normal text-neutral-400">Proxy server</label></div><input type=text placeholder="e.g. socks5://127.0.0.1:9050 or host:port:user:pass"class="w-full select-text bg-white border border-neutral-200 rounded-lg px-2.5 py-1.5 type-ui font-normal outline-none focus:border-neutral-700">`), _tmpl$3$Q = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Exit IP:</span><span class="font-medium text-neutral-900 tabular-nums">`), _tmpl$4$D = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Location:</span><span class="font-medium text-neutral-900">`), _tmpl$5$t = /* @__PURE__ */ template(`<div class="flex items-center justify-between type-telemetry font-telemetry"><span class=text-neutral-500>Latency:</span><span class="font-medium text-neutral-900 tabular-nums">ms`), _tmpl$6$i = /* @__PURE__ */ template(`<p class="type-caption text-neutral-500 pt-0.5 border-t border-neutral-200/60">Timezone (<!>) and location are auto-harmonized.`), _tmpl$7$7 = /* @__PURE__ */ template(`<div class="rounded-lg border p-2 bg-neutral-50/50 space-y-1 border-neutral-200">`), _tmpl$8$5 = /* @__PURE__ */ template(`<p class="type-caption text-red-600 font-medium">`);
 function ProxyConfigSection(props) {
   const [isTesting, setIsTesting] = createSignal(false);
   const [testResult, setTestResult] = createSignal(null);
@@ -23045,7 +23352,7 @@ function ProxyConfigSection(props) {
               insert(_el$9, () => res().exitIp);
               return _el$7;
             })(), (() => {
-              var _el$0 = _tmpl$4$C(), _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling;
+              var _el$0 = _tmpl$4$D(), _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling;
               insert(_el$10, (() => {
                 var _c$ = memo(() => !!res().city);
                 return () => _c$() ? `${res().city}, ` : "";
@@ -23053,7 +23360,7 @@ function ProxyConfigSection(props) {
               insert(_el$10, () => res().country, null);
               return _el$0;
             })(), (() => {
-              var _el$11 = _tmpl$5$s(), _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.firstChild;
+              var _el$11 = _tmpl$5$t(), _el$12 = _el$11.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.firstChild;
               insert(_el$13, () => res().latencyMs, _el$14);
               return _el$11;
             })(), (() => {
@@ -23072,11 +23379,11 @@ function ProxyConfigSection(props) {
   })();
 }
 delegateEvents(["click", "input", "mousedown"]);
-var _tmpl$$1R = /* @__PURE__ */ template(`<div class="space-y-3.5 flex flex-col h-full"><div class="flex items-center justify-between border-b border-neutral-100 pb-2"><span class="type-ui font-semibold text-neutral-900">Connection & Privacy</span><span class="type-telemetry font-telemetry text-neutral-400 uppercase tracking-wider">Armor</span></div><div><div class="flex items-center gap-2.5"><div><svg class="w-4 h-4"viewBox="0 0 16 16"fill=currentColor><path fill-rule=evenodd d="m4.736 1.968-.892 3.269-.014.058C2.113 5.568 1 6.006 1 6.5 1 7.328 4.134 8 8 8s7-.672 7-1.5c0-.494-1.113-.932-2.83-1.205l-.014-.058-.892-3.27c-.146-.533-.698-.849-1.239-.734C9.411 1.363 8.62 1.5 8 1.5s-1.411-.136-2.025-.267c-.541-.115-1.093.2-1.239.735m.015 3.867a.25.25 0 0 1 .274-.224c.9.092 1.91.143 2.975.143a30 30 0 0 0 2.975-.143.25.25 0 0 1 .05.498c-.918.093-1.944.145-3.025.145s-2.107-.052-3.025-.145a.25.25 0 0 1-.224-.274M3.5 10h2a.5.5 0 0 1 .5.5v1a1.5 1.5 0 0 1-3 0v-1a.5.5 0 0 1 .5-.5m-1.5.5q.001-.264.085-.5H2a.5.5 0 0 1 0-1h3.5a1.5 1.5 0 0 1 1.488 1.312 3.5 3.5 0 0 1 2.024 0A1.5 1.5 0 0 1 10.5 9H14a.5.5 0 0 1 0 1h-.085q.084.236.085.5v1a2.5 2.5 0 0 1-5 0v-.14l-.21-.07a2.5 2.5 0 0 0-1.58 0l-.21.07v.14a2.5 2.5 0 0 1-5 0zm8.5-.5h2a.5.5 0 0 1 .5.5v1a1.5 1.5 0 0 1-3 0v-1a.5.5 0 0 1 .5-.5"></path></svg></div><div><span class="type-ui font-medium text-neutral-900 block leading-tight">Incognito Mode</span><span class="type-caption text-neutral-400 block text-[10px]">Wipes session data upon closing</span></div></div><div><div></div></div></div><div class=space-y-1><label class="type-caption font-normal text-neutral-400">Custom user agent</label><input type=text placeholder="e.g. Mozilla/5.0..."class="w-full select-text bg-white border border-neutral-200 rounded-lg px-2.5 py-1.5 type-ui font-normal outline-none focus:border-neutral-700">`);
-function ProfileAdvancedPanel(props) {
+var _tmpl$$1R = /* @__PURE__ */ template(`<section class="space-y-4 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-4"><div class="flex items-center justify-between"><h3 class="type-ui font-semibold text-neutral-900">Connection</h3><span class="type-telemetry rounded-md border border-neutral-200/80 bg-white px-1.5 py-0.5 text-neutral-500"></span></div><button type=button role=switch><span><span class="type-ui block font-medium text-neutral-900">Incognito</span><span class="type-caption block text-neutral-500">Delete this profile's session data when it closes.</span></span><span><span></span></span></button><details class="group rounded-xl border border-neutral-200/80 bg-white px-3 py-2.5"><summary class="flex cursor-pointer list-none items-center justify-between type-ui font-medium text-neutral-700 [&amp;::-webkit-details-marker]:hidden"><span>Advanced</span><span class="type-caption text-neutral-400 group-open:hidden">User agent</span></summary><div class="space-y-1.5 pt-3"><label for=profile-user-agent class="type-caption block text-neutral-500">Custom user agent</label><input id=profile-user-agent type=text placeholder="Leave empty to use the matched browser identity"class="w-full select-text rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 type-ui font-normal outline-none focus:border-neutral-700"><p class="type-caption text-neutral-400">Only set this when a site demands a specific browser. Empty keeps the profile coherent with its proxy country.`);
+function ProfileConnection(props) {
   return (() => {
-    var _el$ = _tmpl$$1R(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$6 = _el$4.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$3.nextSibling, _el$9 = _el$8.firstChild, _el$0 = _el$9.nextSibling;
-    _el$3.$$click = () => props.onEphemeralChange(!props.isEphemeral);
+    var _el$ = _tmpl$$1R(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.nextSibling, _el$5 = _el$2.nextSibling, _el$6 = _el$5.firstChild, _el$7 = _el$6.nextSibling, _el$8 = _el$7.firstChild, _el$9 = _el$5.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.nextSibling, _el$10 = _el$1.firstChild, _el$11 = _el$10.nextSibling;
+    insert(_el$4, () => props.proxyServer.trim() ? "PROXY" : "DIRECT");
     insert(_el$, createComponent(ProxyConfigSection, {
       get proxyServer() {
         return props.proxyServer;
@@ -23084,16 +23391,17 @@ function ProfileAdvancedPanel(props) {
       get onProxyChange() {
         return props.onProxyChange;
       }
-    }), _el$8);
-    _el$0.$$mousedown = () => syncOverlayFocus();
-    _el$0.addEventListener("focus", () => syncOverlayFocus());
-    _el$0.$$input = (e) => props.onUserAgentChange(e.currentTarget.value);
+    }), _el$5);
+    _el$5.$$click = () => props.onEphemeralChange(!props.isEphemeral);
+    _el$11.$$mousedown = () => syncOverlayFocus();
+    _el$11.addEventListener("focus", () => syncOverlayFocus());
+    _el$11.$$input = (event) => props.onUserAgentChange(event.currentTarget.value);
     createRenderEffect((_p$) => {
-      var _v$ = `flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${props.isEphemeral ? "bg-neutral-100/80 border-neutral-300 shadow-xs" : "bg-white border-neutral-200/80 hover:border-neutral-300"}`, _v$2 = `w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${props.isEphemeral ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600"}`, _v$3 = `w-8 h-4.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out ${props.isEphemeral ? "bg-neutral-900" : "bg-neutral-300"}`, _v$4 = `w-3.5 h-3.5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${props.isEphemeral ? "translate-x-3.5" : "translate-x-0"}`;
-      _v$ !== _p$.e && className(_el$3, _p$.e = _v$);
+      var _v$ = props.isEphemeral, _v$2 = `flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-all ${props.isEphemeral ? "border-neutral-300 bg-neutral-100/80 shadow-xs" : "border-neutral-200/80 bg-white hover:border-neutral-300"}`, _v$3 = `flex h-4.5 w-8 shrink-0 rounded-full p-0.5 transition-colors ${props.isEphemeral ? "bg-neutral-900" : "bg-neutral-300"}`, _v$4 = `h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${props.isEphemeral ? "translate-x-3.5" : "translate-x-0"}`;
+      _v$ !== _p$.e && setAttribute(_el$5, "aria-checked", _p$.e = _v$);
       _v$2 !== _p$.t && className(_el$5, _p$.t = _v$2);
-      _v$3 !== _p$.a && className(_el$6, _p$.a = _v$3);
-      _v$4 !== _p$.o && className(_el$7, _p$.o = _v$4);
+      _v$3 !== _p$.a && className(_el$7, _p$.a = _v$3);
+      _v$4 !== _p$.o && className(_el$8, _p$.o = _v$4);
       return _p$;
     }, {
       e: void 0,
@@ -23101,86 +23409,131 @@ function ProfileAdvancedPanel(props) {
       a: void 0,
       o: void 0
     });
-    createRenderEffect(() => _el$0.value = props.userAgent);
+    createRenderEffect(() => _el$11.value = props.userAgent);
     return _el$;
   })();
 }
 delegateEvents(["click", "input", "mousedown"]);
-var _tmpl$$1Q = /* @__PURE__ */ template(`<div class="flex flex-col max-h-[min(620px,calc(100vh-120px))]"><div class="overflow-y-auto pr-1 flex-1 pb-1"><div class="grid grid-cols-2 gap-4.5 w-[580px]"><div class=space-y-3.5><div class=space-y-1><label class="text-xs font-normal text-neutral-500 block">Profile name</label><input type=text placeholder="e.g. Personal, Work, Projects"class="w-full select-text bg-white border border-neutral-200 rounded-lg px-2.5 py-1.5 type-ui font-normal text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-neutral-700"autofocus></div><div class=space-y-1.5><label class="text-xs font-normal text-neutral-500 block">Color</label><div class="flex flex-wrap gap-2.5 py-1.5 pl-1.5 pr-1 items-center"></div></div></div><div class="pl-4 border-l border-neutral-200/80"></div></div></div><div class="flex items-center justify-between pt-3 mt-1.5 border-t border-neutral-100 shrink-0 bg-white"><div></div><div class="flex items-center gap-2"><button type=button class="type-ui font-medium text-neutral-500 hover:text-neutral-800 px-3 py-1.5 rounded cursor-pointer">Cancel</button><button type=button class="type-ui font-medium bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 px-3.5 py-1.5 rounded transition-colors shadow-xs cursor-pointer">Save Profile`), _tmpl$2$1d = /* @__PURE__ */ template(`<button type=button>`), _tmpl$3$P = /* @__PURE__ */ template(`<button type=button class="type-ui font-medium text-red-500 hover:text-red-700 px-2 py-1 rounded transition-colors cursor-pointer">Delete`);
-const COLORS = ["#e11d48", "#ea580c", "#d97706", "#16a34a", "#0891b2", "#2563eb", "#4f46e5", "#7c3aed", "#475569", "#18181b"];
+var _tmpl$$1Q = /* @__PURE__ */ template(`<details class="mt-5 rounded-xl border border-neutral-200/80 bg-white px-4 py-3"><summary class="cursor-pointer list-none type-ui font-semibold text-neutral-800 [&amp;::-webkit-details-marker]:hidden">Launch shortcuts<span class="ml-2 type-caption font-normal text-neutral-400">Sites this profile opens first`), _tmpl$2$1d = /* @__PURE__ */ template(`<p class="type-caption mt-3 text-red-600"role=alert>`), _tmpl$3$P = /* @__PURE__ */ template(`<button type=button class="cursor-pointer rounded px-2 py-1 type-ui font-medium text-red-500 transition-colors hover:bg-red-50 hover:text-red-700">Delete profile`), _tmpl$4$C = /* @__PURE__ */ template(`<div class="flex flex-col"><div class=profile-form-grid><div class=space-y-6><section class=space-y-2><div><h3 class="type-ui font-semibold text-neutral-900">Connected accounts</h3><p class="type-caption text-neutral-500">Sign in once here. The pane opens already signed in.</p></div></section></div></div><div class="sticky bottom-0 z-10 mt-5 flex items-center justify-between gap-3 border-t border-neutral-200/80 bg-white/95 pt-3 pb-1 backdrop-blur"><div></div><div class="flex items-center gap-3"><span class="type-caption text-neutral-400"></span><button type=button class="cursor-pointer rounded px-3 py-1.5 type-ui font-medium text-neutral-500 transition-colors hover:text-neutral-900">Cancel</button><button type=button class="cursor-pointer rounded-lg bg-neutral-900 px-3.5 py-1.5 type-ui font-semibold text-white shadow-2xs transition-colors hover:bg-black disabled:opacity-40">`), _tmpl$5$s = /* @__PURE__ */ template(`<div class="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/60 p-4"><p class="type-caption text-neutral-500">Save this profile first, then connect its accounts. That keeps every login attached to the right client.`);
 function ProfileForm(props) {
-  const [name, setName] = createSignal(props.initialData?.name || "");
-  const [color, setColor] = createSignal(props.initialData?.color || COLORS[0]);
-  const [isEphemeral, setIsEphemeral] = createSignal(props.initialData?.is_ephemeral || false);
-  const [proxyServer, setProxyServer] = createSignal(props.initialData?.proxy_server || "");
-  const [userAgent, setUserAgent] = createSignal(props.initialData?.user_agent || "");
+  const initial2 = normalizeDraft(props.initialData ?? emptyDraft());
+  const [name, setName] = createSignal(initial2.name);
+  const [color, setColor] = createSignal(initial2.color);
+  const [isEphemeral, setIsEphemeral] = createSignal(initial2.isEphemeral);
+  const [proxyServer, setProxyServer] = createSignal(initial2.proxyServer);
+  const [userAgent, setUserAgent] = createSignal(initial2.userAgent);
+  const draft = () => ({
+    id: initial2.id,
+    name: name(),
+    color: color(),
+    isEphemeral: isEphemeral(),
+    proxyServer: proxyServer(),
+    userAgent: userAgent()
+  });
+  const dirty = createMemo(() => initial2.id ? isDraftDirty(draft(), initial2) : Boolean(name().trim()));
+  const invalid = createMemo(() => dirty() ? validateDraft(draft()) : null);
+  const canSave = () => Boolean(dirty()) && !invalid() && !props.saving;
   const handleSave = () => {
-    if (!name().trim()) return;
-    const cleanProxy = proxyServer().trim();
-    if (cleanProxy && !layoutStore.capabilities?.allowProxy) {
-      setLayoutStore("paywallReason", "proxy_feature");
-      setLayoutStore("showPaywall", true);
-      return;
-    }
-    props.onSave({
-      id: props.initialData?.id,
-      name: name().trim(),
-      color: color(),
-      is_ephemeral: isEphemeral(),
-      proxy_server: cleanProxy,
-      user_agent: userAgent().trim() || ""
-    });
+    if (!canSave()) return;
+    void props.onSave(draft());
   };
   return (() => {
-    var _el$ = _tmpl$$1Q(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$6 = _el$5.firstChild, _el$7 = _el$6.nextSibling, _el$8 = _el$5.nextSibling, _el$9 = _el$8.firstChild, _el$0 = _el$9.nextSibling, _el$1 = _el$4.nextSibling, _el$10 = _el$2.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$11.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$13.nextSibling;
-    _el$7.$$mousedown = () => syncOverlayFocus();
-    _el$7.addEventListener("focus", () => syncOverlayFocus());
-    _el$7.$$input = (e) => setName(e.currentTarget.value);
-    insert(_el$4, createComponent(ConnectedAccountsList, {
-      get profileId() {
-        return props.initialData?.id;
+    var _el$ = _tmpl$4$C(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild;
+    _el$4.firstChild;
+    var _el$9 = _el$2.nextSibling, _el$0 = _el$9.firstChild, _el$10 = _el$0.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$11.nextSibling, _el$13 = _el$12.nextSibling;
+    insert(_el$3, createComponent(ProfileBasics, {
+      get name() {
+        return name();
       },
-      get identitiesJson() {
-        return (props.initialData?.id ? layoutStore.profiles.find((p) => p.id === props.initialData?.id)?.identities_json : void 0) ?? props.initialData?.identities_json;
+      get color() {
+        return color();
+      },
+      onName: setName,
+      onColor: setColor,
+      onEnter: handleSave
+    }), _el$4);
+    insert(_el$4, createComponent(Show, {
+      get when() {
+        return initial2.id;
+      },
+      get fallback() {
+        return _tmpl$5$s();
+      },
+      get children() {
+        return createComponent(ConnectedAccountsList, {
+          get profileId() {
+            return initial2.id;
+          },
+          get identitiesJson() {
+            return layoutStore.profiles.find((item) => item.id === initial2.id)?.identities_json;
+          }
+        });
       }
-    }), _el$8);
-    insert(_el$0, () => COLORS.map((c) => (() => {
-      var _el$15 = _tmpl$2$1d();
-      _el$15.$$click = () => setColor(c);
-      setStyleProperty(_el$15, "background-color", c);
-      createRenderEffect(() => className(_el$15, `w-5 h-5 rounded-full transition-transform hover:scale-110 cursor-pointer shrink-0 ${color() === c ? "ring-2 ring-offset-1 ring-neutral-900 scale-105" : "border border-black/10"}`));
-      return _el$15;
-    })()));
-    insert(_el$1, createComponent(ProfileAdvancedPanel, {
-      get isEphemeral() {
-        return isEphemeral();
-      },
-      onEphemeralChange: setIsEphemeral,
+    }), null);
+    insert(_el$2, createComponent(ProfileConnection, {
       get proxyServer() {
         return proxyServer();
       },
-      onProxyChange: setProxyServer,
+      get isEphemeral() {
+        return isEphemeral();
+      },
       get userAgent() {
         return userAgent();
       },
+      onProxyChange: setProxyServer,
+      onEphemeralChange: setIsEphemeral,
       onUserAgentChange: setUserAgent
+    }), null);
+    insert(_el$, createComponent(Show, {
+      get when() {
+        return initial2.id;
+      },
+      get children() {
+        var _el$6 = _tmpl$$1Q();
+        _el$6.firstChild;
+        insert(_el$6, createComponent(ProfileShortcutsManager, {
+          get profileId() {
+            return initial2.id;
+          }
+        }), null);
+        return _el$6;
+      }
+    }), _el$9);
+    insert(_el$, createComponent(Show, {
+      get when() {
+        return props.error || invalid();
+      },
+      get children() {
+        var _el$8 = _tmpl$2$1d();
+        insert(_el$8, () => props.error || invalid());
+        return _el$8;
+      }
+    }), _el$9);
+    insert(_el$0, createComponent(Show, {
+      get when() {
+        return props.onDelete;
+      },
+      get children() {
+        var _el$1 = _tmpl$3$P();
+        _el$1.$$click = () => props.onDelete?.();
+        return _el$1;
+      }
     }));
     insert(_el$11, (() => {
-      var _c$ = memo(() => !!props.onDelete);
-      return () => _c$() && (() => {
-        var _el$16 = _tmpl$3$P();
-        addEventListener(_el$16, "click", props.onDelete, true);
-        return _el$16;
-      })();
+      var _c$ = memo(() => !!initial2.id);
+      return () => _c$() ? dirty() ? "Unsaved changes" : "Saved" : "Not created yet";
     })());
-    addEventListener(_el$13, "click", props.onCancel, true);
-    _el$14.$$click = handleSave;
-    createRenderEffect(() => _el$14.disabled = !name().trim());
-    createRenderEffect(() => _el$7.value = name());
+    addEventListener(_el$12, "click", props.onCancel, true);
+    _el$13.$$click = handleSave;
+    insert(_el$13, (() => {
+      var _c$2 = memo(() => !!props.saving);
+      return () => _c$2() ? "Saving..." : initial2.id ? "Save changes" : "Create profile";
+    })());
+    createRenderEffect(() => _el$13.disabled = !canSave());
     return _el$;
   })();
 }
-delegateEvents(["input", "mousedown", "click"]);
+delegateEvents(["click"]);
 var _tmpl$$1P = /* @__PURE__ */ template(`<svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round class="text-neutral-400 shrink-0"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1=1 y1=1 x2=23 y2=23>`), _tmpl$2$1c = /* @__PURE__ */ template(`<div class="absolute right-2.5 top-1/2 -translate-y-1/2 group-hover/prow:opacity-0 transition-opacity pointer-events-none"><svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=3 stroke-linecap=round stroke-linejoin=round class="text-neutral-900 shrink-0"><polyline points="20 6 9 17 4 12">`), _tmpl$3$O = /* @__PURE__ */ template(`<button class="p-1 text-neutral-400 hover:text-neutral-900 bg-white/90 hover:bg-white border border-neutral-200/60 shadow-xs rounded-[5px] transition-all active:scale-95 cursor-pointer"title="Open Side-by-Side"><svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><rect x=3 y=3 width=18 height=18 rx=2 ry=2></rect><line x1=12 y1=3 x2=12 y2=21>`), _tmpl$4$B = /* @__PURE__ */ template(`<div><div class="flex items-center gap-2.5 min-w-0 flex-1 pr-10"><div class="flex items-center justify-center w-[18px] h-[18px] rounded-full text-white type-telemetry font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_1px_2px_rgba(0,0,0,0.15)] ring-1 ring-black/10 shrink-0"></div><div class="flex flex-col flex-1 min-w-0"><span class="truncate type-ui font-medium"></span></div></div><div class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover/prow:opacity-100 transition-opacity"><button class="p-1 text-neutral-400 hover:text-neutral-900 bg-white/90 hover:bg-white border border-neutral-200/60 shadow-xs rounded-[5px] transition-all active:scale-95 cursor-pointer"title="Edit Profile"><svg width=11 height=11 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z">`), _tmpl$5$r = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry text-neutral-600 truncate mt-0.5 flex items-center gap-1"><img class="w-2.5 h-2.5 object-contain shrink-0"><span class=truncate>`), _tmpl$6$h = /* @__PURE__ */ template(`<span class="type-telemetry text-neutral-400 font-sans shrink-0 hover:text-neutral-600">+`), _tmpl$7$6 = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry text-neutral-500 truncate mt-0.5">`), _tmpl$8$4 = /* @__PURE__ */ template(`<span class="type-telemetry font-telemetry text-neutral-400 truncate mt-0.5">`);
 function ProfileMenuItem(props) {
   const sortedIdentities = () => getSortedIdentities(props.profile?.identities_json);
@@ -23357,18 +23710,11 @@ function ProfileMenuList(props) {
   })();
 }
 delegateEvents(["keydown", "click"]);
-var _tmpl$$1N = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="p-1.5 bg-neutral-200/50 backdrop-blur-xl ring-1 ring-black/5 rounded-[1.25rem] shadow-[0_24px_56px_-12px_rgba(0,0,0,0.15)] animate-in slide-in-from-top-1 fade-in duration-200"><div>`), _tmpl$2$1a = /* @__PURE__ */ template(`<div class=p-3.5>`);
+var _tmpl$$1N = /* @__PURE__ */ template(`<div data-overlay-chrome=true class="p-1.5 bg-neutral-200/50 backdrop-blur-xl ring-1 ring-black/5 rounded-[1.25rem] shadow-[0_24px_56px_-12px_rgba(0,0,0,0.15)] animate-in slide-in-from-top-1 fade-in duration-200"><div>`), _tmpl$2$1a = /* @__PURE__ */ template(`<div class="max-h-[min(650px,calc(100vh-140px))] overflow-y-auto overscroll-contain p-3.5">`);
 function ProfilePopoverContent(props) {
   const currentProfileData = () => {
-    const p = layoutStore.profiles.find((item) => item.id === props.ctrl.editingProfileId());
-    if (!p) return void 0;
-    return {
-      ...p,
-      is_ephemeral: !!p.is_ephemeral,
-      proxy_server: p.proxy_server || "",
-      user_agent: p.user_agent || "",
-      identities_json: p.identities_json
-    };
+    const profile = layoutStore.profiles.find((item) => item.id === props.ctrl.editingProfileId());
+    return profile ? draftFromProfile(profile) : void 0;
   };
   return (() => {
     var _el$ = _tmpl$$1N(), _el$2 = _el$.firstChild;
@@ -23382,6 +23728,12 @@ function ProfilePopoverContent(props) {
           insert(_el$3, createComponent(ProfileForm, {
             get initialData() {
               return currentProfileData();
+            },
+            get saving() {
+              return props.ctrl.saving();
+            },
+            get error() {
+              return props.ctrl.error();
             },
             get onSave() {
               return props.ctrl.handleSaveProfile;
@@ -25353,7 +25705,7 @@ function SupportClusterHoverStack(props) {
   })();
 }
 delegateEvents(["click"]);
-var _tmpl$$1v = /* @__PURE__ */ template(`<button class="flex items-center justify-center w-[40px] h-[40px] rounded-2xl bg-white border border-neutral-200/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1px_2px_rgba(0,0,0,0.05)] transition-all duration-300 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 active:scale-[0.92] cursor-pointer"><svg width=18 height=18 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round class="transition-transform duration-500 group-hover/settings:rotate-45"><circle cx=12 cy=12 r=3></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">`), _tmpl$2$Z = /* @__PURE__ */ template(`<div id=support-cluster data-overlay-chrome class="absolute bottom-2 left-2 z-[120] pointer-events-auto flex flex-col-reverse group/cluster"style=-webkit-app-region:no-drag><div class="relative z-30 group/settings"></div><div class="relative z-30">`);
+var _tmpl$$1v = /* @__PURE__ */ template(`<button aria-label=Settings aria-haspopup=dialog class="flex items-center justify-center w-[40px] h-[40px] rounded-2xl bg-white border border-neutral-200/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1px_2px_rgba(0,0,0,0.05)] transition-all duration-300 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 active:scale-[0.92] cursor-pointer"><svg width=18 height=18 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round class="transition-transform duration-500 group-hover/settings:rotate-45"><circle cx=12 cy=12 r=3></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">`), _tmpl$2$Z = /* @__PURE__ */ template(`<div id=support-cluster data-overlay-chrome class="absolute bottom-2 left-2 z-[120] pointer-events-auto flex flex-col-reverse group/cluster"style=-webkit-app-region:no-drag><div class="relative z-30 group/settings"></div><div class="relative z-30">`);
 function SupportCluster(props) {
   const handleOpenSettings = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -25401,6 +25753,7 @@ function SupportCluster(props) {
         get children() {
           var _el$3 = _tmpl$$1v();
           _el$3.$$click = handleOpenSettings;
+          createRenderEffect(() => setAttribute(_el$3, "aria-expanded", layoutStore.showSettings));
           return _el$3;
         }
       }));
@@ -28900,11 +29253,11 @@ function ReaderModeModal() {
   });
 }
 delegateEvents(["click"]);
-const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-VMfLAxrZ.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
-const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-x_vjdptd.js"), true ? [] : void 0, import.meta.url));
-const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-ag8zzbFw.js"), true ? [] : void 0, import.meta.url));
-const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-DTVVplM7.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
-const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-D6LHUUmr.js"), true ? [] : void 0, import.meta.url));
+const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-BipJaPHN.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
+const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-Byoo5921.js"), true ? [] : void 0, import.meta.url));
+const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-D2ZMOZB3.js"), true ? [] : void 0, import.meta.url));
+const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-CHpZ0woI.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
+const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-Q9vfgdkK.js"), true ? [] : void 0, import.meta.url));
 const DirectorStudioModal = () => null;
 function AppModals(props) {
   const handleConfirmCascade = async () => {
@@ -39236,18 +39589,18 @@ if (root) {
   console.error("Root element #root not found!");
 }
 export {
-  AppIcon as A,
-  activeShortcuts as B,
-  isMacPlatform as C,
+  isMacPlatform as A,
+  saveShortcut as B,
+  spread as C,
   DEFAULT_SHORTCUTS as D,
-  saveShortcut as E,
+  useProfileEditor as E,
   For as F,
   onCleanup as G,
   ExtensionsTab as H,
   style as I,
-  use as J,
-  Portal as K,
-  createMemo as L,
+  Portal as J,
+  createMemo as K,
+  use as L,
   Match as M,
   DoubleBezel as N,
   ModalShell as O,
@@ -39270,17 +39623,17 @@ export {
   setAttribute as k,
   layoutStore as l,
   memo as m,
-  createEffect as n,
+  addEventListener as n,
   onMount as o,
-  frecencyEngine as p,
-  getAppNameFromUrl as q,
-  addEventListener as r,
+  profileSummary as p,
+  getProviderDomain as q,
+  canSwitchProfile as r,
   setStyleProperty as s,
   template as t,
   updateStore as u,
-  getProviderDomain as v,
-  canSwitchProfile as w,
-  getSortedIdentities as x,
-  canCreateProfile as y,
-  setActiveShortcuts as z
+  getSortedIdentities as v,
+  scanProfileIdentities as w,
+  draftFromProfile as x,
+  setActiveShortcuts as y,
+  activeShortcuts as z
 };

@@ -1,5 +1,36 @@
 [
   {
+    "version": "1.5.1",
+    "tag": "v1.5.1",
+    "title": "A Single Settings Window & Google Sign-In That Works",
+    "publishedAt": "2026-12-15",
+    "categories": [
+      {
+        "category": "Improvements",
+        "items": [
+          {
+            "title": "Settings",
+            "description": "Client profiles, proxy and account settings now open in one wide window with a clear side menu, so setup is easier to find and every profile change saves from the same place."
+          },
+          {
+            "title": "Google sign-in",
+            "description": "Sign in with Google now works inside the app. The browser says what it really is instead of pretending to be Chrome, so Google serves its sign-in page in the app window instead of refusing it."
+          }
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "Settings",
+        "description": "Client profiles, proxy and account settings now open in one wide window with a clear side menu, so setup is easier to find and every profile change saves from the same place."
+      },
+      {
+        "title": "Google sign-in",
+        "description": "Sign in with Google now works inside the app. The browser says what it really is instead of pretending to be Chrome, so Google serves its sign-in page in the app window instead of refusing it."
+      }
+    ]
+  },
+  {
     "version": "1.5.0",
     "tag": "v1.5.0",
     "title": "Power-Ups, Per-Client Ad Blocking & Quieter Chrome",
