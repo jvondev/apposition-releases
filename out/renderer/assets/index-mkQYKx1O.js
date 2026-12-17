@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-BipJaPHN.js","./UniversalActivationCard-3uj9_kkv.js","./PaywallPopover-CHpZ0woI.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-DjhTpNi3.js","./UniversalActivationCard-DKxzBF4X.js","./PaywallPopover-DUFj5Uar.js"])))=>i.map(i=>d[i]);
 const sharedConfig = {
   context: void 0,
   registry: void 0,
@@ -4419,6 +4419,63 @@ async function sendFeedbackEnvelope(submission, dsn, customFetch) {
     };
   }
 }
+const row = (locale, timezone, extra) => ({
+  locale,
+  timezone,
+  languages: extra ? [locale, `${extra};q=0.9`] : [locale, `${locale.split("-")[0]};q=0.9`]
+});
+({
+  US: row("en-US", "America/New_York"),
+  CA: row("en-CA", "America/Toronto"),
+  GB: row("en-GB", "Europe/London"),
+  IE: row("en-IE", "Europe/Dublin"),
+  AU: row("en-AU", "Australia/Sydney"),
+  NZ: row("en-NZ", "Pacific/Auckland"),
+  DE: row("de-DE", "Europe/Berlin"),
+  AT: row("de-AT", "Europe/Vienna"),
+  CH: row("de-CH", "Europe/Zurich"),
+  FR: row("fr-FR", "Europe/Paris"),
+  BE: row("nl-BE", "Europe/Brussels", "fr-BE"),
+  NL: row("nl-NL", "Europe/Amsterdam"),
+  ES: row("es-ES", "Europe/Madrid"),
+  PT: row("pt-PT", "Europe/Lisbon"),
+  IT: row("it-IT", "Europe/Rome"),
+  PL: row("pl-PL", "Europe/Warsaw"),
+  CZ: row("cs-CZ", "Europe/Prague"),
+  SK: row("sk-SK", "Europe/Bratislava"),
+  HU: row("hu-HU", "Europe/Budapest"),
+  RO: row("ro-RO", "Europe/Bucharest"),
+  SE: row("sv-SE", "Europe/Stockholm"),
+  NO: row("nb-NO", "Europe/Oslo"),
+  DK: row("da-DK", "Europe/Copenhagen"),
+  FI: row("fi-FI", "Europe/Helsinki"),
+  UA: row("uk-UA", "Europe/Kyiv", "ru-UA"),
+  TR: row("tr-TR", "Europe/Istanbul"),
+  IL: row("he-IL", "Asia/Jerusalem"),
+  AE: row("ar-AE", "Asia/Dubai", "en-AE"),
+  SA: row("ar-SA", "Asia/Riyadh"),
+  EG: row("ar-EG", "Africa/Cairo"),
+  ZA: row("en-ZA", "Africa/Johannesburg"),
+  NG: row("en-NG", "Africa/Lagos"),
+  KE: row("en-KE", "Africa/Nairobi"),
+  IN: row("en-IN", "Asia/Kolkata"),
+  SG: row("en-SG", "Asia/Singapore"),
+  MY: row("ms-MY", "Asia/Kuala_Lumpur", "en-MY"),
+  ID: row("id-ID", "Asia/Jakarta"),
+  TH: row("th-TH", "Asia/Bangkok"),
+  VN: row("vi-VN", "Asia/Ho_Chi_Minh"),
+  PH: row("en-PH", "Asia/Manila"),
+  JP: row("ja-JP", "Asia/Tokyo"),
+  KR: row("ko-KR", "Asia/Seoul"),
+  CN: row("zh-CN", "Asia/Shanghai"),
+  HK: row("zh-HK", "Asia/Hong_Kong", "en-HK"),
+  TW: row("zh-TW", "Asia/Taipei"),
+  BR: row("pt-BR", "America/Sao_Paulo"),
+  MX: row("es-MX", "America/Mexico_City"),
+  AR: row("es-AR", "America/Argentina/Buenos_Aires"),
+  CL: row("es-CL", "America/Santiago"),
+  CO: row("es-CO", "America/Bogota")
+});
 function findSpatialTargetPane(activeId, dir, treeOverride) {
   const tree = {
     rootId: layoutStore.rootId ? asPaneId(layoutStore.rootId) : null,
@@ -5056,6 +5113,11 @@ class AirspaceCoordinator {
   scheduledRaf = 0;
   settlementTimers = [];
   continuousRaf = 0;
+  constructor() {
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", () => this.syncAll(true));
+    }
+  }
   register(paneId, getContainerRef, getUrl) {
     this.panes.set(paneId, { paneId, getContainerRef, getUrl });
     this.scheduleSync();
@@ -5146,13 +5208,13 @@ class AirspaceCoordinator {
     window.api?.view?.setBounds(paneId, bounds);
   }
   /** Batched atomic view synchronization eliminating sequential Direct3D swapchain stalls. */
-  syncAll() {
+  syncAll(force = false) {
     const batch2 = {};
     let hasChanges = false;
     for (const paneId of this.panes.keys()) {
       const reg = this.panes.get(paneId);
       const bounds = this.computeBounds(paneId);
-      if (reg?.lastBounds && reg.lastBounds.x === bounds.x && reg.lastBounds.y === bounds.y && reg.lastBounds.width === bounds.width && reg.lastBounds.height === bounds.height) continue;
+      if (!force && reg?.lastBounds && reg.lastBounds.x === bounds.x && reg.lastBounds.y === bounds.y && reg.lastBounds.width === bounds.width && reg.lastBounds.height === bounds.height) continue;
       if (reg) reg.lastBounds = bounds;
       batch2[paneId] = bounds;
       hasChanges = true;
@@ -29253,11 +29315,11 @@ function ReaderModeModal() {
   });
 }
 delegateEvents(["click"]);
-const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-BipJaPHN.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
-const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-Byoo5921.js"), true ? [] : void 0, import.meta.url));
-const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-D2ZMOZB3.js"), true ? [] : void 0, import.meta.url));
-const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-CHpZ0woI.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
-const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-Q9vfgdkK.js"), true ? [] : void 0, import.meta.url));
+const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-DjhTpNi3.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
+const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-CRcGYf68.js"), true ? [] : void 0, import.meta.url));
+const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-BP5k1zTB.js"), true ? [] : void 0, import.meta.url));
+const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-DUFj5Uar.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
+const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-D8ZT6_bH.js"), true ? [] : void 0, import.meta.url));
 const DirectorStudioModal = () => null;
 function AppModals(props) {
   const handleConfirmCascade = async () => {
@@ -31911,13 +31973,13 @@ function PrivacyQuarantineNotice(props) {
         get each() {
           return props.rows;
         },
-        children: (row) => (() => {
+        children: (row2) => (() => {
           var _el$3 = _tmpl$2$v(), _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$6 = _el$5.nextSibling, _el$7 = _el$4.nextSibling;
-          insert(_el$5, () => row.title);
-          _el$7.$$click = () => void retry(row.packId);
-          insert(_el$7, () => busy() === row.packId ? "Checking" : "Try again");
+          insert(_el$5, () => row2.title);
+          _el$7.$$click = () => void retry(row2.packId);
+          insert(_el$7, () => busy() === row2.packId ? "Checking" : "Try again");
           createRenderEffect((_p$) => {
-            var _v$ = row.reason, _v$2 = busy() !== null;
+            var _v$ = row2.reason, _v$2 = busy() !== null;
             _v$ !== _p$.e && setAttribute(_el$6, "title", _p$.e = _v$);
             _v$2 !== _p$.t && (_el$7.disabled = _p$.t = _v$2);
             return _p$;
@@ -31994,8 +32056,8 @@ function buildDiagnostics(state2) {
   }
   if (state2.quarantined.length > 0) {
     lines.push("Switched off on this device:");
-    for (const row of state2.quarantined) {
-      lines.push(`  ${row.title} (${row.packId}): ${row.reason || "self-check failed"}`);
+    for (const row2 of state2.quarantined) {
+      lines.push(`  ${row2.title} (${row2.packId}): ${row2.reason || "self-check failed"}`);
     }
   }
   if (state2.update) lines.push(`Protection data: ${state2.update.version}`);

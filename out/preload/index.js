@@ -2,6 +2,7 @@
 const electron = require("electron");
 const preload = require("@electron-toolkit/preload");
 const path = require("path");
+require("./chunks/geo-B-L3UPPc.js");
 function asPaneId(id) {
   return id;
 }
@@ -1541,6 +1542,9 @@ electron.ipcRenderer.on("app:dynamic-media-status", (_e, data) => {
 });
 electron.ipcRenderer.on("app:window-restored", () => {
   window.dispatchEvent(new CustomEvent("app:window-restored"));
+});
+electron.ipcRenderer.on("pane.request-bounds", (_e, paneId) => {
+  window.dispatchEvent(new CustomEvent("pane.force-sync-bounds", { detail: paneId }));
 });
 if (process.contextIsolated) {
   try {

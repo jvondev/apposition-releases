@@ -1,5 +1,6 @@
 "use strict";
 const electron = require("electron");
+require("./chunks/geo-B-L3UPPc.js");
 const SENSITIVE_KEYWORDS = /password|passcode|token|pin|secret|cvv|cvc|cardnumber|ssn/i;
 const SENSITIVE_AUTOCOMPLETE = ["current-password", "new-password", "cc-number", "cc-csc", "one-time-code"];
 function isSensitiveField(type, name, autocomplete, placeholder, ariaLabel) {
