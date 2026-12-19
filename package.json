@@ -1,6 +1,6 @@
 {
   "name": "apposition",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "A smart digital workspace to organize web apps, accounts, and tasks in one place.",
   "main": "./out/main/index.js",
   "author": "jvondev <jvondev@users.noreply.github.com>",
@@ -42,6 +42,8 @@
     "director:diff": "node scripts/director/cli.mjs --diff",
     "director:proxy": "node scripts/director/cli.mjs --proxy",
     "dev": "electron-vite dev",
+    "dev:real": "node scripts/dev-real.mjs",
+    "dev:real:keep": "node scripts/dev-real.mjs --keep",
     "dev:gatekeep": "cross-env FORCE_GATEKEEP=1 electron-vite dev",
     "dev:web": "pnpm --filter web dev",
     "dev:app:web": "vite -c vite.app.config.ts",

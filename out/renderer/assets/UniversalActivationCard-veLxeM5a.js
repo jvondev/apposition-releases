@@ -1,4 +1,4 @@
-import { j as createSignal, G as onCleanup, h as setLayoutStore, Q as pluginStore, g as syncOverlayFocus, n as addEventListener, a as insert, c as createComponent, b as Show, m as memo, L as use, k as setAttribute, d as createRenderEffect, e as className, t as template, f as delegateEvents } from "./index-mkQYKx1O.js";
+import { j as createSignal, G as onCleanup, h as setLayoutStore, Q as pluginStore, g as syncOverlayFocus, n as addEventListener, a as insert, c as createComponent, b as Show, m as memo, L as use, k as setAttribute, d as createRenderEffect, e as className, t as template, f as delegateEvents } from "./index-YtQU24M6.js";
 function sanitizeLicenseKey(rawKey) {
   if (!rawKey) return "";
   return rawKey.replace(/^[\uFEFF\xA0\s"']+|[\uFEFF\xA0\s"']+$/g, "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();

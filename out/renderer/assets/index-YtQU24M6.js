@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-DjhTpNi3.js","./UniversalActivationCard-DKxzBF4X.js","./PaywallPopover-DUFj5Uar.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SettingsPopover-D4b2G7eg.js","./UniversalActivationCard-veLxeM5a.js","./PaywallPopover-1bODXR0H.js"])))=>i.map(i=>d[i]);
 const sharedConfig = {
   context: void 0,
   registry: void 0,
@@ -29315,11 +29315,11 @@ function ReaderModeModal() {
   });
 }
 delegateEvents(["click"]);
-const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-DjhTpNi3.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
-const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-CRcGYf68.js"), true ? [] : void 0, import.meta.url));
-const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-BP5k1zTB.js"), true ? [] : void 0, import.meta.url));
-const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-DUFj5Uar.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
-const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-D8ZT6_bH.js"), true ? [] : void 0, import.meta.url));
+const SettingsPopover = lazy(() => __vitePreload(() => import("./SettingsPopover-D4b2G7eg.js"), true ? __vite__mapDeps([0,1]) : void 0, import.meta.url));
+const ChangelogPopover = lazy(() => __vitePreload(() => import("./ChangelogPopover-BVhMtg5J.js"), true ? [] : void 0, import.meta.url));
+const WhatsNewModal = lazy(() => __vitePreload(() => import("./WhatsNewModal-JCVsvg-m.js"), true ? [] : void 0, import.meta.url));
+const PaywallPopover = lazy(() => __vitePreload(() => import("./PaywallPopover-1bODXR0H.js"), true ? __vite__mapDeps([2,1]) : void 0, import.meta.url));
+const FeedbackModal = lazy(() => __vitePreload(() => import("./FeedbackModal-Bt1UP4rl.js"), true ? [] : void 0, import.meta.url));
 const DirectorStudioModal = () => null;
 function AppModals(props) {
   const handleConfirmCascade = async () => {

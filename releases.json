@@ -1,5 +1,31 @@
 [
   {
+    "version": "1.5.3",
+    "tag": "v1.5.3",
+    "title": "Google Sign-In That Stays Signed In, a Page Shutter That Lifts on Time & a Shield That Leaves Logins Alone",
+    "publishedAt": "2026-12-19",
+    "categories": [
+      {
+        "category": "Bug Fixes",
+        "items": [
+          {
+            "title": "Sign-in windows",
+            "description": "A profile that Google has already flagged now repairs itself in every sign-in window, not only in page panes, so \"this browser or app may not be secure\" no longer sticks forever."
+          },
+          {
+            "title": "Page shutter",
+            "description": "The cover over a page that is opening now lifts as soon as the new page is parsed, so a slow site no longer holds a blank shutter until every image and tracker has finished."
+          },
+          {
+            "title": "Sign-in on sites that use a separate login server",
+            "description": "Signing in with Google on sites like Apify now finishes and stays signed in. The tracker shield had treated the site's own login server as a third party and removed its sign-in cookie, so the session was thrown away a second after it was created."
+          }
+        ]
+      }
+    ],
+    "highlights": []
+  },
+  {
     "version": "1.5.2",
     "tag": "v1.5.2",
     "title": "Panes That Always Paint, a Sign-In Window That Recovers & a Computer of Its Own per Client",
