@@ -1,6 +1,6 @@
 {
   "name": "apposition",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "A smart digital workspace to organize web apps, accounts, and tasks in one place.",
   "main": "./out/main/index.js",
   "author": "jvondev <jvondev@users.noreply.github.com>",
@@ -55,7 +55,10 @@
     "build:win:dev": "npm run rebuild && npm run build && electron-builder --win -c electron-builder.dev.yml -c.npmRebuild=false",
     "build:win:prod": "npm run rebuild && npm run build && electron-builder --win -c electron-builder.yml -c.npmRebuild=false",
     "build:mac": "npm run rebuild && npm run build && electron-builder --mac -c.npmRebuild=false",
-    "build:linux": "npm run rebuild && npm run build && electron-builder --linux -c.npmRebuild=false"
+    "build:linux": "npm run rebuild && npm run build && electron-builder --linux -c.npmRebuild=false",
+    "solid2:inventory": "node scripts/solid2/inventory.mjs",
+    "solid2:verify": "node scripts/solid2/verify-deps.mjs",
+    "solid2:electron-smoke": "node scripts/solid2/electron-smoke.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.1",
@@ -66,10 +69,27 @@
     "@trpc/server": "^11.18.0",
     "better-sqlite3": "^13.0.3",
     "gsap": "^3.15.0",
-    "lucide-solid": "^0.473.0",
-    "solid-js": "^1.9.0",
+    "solid-js": "^2.0.5",
     "velopack": "1.2.110-ge826545",
-    "zod": "^4.6.2"
+    "zod": "^4.6.2",
+    "@kobalte/core": "^2.1.1",
+    "class-variance-authority": "latest",
+    "solid-sonner": "^1.0.0",
+    "@tanstack/virtual-core": "latest",
+    "d3-array": "latest",
+    "d3-scale": "latest",
+    "d3-shape": "latest",
+    "d3-hierarchy": "latest",
+    "d3-sankey": "latest",
+    "@paper-design/shaders": "latest",
+    "marked": "latest",
+    "marked-cjk-friendly": "latest",
+    "mermaid": "latest",
+    "katex": "latest",
+    "@speed-highlight/core": "latest",
+    "qrcode": "latest",
+    "@fontsource-variable/inter": "latest",
+    "@solidjs/web": "^2.0.5"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "^2.0.0",
@@ -83,7 +103,7 @@
     "cross-env": "^10.1.0",
     "electron": "44.0.0",
     "electron-builder": "^24.13.3",
-    "electron-vite": "^2.3.0",
+    "electron-vite": "^6.0.0",
     "fast-check": "^4.9.0",
     "jimp": "^1.6.1",
     "jsdom": "^29.1.1",
@@ -92,8 +112,18 @@
     "prettier": "^3.3.2",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.5.0",
-    "vite": "^6.0.0",
-    "vite-plugin-solid": "^2.10.0",
-    "vitest": "^4.1.10"
-  }
+    "vite": "^8.4.4",
+    "vitest": "^4.1.10",
+    "@types/d3-array": "^3.2.1",
+    "@types/d3-scale": "^4.0.8",
+    "@types/d3-shape": "^3.1.6",
+    "@types/d3-hierarchy": "^3.1.7",
+    "@types/d3-sankey": "^0.12.3",
+    "@types/qrcode": "^1.5.5",
+    "@solidjs/vite-plugin": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "packageManager": "pnpm@12.29.0"
 }

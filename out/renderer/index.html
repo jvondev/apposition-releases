@@ -1,17 +1,32 @@
 <!doctype html>
-<html>
+<html class="light" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <title>Apposition</title>
+    <script>
+      (() => {
+        try {
+          const mode = localStorage.getItem("apposition:theme");
+          const prefersDark =
+            mode === "system" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const dark = mode === "dark" || prefersDark;
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.classList.toggle("light", !dark);
+          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {}
+      })();
+    </script>
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: http:; script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: http:; worker-src * 'self' blob: data: https: http:; child-src * 'self' blob: data: https: http:; frame-src * 'self' blob: data: https: http:; connect-src * 'self' data: blob: https: http: ws: wss:; style-src * 'self' 'unsafe-inline' https: http:; font-src * 'self' data: blob: https: http:; img-src * 'self' data: blob: https: http:; media-src * 'self' data: blob: https: http:;"
     />
-    <script type="module" crossorigin src="./assets/index-YtQU24M6.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C2bVn0H0.css">
+    <script type="module" crossorigin src="./assets/index-BGPjesaK.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dka0v2ze.css">
   </head>
   <body
-    class="bg-transparent overflow-hidden text-neutral-900 antialiased font-sans"
+    class="bg-transparent overflow-hidden text-content-primary antialiased font-sans"
   >
     <div id="root"></div>
     <script>
@@ -48,6 +63,6 @@
           }
         };
       }
-    </script>
+    </script>
   </body>
 </html>
