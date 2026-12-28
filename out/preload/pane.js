@@ -1,5 +1,7 @@
 let electron = require("electron");
-require("./chunks/src-bApWszuw.js");
+const require_src = require("./chunks/src-Cr9SEMwN.js");
+require("./chunks/src-C3H6Fsin.js");
+const require_agentKernel = require("./chunks/agentKernel-DV73jyHy.js");
 // packages/core/src/shadow/invariants.ts
 var SENSITIVE_KEYWORDS = /password|passcode|token|pin|secret|cvv|cvc|cardnumber|ssn/i;
 var SENSITIVE_AUTOCOMPLETE = [
@@ -137,20 +139,36 @@ function serializeShadowState(doc = document, win = window, observedScrollers) {
 	};
 }
 // packages/core/src/shadow/rehydrator.ts
-function findElement(form, doc) {
+function findShadowElement(form, doc) {
 	if (form.id) {
 		const el = doc.getElementById(form.id);
 		if (el) return el;
 	}
-	if (form.name) {
+	if (form.name) try {
 		const el = doc.querySelector(`[name="${safeCssEscape(form.name)}"]`);
 		if (el) return el;
-	}
+	} catch {}
 	if (form.selector) try {
 		const el = doc.querySelector(form.selector);
 		if (el) return el;
 	} catch {}
 	return null;
+}
+function nativeSetValue(el, value) {
+	try {
+		const tag = el.tagName;
+		const proto = tag === "TEXTAREA" ? HTMLTextAreaElement.prototype : tag === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+		const desc = Object.getOwnPropertyDescriptor(proto, "value");
+		if (desc?.set) desc.set.call(el, value);
+		else el.value = value;
+	} catch {
+		try {
+			el.value = value;
+		} catch {}
+	}
+	if (el.value !== value) try {
+		el.value = value;
+	} catch {}
 }
 function dispatchInputEvents(el) {
 	try {
@@ -164,27 +182,35 @@ function dispatchInputEvents(el) {
 		}));
 	} catch {}
 }
+function stripTags(html) {
+	return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+function normalizeText(value) {
+	return (value || "").replace(/\s+/g, " ").trim();
+}
 function rehydrateShadowState(snapshot, doc = document, win = window) {
 	if (!snapshot) return false;
 	for (const form of snapshot.forms) {
-		const el = findElement(form, doc);
+		const el = findShadowElement(form, doc);
 		if (!el) continue;
 		if (form.type === "checkbox" || form.type === "radio") {
 			const input = el;
-			if (typeof form.checked === "boolean") {
+			if (typeof form.checked === "boolean" && input.checked !== form.checked) {
 				input.checked = form.checked;
-				dispatchInputEvents(input);
-			}
-		} else if (form.type === "textarea" || form.type === "select" || el.tagName === "INPUT") {
-			const input = el;
-			if (form.value !== void 0) {
-				input.value = form.value;
 				dispatchInputEvents(input);
 			}
 		} else if (form.type === "contenteditable") {
 			if (form.value && typeof form.value === "string") {
-				el.innerHTML = form.value;
-				dispatchInputEvents(el);
+				if (normalizeText(el.textContent || "") !== stripTags(form.value)) {
+					el.innerHTML = form.value;
+					dispatchInputEvents(el);
+				}
+			}
+		} else if (form.type === "textarea" || form.type === "select" || el.tagName === "INPUT") {
+			const input = el;
+			if (form.value !== void 0 && String(input.value) !== String(form.value)) {
+				nativeSetValue(input, String(form.value));
+				dispatchInputEvents(input);
 			}
 		}
 	}
@@ -203,12 +229,131 @@ function rehydrateShadowState(snapshot, doc = document, win = window) {
 		});
 	} catch {}
 	if (snapshot.activeElement) try {
-		const el = doc.querySelector(snapshot.activeElement.selector);
+		const el = findShadowElement({ selector: snapshot.activeElement.selector }, doc);
 		if (el && typeof el.focus === "function") {
 			el.focus();
 			if ("setSelectionRange" in el && typeof snapshot.activeElement.selectionStart === "number" && typeof snapshot.activeElement.selectionEnd === "number") el.setSelectionRange(snapshot.activeElement.selectionStart, snapshot.activeElement.selectionEnd);
 		}
 	} catch {}
+	return true;
+}
+function verifyShadowState(snapshot, doc = document) {
+	const forms = Array.isArray(snapshot?.forms) ? snapshot.forms : [];
+	const missing = [];
+	let verified = 0;
+	for (const form of forms) {
+		const el = findShadowElement(form, doc);
+		const label = String(form.name || form.id || form.selector || "field").slice(0, 120);
+		if (!el) {
+			missing.push(label);
+			continue;
+		}
+		let ok = false;
+		if (form.type === "checkbox" || form.type === "radio") ok = typeof form.checked !== "boolean" || el.checked === form.checked;
+		else if (form.type === "contenteditable") {
+			const expected = stripTags(String(form.value ?? ""));
+			ok = normalizeText(el.textContent || "") === expected || el.innerHTML === form.value;
+		} else ok = String(el.value) === String(form.value ?? "");
+		if (ok) verified++;
+		else missing.push(label);
+	}
+	return {
+		total: forms.length,
+		verified,
+		missing: missing.slice(0, 50)
+	};
+}
+var MAX_RESUME_VALUE_BYTES = 16384;
+var SENSITIVE_STORAGE_KEY = /password|passcode|token|secret|csrf|jwt|bearer|cookie|cardnumber|cvv|cvc|ssn|one-time|otp/i;
+function isSensitiveResumeKey(key) {
+	return SENSITIVE_STORAGE_KEY.test(key);
+}
+function utf8Bytes(value) {
+	if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(value).length;
+	return value.length * 2;
+}
+function cleanJsonValue(value, depth = 0) {
+	if (depth > 4) return void 0;
+	if (value === null || typeof value === "boolean" || typeof value === "string") return typeof value === "string" ? value.slice(0, 2048) : value;
+	if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
+	if (Array.isArray(value)) return value.slice(0, 64).map((item) => cleanJsonValue(item, depth + 1)).filter((item) => item !== void 0);
+	if (typeof value === "object") {
+		const out = {};
+		for (const [key, entry] of Object.entries(value).slice(0, 64)) {
+			if (isSensitiveResumeKey(key)) continue;
+			const cleaned = cleanJsonValue(entry, depth + 1);
+			if (cleaned !== void 0) out[key.slice(0, 128)] = cleaned;
+		}
+		return out;
+	}
+}
+function sanitizeResumeState(raw) {
+	if (!raw || typeof raw !== "object") return void 0;
+	const candidate = raw;
+	if (typeof candidate.url !== "string" || !candidate.url.trim()) return void 0;
+	const storage = [];
+	let totalBytes = 0;
+	if (Array.isArray(candidate.sessionStorage)) for (const item of candidate.sessionStorage) {
+		if (!item || typeof item !== "object") continue;
+		const key = String(item.key ?? "");
+		const value = String(item.value ?? "");
+		if (!key || key.length > 256 || isSensitiveResumeKey(key)) continue;
+		const bytes = utf8Bytes(key) + utf8Bytes(value);
+		if (bytes > 16384 || totalBytes + bytes > 65536) continue;
+		storage.push({
+			key,
+			value: value.slice(0, MAX_RESUME_VALUE_BYTES)
+		});
+		totalBytes += bytes;
+		if (storage.length >= 200) break;
+	}
+	const media = [];
+	if (Array.isArray(candidate.media)) for (const item of candidate.media) {
+		if (!item || typeof item !== "object") continue;
+		const entry = item;
+		const index = Math.floor(Number(entry.index));
+		const currentTime = Number(entry.currentTime);
+		if (!Number.isFinite(index) || index < 0 || !Number.isFinite(currentTime) || currentTime < 0) continue;
+		media.push({
+			index,
+			currentTime,
+			paused: Boolean(entry.paused)
+		});
+		if (media.length >= 24) break;
+	}
+	const historyState = cleanJsonValue(candidate.historyState);
+	return {
+		version: 2,
+		url: candidate.url.slice(0, 4096),
+		sessionStorage: storage,
+		...typeof candidate.windowName === "string" && candidate.windowName ? { windowName: candidate.windowName.slice(0, 256) } : {},
+		...historyState !== void 0 ? { historyState } : {},
+		media,
+		capturedAt: typeof candidate.capturedAt === "number" && Number.isFinite(candidate.capturedAt) && candidate.capturedAt > 0 ? Math.floor(candidate.capturedAt) : Date.now()
+	};
+}
+function validateResumeState(raw) {
+	if (!raw || typeof raw !== "object") return false;
+	const state = raw;
+	if (state.version !== 2) return false;
+	if (typeof state.url !== "string" || !state.url || state.url.length > 4096) return false;
+	if (!Array.isArray(state.sessionStorage) || state.sessionStorage.length > 200) return false;
+	if (!Array.isArray(state.media) || state.media.length > 24) return false;
+	if (!Number.isFinite(state.capturedAt) || (state.capturedAt ?? 0) <= 0) return false;
+	if (state.windowName !== void 0 && (typeof state.windowName !== "string" || state.windowName.length > 256)) return false;
+	let total = 0;
+	for (const entry of state.sessionStorage) {
+		if (!entry || typeof entry.key !== "string" || typeof entry.value !== "string") return false;
+		if (!entry.key || entry.key.length > 256 || isSensitiveResumeKey(entry.key)) return false;
+		const bytes = utf8Bytes(entry.key) + utf8Bytes(entry.value);
+		if (bytes > 16384) return false;
+		total += bytes;
+		if (total > 65536) return false;
+	}
+	for (const entry of state.media) {
+		if (!entry || !Number.isFinite(entry.index) || entry.index < 0) return false;
+		if (!Number.isFinite(entry.currentTime) || entry.currentTime < 0) return false;
+	}
 	return true;
 }
 // src/preload/continuity/mediaContinuity.ts
@@ -431,6 +576,9 @@ function evaluateMediaStatus() {
 			hasWebRtc: false
 		};
 	}
+}
+function getMediaActivitySnapshot() {
+	return evaluateMediaStatus();
 }
 function scheduleReport(immediate = false) {
 	const checkAndEmit = () => {
@@ -1034,6 +1182,436 @@ function initShadowStateVault() {
 		} catch {}
 	});
 }
+// src/preload/continuity/sleepTrackerSource.ts
+var TRACKER_SOURCE = `(function(){
+  if (window.__apSleepTracker) return;
+  window.__apSleepTracker = true;
+  var now = function(){ return Date.now(); };
+  var net = { req: 0, sock: 0, up: 0, msgs: [], bgEvents: 0, lastBg: 0, hiddenAt: 0, title: 0, favicon: 0, notif: 0, beforeUnload: false };
+  function emit() {
+    try { document.documentElement.setAttribute("data-ap-sleep-net", JSON.stringify(net)); } catch (e) {}
+  }
+  function bg() {
+    try { if (document.visibilityState === "hidden") { net.bgEvents++; net.lastBg = now(); emit(); } } catch (e) {}
+  }
+  function prune() {
+    var cutoff = now() - 60000;
+    while (net.msgs.length && net.msgs[0] < cutoff) net.msgs.shift();
+  }
+  function markMsg() { net.msgs.push(now()); prune(); bg(); }
+  emit();
+  try {
+    var origFetch = window.fetch;
+    if (origFetch) {
+      window.fetch = function(input, init) {
+        var isForm = false;
+        try { isForm = !!(init && init.body && Object.prototype.toString.call(init.body) === "[object FormData]"); } catch (e) {}
+        net.req++; if (isForm) net.up++; emit();
+        var done = function() { net.req = Math.max(0, net.req - 1); if (isForm) net.up = Math.max(0, net.up - 1); emit(); };
+        try {
+          return origFetch.apply(this, arguments).then(function(r) { done(); return r; }, function(e) { done(); throw e; });
+        } catch (e) { done(); throw e; }
+      };
+    }
+  } catch (e) {}
+  try {
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function(body) {
+      var isForm = false;
+      try { isForm = !!(body && Object.prototype.toString.call(body) === "[object FormData]"); } catch (e) {}
+      net.req++; if (isForm) net.up++; emit();
+      var done = function() { net.req = Math.max(0, net.req - 1); if (isForm) net.up = Math.max(0, net.up - 1); emit(); };
+      this.addEventListener("loadend", done, { once: true });
+      try { return origSend.call(this, body); } catch (e) { done(); throw e; }
+    };
+  } catch (e) {}
+  try {
+    var OrigWS = window.WebSocket;
+    if (OrigWS) {
+      var WrappedWS = function(url, protocols) {
+        var ws = protocols === undefined ? new OrigWS(url) : new OrigWS(url, protocols);
+        net.sock++; emit();
+        try { ws.addEventListener("message", markMsg); } catch (e) {}
+        ws.addEventListener("close", function() { net.sock = Math.max(0, net.sock - 1); emit(); });
+        return ws;
+      };
+      WrappedWS.prototype = OrigWS.prototype;
+      ["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function(k) { WrappedWS[k] = OrigWS[k]; });
+      window.WebSocket = WrappedWS;
+    }
+  } catch (e) {}
+  try {
+    var OrigES = window.EventSource;
+    if (OrigES) {
+      var WrappedES = function(url, config) {
+        var es = new OrigES(url, config);
+        net.sock++; emit();
+        try { es.addEventListener("message", markMsg); } catch (e) {}
+        var origClose = es.close;
+        es.close = function() { net.sock = Math.max(0, net.sock - 1); emit(); return origClose.call(es); };
+        return es;
+      };
+      WrappedES.prototype = OrigES.prototype;
+      window.EventSource = WrappedES;
+    }
+  } catch (e) {}
+  try {
+    var origAdd = window.addEventListener;
+    window.addEventListener = function(type, listener, opts) {
+      if (type === "beforeunload") net.beforeUnload = true;
+      if (type === "visibilitychange") {
+        try {
+          if (document.visibilityState === "hidden") { net.hiddenAt = now(); net.bgEvents = 0; }
+          else { net.hiddenAt = 0; }
+          emit();
+        } catch (e) {}
+      }
+      return origAdd.call(this, type, listener, opts);
+    };
+  } catch (e) {}
+  try {
+    var OrigNotification = window.Notification;
+    if (OrigNotification) {
+      var WrappedNotification = function() {
+        net.notif++; bg();
+        var args = arguments;
+        var self = this;
+        if (new.target) return new (Function.prototype.bind.apply(OrigNotification, [null].concat(Array.prototype.slice.call(args))))();
+        return OrigNotification.apply(self, args);
+      };
+      WrappedNotification.prototype = OrigNotification.prototype;
+      WrappedNotification.permission = OrigNotification.permission;
+      WrappedNotification.requestPermission = function() { return OrigNotification.requestPermission.apply(OrigNotification, arguments); };
+      window.Notification = WrappedNotification;
+    }
+  } catch (e) {}
+  try {
+    var mo = new MutationObserver(function(records) {
+      for (var i = 0; i < records.length; i++) {
+        var target = records[i].target;
+        if (!target) continue;
+        if (target.nodeName === "TITLE" || (target.parentElement && target.parentElement.nodeName === "TITLE")) { net.title++; bg(); }
+        else if (target.nodeName === "LINK" && /icon/i.test(target.getAttribute("rel") || "")) { net.favicon++; bg(); }
+      }
+    });
+    mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["href", "rel"] });
+  } catch (e) {}
+  setInterval(function() { prune(); emit(); }, 1000);
+})();`;
+// src/preload/continuity/sleepInspect.ts
+var trackerInstalled = false;
+var dirtyEditables = /* @__PURE__ */ new WeakSet();
+var trackedEditables = /* @__PURE__ */ new Set();
+function installSleepTracker() {
+	if (trackerInstalled) return;
+	trackerInstalled = true;
+	try {
+		electron.webFrame.executeJavaScript(TRACKER_SOURCE).catch(() => {});
+	} catch {}
+}
+function emptyNet() {
+	return {
+		activeRequests: 0,
+		openSockets: 0,
+		uploads: 0,
+		socketMessagesPerMin: 0,
+		backgroundMs: 0,
+		backgroundEvents: 0,
+		lastBackgroundActivityMs: -1,
+		titleChanges: 0,
+		faviconChanges: 0,
+		notificationCount: 0
+	};
+}
+function readTrackedNet() {
+	try {
+		const raw = document.documentElement.getAttribute("data-ap-sleep-net");
+		if (!raw) return emptyNet();
+		const parsed = JSON.parse(raw);
+		const msgs = Array.isArray(parsed.msgs) ? parsed.msgs : [];
+		const cutoff = Date.now() - 6e4;
+		const hiddenAt = Number(parsed.hiddenAt) || 0;
+		const lastBg = Number(parsed.lastBg) || 0;
+		return {
+			activeRequests: Math.max(0, Number(parsed.req) || 0),
+			openSockets: Math.max(0, Number(parsed.sock) || 0),
+			uploads: Math.max(0, Number(parsed.up) || 0),
+			socketMessagesPerMin: msgs.filter((at) => typeof at === "number" && at >= cutoff).length,
+			backgroundMs: hiddenAt > 0 ? Math.max(0, Date.now() - hiddenAt) : 0,
+			backgroundEvents: Math.max(0, Number(parsed.bgEvents) || 0),
+			lastBackgroundActivityMs: lastBg > 0 ? Math.max(0, Date.now() - lastBg) : -1,
+			titleChanges: Math.max(0, Number(parsed.title) || 0),
+			faviconChanges: Math.max(0, Number(parsed.favicon) || 0),
+			notificationCount: Math.max(0, Number(parsed.notif) || 0)
+		};
+	} catch {
+		return emptyNet();
+	}
+}
+function isEditable(el) {
+	if (!el) return false;
+	const tag = el.tagName;
+	if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+	if (el.getAttribute("contenteditable") === "true") return true;
+	return Boolean(el.closest?.("[contenteditable='true']"));
+}
+function recordEditableInput(event) {
+	try {
+		const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
+		for (const node of path) if (node instanceof Element && (node.getAttribute("contenteditable") === "true" || node.closest?.("[contenteditable='true']"))) {
+			const editable = node.getAttribute("contenteditable") === "true" ? node : node.closest("[contenteditable='true']");
+			if (editable) {
+				dirtyEditables.add(editable);
+				trackedEditables.add(editable);
+			}
+			break;
+		}
+	} catch {}
+}
+function countDirtyFields() {
+	let dirty = 0;
+	document.querySelectorAll("input, textarea, select").forEach((el) => {
+		const type = el.type?.toLowerCase();
+		if (type === "hidden" || type === "button" || type === "submit" || type === "reset" || type === "image") return;
+		if (type === "checkbox" || type === "radio") {
+			if (el.checked !== el.defaultChecked) dirty++;
+			return;
+		}
+		if (el.tagName === "SELECT") {
+			const select = el;
+			const def = Array.from(select.options).find((o) => o.defaultSelected)?.value ?? select.options[0]?.value ?? "";
+			if (select.value !== def) dirty++;
+			return;
+		}
+		if (el.value !== el.defaultValue) dirty++;
+	});
+	for (const el of trackedEditables) {
+		if (!el.isConnected) {
+			trackedEditables.delete(el);
+			continue;
+		}
+		if (dirtyEditables.has(el) && (el.textContent || "").trim().length > 0) dirty++;
+	}
+	return dirty;
+}
+function hasPendingFile() {
+	const inputs = document.querySelectorAll("input[type='file']");
+	for (const input of Array.from(inputs)) if (input.files && input.files.length > 0) return true;
+	return false;
+}
+function collectProbeSignals(lastInputAt) {
+	const netNow = readTrackedNet();
+	const media = getMediaActivitySnapshot();
+	return {
+		url: window.location.href,
+		dirtyFields: countDirtyFields(),
+		focusedEditable: isEditable(document.activeElement),
+		fileInputPending: hasPendingFile(),
+		activeRequests: netNow.activeRequests,
+		openSockets: netNow.openSockets,
+		uploads: netNow.uploads,
+		downloads: 0,
+		audible: media.isAudible,
+		inCall: media.hasWebRtc,
+		recentInputMs: lastInputAt > 0 ? Math.max(0, Date.now() - lastInputAt) : -1,
+		unresponsive: false,
+		socketMessagesPerMin: netNow.socketMessagesPerMin,
+		backgroundMs: netNow.backgroundMs,
+		backgroundEvents: netNow.backgroundEvents,
+		lastBackgroundActivityMs: netNow.lastBackgroundActivityMs,
+		beforeUnloadPending: false,
+		titleChanges: netNow.titleChanges,
+		faviconChanges: netNow.faviconChanges,
+		notificationCount: netNow.notificationCount
+	};
+}
+// src/preload/continuity/sleepAgent.ts
+var lastInputAt = 0;
+function initSleepAgent() {
+	installSleepTracker();
+	window.addEventListener("input", (event) => {
+		lastInputAt = Date.now();
+		recordEditableInput(event);
+	}, {
+		capture: true,
+		passive: true
+	});
+	window.addEventListener("change", (event) => {
+		lastInputAt = Date.now();
+		recordEditableInput(event);
+	}, {
+		capture: true,
+		passive: true
+	});
+	window.addEventListener("keydown", () => {
+		lastInputAt = Date.now();
+	}, {
+		capture: true,
+		passive: true
+	});
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.ENABLE_TRACKER, () => installSleepTracker());
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.PROBE, (_event, reqId) => {
+		try {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.PROBE_REPLY, reqId, collectProbeSignals(lastInputAt));
+		} catch {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.PROBE_REPLY, reqId, null);
+		}
+	});
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.CAPTURE, (_event, reqId) => {
+		try {
+			const snapshot = serializeShadowState(document, window);
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.CAPTURE_REPLY, reqId, snapshot);
+		} catch {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.CAPTURE_REPLY, reqId, null);
+		}
+	});
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.REHYDRATE, async (_event, reqId, payload) => {
+		const snapshot = payload?.snapshot;
+		if (!snapshot) {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.REHYDRATE_REPLY, reqId, {
+				total: 0,
+				verified: 0,
+				missing: []
+			});
+			return;
+		}
+		rehydrateShadowState(snapshot, document, window);
+		let result = verifyShadowState(snapshot, document);
+		for (let attempt = 0; attempt < 9 && result.verified < result.total && result.total > 0; attempt++) {
+			await new Promise((resolve) => setTimeout(resolve, 260));
+			rehydrateShadowState(snapshot, document, window);
+			result = verifyShadowState(snapshot, document);
+		}
+		electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.REHYDRATE_REPLY, reqId, result);
+	});
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.VERIFY, (_event, reqId, payload) => {
+		try {
+			const snapshot = payload?.snapshot;
+			const result = snapshot ? verifyShadowState(snapshot, document) : {
+				total: 0,
+				verified: 0,
+				missing: []
+			};
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.VERIFY_REPLY, reqId, result);
+		} catch {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.VERIFY_REPLY, reqId, {
+				total: 0,
+				verified: 0,
+				missing: []
+			});
+		}
+	});
+}
+// src/preload/continuity/resumeStateV2.ts
+function currentPaneId() {
+	const arg = process.argv.find((value) => value.startsWith("--apposition-pane-id="));
+	return arg ? arg.slice(21) : null;
+}
+function readPendingResumeState() {
+	const paneId = currentPaneId();
+	if (!paneId) return null;
+	try {
+		const raw = electron.ipcRenderer.sendSync(require_src.IPC_CHANNELS.SLEEP.RESUME_STATE, paneId);
+		return validateResumeState(raw) ? raw : null;
+	} catch {
+		return null;
+	}
+}
+function applySessionState(state) {
+	try {
+		for (const entry of state.sessionStorage) {
+			if (isSensitiveResumeKey(entry.key)) continue;
+			sessionStorage.setItem(entry.key, entry.value);
+		}
+	} catch {}
+	if (state.windowName !== void 0) try {
+		window.name = state.windowName;
+	} catch {}
+	try {
+		if (state.historyState !== void 0 && window.location.href === state.url) window.history.replaceState(state.historyState, document.title);
+	} catch {}
+}
+function applyMediaPositions(state) {
+	if (state.media.length === 0) return;
+	try {
+		const elements = Array.from(document.querySelectorAll("video, audio"));
+		for (const entry of state.media) {
+			const element = elements[entry.index];
+			if (!element) continue;
+			const apply = () => {
+				try {
+					if (Number.isFinite(entry.currentTime) && entry.currentTime > 0 && Number.isFinite(element.duration)) element.currentTime = Math.min(entry.currentTime, Math.max(0, element.duration - .1));
+					if (entry.paused) element.pause();
+				} catch {}
+			};
+			if (element.readyState >= 1) apply();
+			else element.addEventListener("loadedmetadata", apply, { once: true });
+		}
+	} catch {}
+}
+function captureSessionStorage() {
+	const entries = [];
+	try {
+		for (let i = 0; i < sessionStorage.length && entries.length < 200; i++) {
+			const key = sessionStorage.key(i);
+			if (!key || key.length > 256 || isSensitiveResumeKey(key)) continue;
+			const value = sessionStorage.getItem(key) ?? "";
+			entries.push({
+				key,
+				value: value.slice(0, 16384)
+			});
+		}
+	} catch {}
+	return entries;
+}
+function captureMediaPositions() {
+	const out = [];
+	try {
+		Array.from(document.querySelectorAll("video, audio")).forEach((element, index) => {
+			if (out.length >= 24 || !Number.isFinite(element.currentTime) || element.currentTime < 0) return;
+			out.push({
+				index,
+				currentTime: Math.round(element.currentTime * 1e3) / 1e3,
+				paused: element.paused
+			});
+		});
+	} catch {}
+	return out;
+}
+function captureResumeState() {
+	try {
+		let historyState;
+		try {
+			historyState = window.history.state;
+		} catch {}
+		return sanitizeResumeState({
+			version: 2,
+			url: window.location.href,
+			sessionStorage: captureSessionStorage(),
+			...window.name ? { windowName: window.name } : {},
+			...historyState !== void 0 && historyState !== null ? { historyState } : {},
+			media: captureMediaPositions(),
+			capturedAt: Date.now()
+		});
+	} catch {
+		return;
+	}
+}
+function initResumeStateV2() {
+	const state = readPendingResumeState();
+	if (state) {
+		applySessionState(state);
+		applyMediaPositions(state);
+		if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => applyMediaPositions(state), { once: true });
+	}
+	electron.ipcRenderer.on(require_src.IPC_CHANNELS.SLEEP.CAPTURE_RESUME, (_event, reqId) => {
+		try {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.RESUME_CAPTURE_REPLY, reqId, captureResumeState() ?? null);
+		} catch {
+			electron.ipcRenderer.send(require_src.IPC_CHANNELS.SLEEP.RESUME_CAPTURE_REPLY, reqId, null);
+		}
+	});
+}
 // src/preload/pane.ts
 try {
 	electron.webFrame.executeJavaScript(`(function() {
@@ -1143,11 +1721,14 @@ try {
 	initScrollContinuity();
 	initMediaSensor();
 	initShadowStateVault();
+	initResumeStateV2();
+	initSleepAgent();
 	initManifestHarvester();
 	initIdentityHarvester();
 	initSemanticTitleHarvester();
 	initPaneContextMenuProbe();
 	initPaneLinkIntentProbe();
+	require_agentKernel.initAgentKernel();
 	try {
 		class ProxiedNotification extends EventTarget {
 			static permission = "granted";

@@ -1,4 +1,4 @@
-import { $ as createSignal, F as insert, G as heldRead, I as memo, M as className, N as delegateEvents, O as layoutStore, P as effect, R as ref, W as template, X as createComponent, c as ModalShell, j as addEvent, t as sendUserFeedback, tt as onSettled, z as setAttribute } from "./index-BGPjesaK.js";
+import { G as effect, H as addEvent, K as insert, L as layoutStore, U as className, W as delegateEvents, X as setAttribute, Y as ref, ft as onSettled, n as ModalShell, nt as heldRead, q as memo, st as createComponent, t as sendUserFeedback, tt as template, ut as createSignal } from "./index-BSpGJaQW.js";
 // src/renderer/src/utils/compressScreenshot.ts
 async function compressScreenshot(fileOrBlob, maxDimension = 1280, targetMaxBytes = 102400, initialQuality = .82) {
 	const objectUrl = URL.createObjectURL(fileOrBlob);

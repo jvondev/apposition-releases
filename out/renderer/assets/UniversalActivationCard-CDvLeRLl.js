@@ -1,4 +1,4 @@
-import { $ as createSignal, D as syncOverlayFocus, F as insert, G as heldRead, I as memo, J as Show, M as className, N as delegateEvents, P as effect, R as ref, T as pluginStore, W as template, X as createComponent, et as onCleanup, j as addEvent, k as setLayoutStore, nt as untrack, z as setAttribute } from "./index-BGPjesaK.js";
+import { G as effect, H as addEvent, I as syncOverlayFocus, K as insert, P as pluginStore, R as setLayoutStore, U as className, W as delegateEvents, X as setAttribute, Y as ref, at as Show, dt as onCleanup, nt as heldRead, pt as untrack, q as memo, st as createComponent, tt as template, ut as createSignal, y as HalftoneLoader } from "./index-BSpGJaQW.js";
 // packages/core/src/licensing/invariants.ts
 /**
 * Strips wrapping quotes, BOM, zero-width spaces, and edge whitespace.
@@ -299,28 +299,27 @@ function useLicenseActivationController(options = {}) {
 	};
 }
 // src/renderer/src/features/licensing/UniversalActivationCard.tsx
-var _tmpl$ = /* @__PURE__ */ template(`<svg class="animate-spin h-3.5 w-3.5 text-content-inverse"fill=none viewBox="0 0 24 24"><circle class=opacity-25 cx=12 cy=12 r=10 stroke=currentColor stroke-width=4></circle><path class=opacity-75 fill=currentColor d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">`);
-var _tmpl$2 = /* @__PURE__ */ template(`<div class="space-y-2 text-left w-full select-none"data-overlay-chrome=true><form><div class="flex items-center gap-2"><input type=text placeholder="Paste your license key..."class="flex-1 px-3 py-1.5 select-text bg-surface-panel/80 hover:bg-surface-panel border border-line-default rounded-lg type-caption font-telemetry text-content-primary placeholder:text-content-muted focus:outline-none focus:ring-1 focus:ring-line-strong focus:bg-surface-elevated focus:border-line-strong transition-all shadow-2xs"autocomplete=off></div><div><div class="overflow-hidden flex flex-col gap-1.5 pt-0.5"><div class="flex items-center justify-between"><span class="type-caption font-medium text-content-secondary">Email required to register and link your license:</span></div><div class="flex items-center gap-2"><input type=email placeholder=name@example.com class="flex-1 px-3 py-1.5 select-text bg-surface-panel/80 hover:bg-surface-panel border border-line-default rounded-lg type-caption font-telemetry text-content-primary placeholder:text-content-muted focus:outline-none focus:ring-1 focus:ring-line-strong focus:bg-surface-elevated focus:border-line-strong transition-all shadow-2xs"autocomplete=email><button type=submit class="px-3.5 py-1.5 bg-surface-elevated border border-line-strong hover:bg-surface-hover disabled:bg-surface-panel disabled:text-content-muted text-content-primary rounded-lg type-caption font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer shrink-0 flex items-center justify-center min-w-[72px]"></button></div></div></div><!>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<div class="flex items-center justify-between"><label class="type-ui font-semibold text-content-primary">`);
-var _tmpl$4 = /* @__PURE__ */ template(`<span class="type-telemetry px-2 py-0.5 rounded-full bg-surface-panel border border-line-subtle text-content-secondary font-semibold tracking-wide uppercase">`);
-var _tmpl$5 = /* @__PURE__ */ template(`<button type=submit class="px-3.5 py-1.5 bg-surface-elevated border border-line-strong hover:bg-surface-hover disabled:bg-surface-panel disabled:text-content-muted text-content-primary rounded-lg type-caption font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer shrink-0 flex items-center justify-center min-w-[72px]">`);
-var _tmpl$6 = /* @__PURE__ */ template(`<div class="space-y-1.5 pt-1"><p class="type-caption text-red-500 font-medium leading-tight">`);
-var _tmpl$7 = /* @__PURE__ */ template(`<div class="p-2 bg-surface-panel border border-line-subtle rounded-lg flex items-center justify-between gap-2 shadow-2xs"><span class="type-caption text-content-secondary leading-tight">Computer limit reached. Deactivate an older device:</span><button type=button class="px-2.5 py-1 bg-surface-elevated hover:bg-surface-hover text-content-primary rounded-md type-telemetry font-semibold border border-line-subtle transition-colors shrink-0 cursor-pointer shadow-2xs">Manage Devices ↗`);
-var _tmpl$8 = /* @__PURE__ */ template(`<div class="text-center pt-0.5"><button type=button class="type-caption text-content-muted hover:text-content-primary underline underline-offset-2 transition-colors cursor-pointer">`);
+var _tmpl$ = /* @__PURE__ */ template(`<div class="space-y-2 text-left w-full select-none"data-overlay-chrome=true><form><div class="flex items-center gap-2"><input id=settings-license-input type=text placeholder="Paste your license key..."class="flex-1 px-3 py-1.5 select-text bg-surface-panel/80 hover:bg-surface-panel border border-line-default rounded-lg type-caption font-telemetry text-content-primary placeholder:text-content-muted focus:outline-none focus:ring-1 focus:ring-line-strong focus:bg-surface-elevated focus:border-line-strong transition-all shadow-2xs"autocomplete=off></div><div><div class="overflow-hidden flex flex-col gap-1.5 pt-0.5"><div class="flex items-center justify-between"><span class="type-caption font-medium text-content-secondary">Email required to register and link your license:</span></div><div class="flex items-center gap-2"><input type=email placeholder=name@example.com class="flex-1 px-3 py-1.5 select-text bg-surface-panel/80 hover:bg-surface-panel border border-line-default rounded-lg type-caption font-telemetry text-content-primary placeholder:text-content-muted focus:outline-none focus:ring-1 focus:ring-line-strong focus:bg-surface-elevated focus:border-line-strong transition-all shadow-2xs"autocomplete=email><button type=submit class="px-3.5 py-1.5 bg-surface-elevated border border-line-strong hover:bg-surface-hover disabled:bg-surface-panel disabled:text-content-muted text-content-primary rounded-lg type-caption font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer shrink-0 flex items-center justify-center min-w-[72px]"></button></div></div></div><!>`);
+var _tmpl$2 = /* @__PURE__ */ template(`<div class="flex items-center justify-between"><label class="type-ui font-semibold text-content-primary">`);
+var _tmpl$3 = /* @__PURE__ */ template(`<span class="type-telemetry px-2 py-0.5 rounded-full bg-surface-panel border border-line-subtle text-content-secondary font-semibold tracking-wide uppercase">`);
+var _tmpl$4 = /* @__PURE__ */ template(`<button id=settings-activate-btn type=submit class="px-3.5 py-1.5 bg-surface-elevated border border-line-strong hover:bg-surface-hover disabled:bg-surface-panel disabled:text-content-muted text-content-primary rounded-lg type-caption font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer shrink-0 flex items-center justify-center min-w-[72px]">`);
+var _tmpl$5 = /* @__PURE__ */ template(`<div class="space-y-1.5 pt-1"><p class="type-caption text-red-500 font-medium leading-tight">`);
+var _tmpl$6 = /* @__PURE__ */ template(`<div class="p-2 bg-surface-panel border border-line-subtle rounded-lg flex items-center justify-between gap-2 shadow-2xs"><span class="type-caption text-content-secondary leading-tight">Computer limit reached. Deactivate an older device:</span><button type=button class="px-2.5 py-1 bg-surface-elevated hover:bg-surface-hover text-content-primary rounded-md type-telemetry font-semibold border border-line-subtle transition-colors shrink-0 cursor-pointer shadow-2xs">Manage Devices ↗`);
+var _tmpl$7 = /* @__PURE__ */ template(`<div class="text-center pt-0.5"><button type=button class="type-caption text-content-muted hover:text-content-primary underline underline-offset-2 transition-colors cursor-pointer">`);
 var UniversalActivationCard = (props) => {
 	const ctrl = untrack(() => props.controller);
 	const isInline = () => props.variant === "inline";
 	const openPortal = () => {
 		window.electron?.ipcRenderer.send("window.openExternal", "https://users.freemius.com/");
 	};
-	var _el$ = _tmpl$2();
+	var _el$ = _tmpl$();
 	var _el$2 = _el$.firstChild;
 	var _el$3 = _el$2.firstChild;
 	var _el$4 = _el$3.firstChild;
 	var _el$5 = _el$3.nextSibling;
 	var _el$9 = _el$5.firstChild.firstChild.nextSibling.firstChild;
 	var _el$10 = _el$9.nextSibling;
-	var _el$12 = _el$5.nextSibling;
+	var _el$11 = _el$5.nextSibling;
 	addEvent(_el$2, "submit", ctrl.handleActivate);
 	insert(_el$2, (() => {
 		var _c$ = memo(() => {
@@ -328,24 +327,24 @@ var UniversalActivationCard = (props) => {
 		});
 		return () => {
 			return _c$() ? (() => {
-				var _el$13 = _tmpl$3();
-				var _el$14 = _el$13.firstChild;
-				insert(_el$14, () => {
+				var _el$12 = _tmpl$2();
+				var _el$13 = _el$12.firstChild;
+				insert(_el$13, () => {
 					return props.title || "Activate License Key";
 				});
-				insert(_el$13, createComponent(Show, {
+				insert(_el$12, createComponent(Show, {
 					get when() {
 						return memo(() => {
 							return props.badge !== void 0;
 						})() ? props.badge : "Lifetime / LTD";
 					},
 					children: (badgeText) => (() => {
-						var _el$15 = _tmpl$4();
-						insert(_el$15, badgeText);
-						return _el$15;
+						var _el$14 = _tmpl$3();
+						insert(_el$14, badgeText);
+						return _el$14;
 					})()
 				}), null);
-				return _el$13;
+				return _el$12;
 			})() : void 0;
 		};
 	})(), _el$3);
@@ -361,20 +360,20 @@ var UniversalActivationCard = (props) => {
 		});
 		return () => {
 			return _c$2() ? (() => {
-				var _el$16 = _tmpl$5();
-				insert(_el$16, createComponent(Show, {
+				var _el$15 = _tmpl$4();
+				insert(_el$15, createComponent(Show, {
 					get when() {
 						return ctrl.loading();
 					},
 					fallback: "Activate",
 					get children() {
-						return _tmpl$();
+						return createComponent(HalftoneLoader, { label: "Activating license" });
 					}
 				}));
 				effect(() => ctrl.loading() || !ctrl.key().trim(), (_v$) => {
-					setAttribute(_el$16, "disabled", _v$);
+					setAttribute(_el$15, "disabled", _v$);
 				});
-				return _el$16;
+				return _el$15;
 			})() : void 0;
 		};
 	})(), null);
@@ -390,7 +389,7 @@ var UniversalActivationCard = (props) => {
 		},
 		fallback: "Complete",
 		get children() {
-			return _tmpl$();
+			return createComponent(HalftoneLoader, { label: "Linking license" });
 		}
 	}));
 	insert(_el$2, (() => {
@@ -399,41 +398,41 @@ var UniversalActivationCard = (props) => {
 		});
 		return () => {
 			return _c$3() ? (() => {
-				var _el$18 = _tmpl$6();
-				var _el$19 = _el$18.firstChild;
-				insert(_el$19, () => {
+				var _el$16 = _tmpl$5();
+				var _el$17 = _el$16.firstChild;
+				insert(_el$17, () => {
 					return ctrl.error();
 				});
-				insert(_el$18, (() => {
+				insert(_el$16, (() => {
 					var _c$5 = memo(() => {
 						return !!ctrl.isSeatLimitError();
 					});
 					return () => {
 						return _c$5() ? (() => {
-							var _el$20 = _tmpl$7();
-							var _el$22 = _el$20.firstChild.nextSibling;
-							_el$22._$$click = openPortal;
-							return _el$20;
+							var _el$18 = _tmpl$6();
+							var _el$20 = _el$18.firstChild.nextSibling;
+							_el$20._$$click = openPortal;
+							return _el$18;
 						})() : void 0;
 					};
 				})(), null);
-				return _el$18;
+				return _el$16;
 			})() : void 0;
 		};
-	})(), _el$12);
+	})(), _el$11);
 	insert(_el$, (() => {
 		var _c$4 = memo(() => {
 			return !!(props.showFooterLink && props.onFooterLinkClick);
 		});
 		return () => {
 			return _c$4() ? (() => {
-				var _el$23 = _tmpl$8();
-				var _el$24 = _el$23.firstChild;
-				addEvent(_el$24, "click", props.onFooterLinkClick, true);
-				insert(_el$24, () => {
+				var _el$21 = _tmpl$7();
+				var _el$22 = _el$21.firstChild;
+				addEvent(_el$22, "click", props.onFooterLinkClick, true);
+				insert(_el$22, () => {
 					return props.footerLinkLabel || "Don't have a license key yet? View pricing and upgrades →";
 				});
-				return _el$23;
+				return _el$21;
 			})() : void 0;
 		};
 	})(), null);

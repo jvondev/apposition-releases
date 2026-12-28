@@ -12,6 +12,15 @@ files:
   - assets
   - "!**/.vscode"
   - "!**/.github"
+extraResources:
+  - from: scripts/agent
+    to: agent
+    filter:
+      - apposition-mcp.mjs
+      - discovery.mjs
+      - mcp-client.mjs
+      - cli.mjs
+      - "bridge/**/*"
 npmArgs:
   - "--legacy-peer-deps"
 publish:

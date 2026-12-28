@@ -1,363 +1,131 @@
 let electron = require("electron");
 let _electron_toolkit_preload = require("@electron-toolkit/preload");
 let path = require("path");
-const require_src = require("./chunks/src-bApWszuw.js");
-// packages/contracts/src/ipc/channels.ts
-var IPC_CHANNELS = {
-	DB: {
-		GET_INITIAL_STATE: "db.getInitialAppState",
-		GET_WORKSPACES: "db.getWorkspaces",
-		CREATE_WORKSPACE: "db.createWorkspace",
-		UPDATE_WORKSPACE: "db.updateWorkspace",
-		DELETE_WORKSPACE: "db.deleteWorkspace",
-		SET_WORKSPACE_DEFAULT_PROFILE: "db.setWorkspaceDefaultProfile",
-		SET_TAB_DEFAULT_PROFILE: "db.setTabDefaultProfile",
-		UPDATE_PANE_PROFILES_FOR_WORKSPACE: "db.updatePaneProfilesForWorkspace",
-		UPDATE_PANE_PROFILES_FOR_TAB: "db.updatePaneProfilesForTab",
-		GET_TABS: "db.getTabs",
-		CREATE_TAB: "db.createTab",
-		UPDATE_TAB: "db.updateTab",
-		DELETE_TAB: "db.deleteTab",
-		MOVE_NODE_TO_TAB: "db.moveNodeToTab",
-		GET_PROFILES: "db.getProfiles",
-		CREATE_PROFILE: "db.createProfile",
-		UPDATE_PROFILE: "db.updateProfile",
-		DELETE_PROFILE: "db.deleteProfile",
-		GET_NODES: "db.getNodes",
-		SAVE_NODE: "db.saveNode",
-		DELETE_NODE: "db.deleteNode",
-		SAVE_TAB_LAYOUT: "db.saveTabLayout",
-		SET_UI_MODE: "db.setUiMode"
-	},
-	WINDOW: {
-		MINIMIZE: "window.minimize",
-		MAXIMIZE: "window.maximize",
-		CLOSE: "window.close",
-		TOGGLE_FULLSCREEN: "window.toggle-fullscreen",
-		SET_FULLSCREEN: "window.set-fullscreen",
-		IS_FULLSCREEN: "window.is-fullscreen",
-		OPEN_EXTERNAL: "window.openExternal",
-		SET_IGNORE_MOUSE_EVENTS: "set-ignore-mouse-events",
-		SET_WAKE_REGIONS: "set-wake-regions",
-		OPEN_INTERNAL_DEVTOOLS: "app.openInternalDevTools",
-		CLOSE_INTERNAL_DEVTOOLS: "app.closeInternalDevTools",
-		SET_THEME: "window.setTheme"
-	},
-	VIEW: {
-		RELOAD: "view.reload",
-		SCREENSHOT: "view.screenshot",
-		CAPTURE_FULL_PAGE: "view.captureFullPage",
-		CAPTURE_VIEWPORT: "view.captureViewport",
-		GET_SEARCH_SUGGESTIONS: "view.getSearchSuggestions",
-		REGISTER_WEB_CONTENTS: "view.registerWebContents",
-		CREATE_PANE: "view.createPane",
-		SET_BOUNDS: "view.setBounds",
-		SET_ALL_BOUNDS: "view.setAllBounds",
-		DESTROY_PANE: "view.destroyPane",
-		NAVIGATE: "view.navigate",
-		FOCUS: "view.focusPane",
-		SET_AUDIO_MUTED: "view.setAudioMuted",
-		REPARENT: "view.reparentPane",
-		SET_DEVICE_EMULATION: "view.setDeviceEmulation",
-		SET_NETWORK_THROTTLE: "view.setNetworkThrottle",
-		EXTRACT_READER_MODE: "view.extractReaderMode",
-		PICK_COLOR: "view.pickColor",
-		COPY_IMAGE: "view.copyImage",
-		GO_BACK: "view.goBack",
-		GO_FORWARD: "view.goForward",
-		GO_TO_INDEX: "view.goToIndex",
-		GET_NAV_HISTORY: "view.getNavHistory"
-	},
-	SEARCH: {
-		FIND_IN_ALL_PANES: "search.findInAllPanes",
-		STOP_FIND: "search.stopFind"
-	},
-	CATALOG: {
-		GET_DISCOVERED: "catalog.getDiscovered",
-		SAVE_DISCOVERED: "catalog.saveDiscovered",
-		DELETE_DISCOVERED: "catalog.deleteDiscovered",
-		SAVE_USER_PRESET: "catalog.saveUserPreset",
-		GET_USER_PRESETS: "catalog.getUserPresets",
-		DELETE_USER_PRESET: "catalog.deleteUserPreset",
-		RECORD_SPLIT_SESSION: "catalog.recordSplitSession",
-		GET_LAST_SPLIT_SESSION: "catalog.getLastSplitSession"
-	},
-	MEMORY: {
-		GET_STATS: "memory.getStats",
-		SUSPEND_PANE: "memory.suspendPane",
-		RESUME_PANE: "memory.resumePane"
-	},
-	OVERLAY: {
-		FORWARD_POINTER: "overlay.forwardPointer",
-		CURSOR: "overlay.cursor",
-		SHOW: "overlay.show",
-		HIDE: "overlay.hide",
-		INTENT: "overlay.intent",
-		SPECS: "overlay.specs"
-	},
-	LICENSING: {
-		ACTIVATE: "licensing.activate",
-		VALIDATE: "licensing.validate",
-		DEACTIVATE: "licensing.deactivate",
-		GET_KEY: "licensing.getKey",
-		GET_STATE: "licensing.getState",
-		CHECK_PREMIUM: "licensing.checkPremium",
-		GET_CAPABILITIES: "licensing.getCapabilities",
-		IS_DEV: "licensing.isDev",
-		GET_CHECKOUT_URL: "licensing.getCheckoutUrl",
-		SAVE_ATTRIBUTION: "licensing.saveAttribution",
-		CHECK_FOR_UPDATES: "updater.check"
-	},
-	CHANGELOG: {
-		GET_STATUS: "changelog.getStatus",
-		MARK_SEEN: "changelog.markSeen",
-		GET_RELEASES: "changelog.getReleases"
-	},
-	AUTH: {
-		CLEAR_SITE_DATA: "auth.clearSiteData",
-		START_RELAY: "auth.startRelay",
-		OPEN_GOOGLE_AUTH: "auth.openGoogleAuth",
-		CONNECT_ACCOUNT: "auth.connectAccount",
-		DISCONNECT_ACCOUNT: "auth.disconnectAccount",
-		SCAN_IDENTITIES: "auth.scanIdentities",
-		EXPORT_VAULT: "vault.exportSession",
-		IMPORT_VAULT: "vault.importSession"
-	},
-	METRICS: {
-		MEMORY: "metrics.memory",
-		PREFETCH: "net.prefetch"
-	},
-	TEARING: {
-		UPDATE: "tear-update",
-		HIDE: "tear-hide",
-		COMMIT: "tear-commit"
-	},
-	UPDATER: {
-		CHECK: "updater.check",
-		DOWNLOAD: "updater.download",
-		APPLY: "updater.apply",
-		GET_STATE: "updater.getState",
-		OPEN_EXTERNAL: "updater.openExternal"
-	},
-	PRIVACY: {
-		GET_STATE: "privacy.getState",
-		SET_ENABLED: "privacy.setEnabled",
-		SET_GLOBAL_ENABLED: "privacy.setGlobalEnabled",
-		SET_MODE: "privacy.setMode",
-		PAUSE_SITE: "privacy.pauseSite",
-		RESUME_SITE: "privacy.resumeSite",
-		ALLOW_SITE: "privacy.allowSite",
-		DISALLOW_SITE: "privacy.disallowSite",
-		RETRY_PACK: "privacy.retryPack",
-		SHADOW_DIFF: "privacy.shadowDiff",
-		PICK_ELEMENT: "privacy.pickElement",
-		PICKED_LIST: "privacy.pickedList",
-		CLEAR_PICKED: "privacy.clearPicked"
-	},
-	EVENTS: {
-		FULLSCREEN_CHANGED: "window:fullscreen-changed",
-		MAXIMIZE_CHANGED: "window:maximize-changed",
-		UPDATE_STATE_CHANGED: "app:update-state-changed",
-		PRIVACY_CHANGED: "app:privacy-changed",
-		AUTH_DETECTED: "pane.auth-detected",
-		DEEP_LINK_WORKSPACE: "app.deep-link.workspace",
-		DEEP_LINK_LICENSE: "app.deep-link.license",
-		OPEN_IN_NEW_PANE: "open-in-new-pane",
-		TOAST: "app:toast",
-		VIEW_NAVIGATED: "view.navigated",
-		VIEW_MEDIA_STATUS: "view.media-status",
-		VIEW_CRASHED: "view.crashed",
-		FORWARDED_KEY: "forwarded-key",
-		DEVTOOLS_CLOSED: "view.devtools-closed",
-		AUTH_COMPLETED: "app.auth-completed",
-		PROFILES_UPDATED: "app.profiles-updated",
-		PROFILE_IDENTITIES_UPDATED: "app.profile-identities-updated",
-		CONTEXT_MENU_NATIVE: "view.context-menu-native",
-		CONTEXT_MENU_SHOW: "view.context-menu-show",
-		CONTEXT_MENU_DISMISS: "view.context-menu-dismiss",
-		VIEW_FOCUS_WC: "view.focus-wc",
-		SPLIT_PANE_WC: "app:split-pane-wc",
-		MAXIMIZE_PANE_WC: "app:maximize-pane-wc",
-		CLOSE_PANE_WC: "app:close-pane-wc",
-		PANE_RELOADED_WC: "pane.reloaded-wc",
-		VIEW_LOAD_START: "view.load-start",
-		VIEW_LOADED: "view.loaded",
-		PANE_FIRST_PAINT: "pane.first-paint",
-		PANE_MEDIA_TIMESTAMP: "pane.media-timestamp",
-		PANE_MEDIA_PLAYING: "pane.media-playing",
-		PANE_DYNAMIC_MEDIA_STATUS: "pane.dynamic-media-status",
-		PANE_SCROLL_POSITION: "pane.scroll-position",
-		PANE_IDENTITY_HARVESTED: "pane.identity-harvested",
-		PANE_MANIFEST_HARVESTED: "pane.manifest-harvested",
-		PANE_SEMANTIC_TITLE: "pane.semantic-title",
-		PANE_FOCUS_CHANGE: "pane.focus-change",
-		PANE_CLICKED: "pane.clicked",
-		PANE_NOTIFICATION_POSTED: "pane.notification-posted",
-		PANE_LINK_INTENT: "pane:link-intent",
-		GUEST_CONTEXT_PROBE: "guest:context-probe",
-		AIRSPACE_CHROME_CLICKED: "airspace:chrome-clicked",
-		AIRSPACE_CHROME_ENTERED: "airspace:chrome-entered",
-		AIRSPACE_CONTEXT_GESTURE: "airspace:context-gesture",
-		UI_MOUNTED: "app:ui-mounted",
-		FOCUS_OVERLAY_WINDOW: "app:focus-overlay-window",
-		WINDOW_FOCUS_MAIN: "window.focus-main",
-		VIEW_UPDATE_PROFILE: "view.updateProfile",
-		VIEW_CAPTURE: "view.capture",
-		TRPC_IPC: "trpc-ipc"
-	},
-	COMMUNICATOR: {
-		SHOW_DRAWER: "communicator.showDrawer",
-		HIDE_DRAWER: "communicator.hideDrawer",
-		GET_STATE: "communicator.getState",
-		CREATE_STACK: "communicator.createStack",
-		UPDATE_STACK: "communicator.updateStack",
-		DELETE_STACK: "communicator.deleteStack",
-		CREATE_APP: "communicator.createApp",
-		UPDATE_APP: "communicator.updateApp",
-		DELETE_APP: "communicator.deleteApp",
-		SAVE_PROVIDER: "communicator.saveProvider",
-		DELETE_PROVIDER: "communicator.deleteProvider",
-		CAPTURE_SNAPSHOT: "communicator.captureSnapshot",
-		DESTROY_VIEW: "communicator.destroyView",
-		RELOAD_APP: "communicator.reloadApp"
-	},
-	AUDIO: {
-		TOGGLE_MUTE: "audio:toggle-mute",
-		TOGGLE_MASTER_MUTE: "audio:toggle-master-mute",
-		GET_ACTIVE_SOURCES: "audio:get-active-sources"
-	},
-	PROXY: {
-		TEST_CONNECTION: "proxy.test-connection",
-		GET_TELEMETRY: "proxy.get-telemetry"
-	},
-	SHADOW_VAULT: {
-		SAVE_STATE: "vault:save-shadow-state",
-		GET_STATE: "vault:get-shadow-state"
-	}
-};
+const require_src = require("./chunks/src-C3H6Fsin.js");
+const require_src$1 = require("./chunks/src-Cr9SEMwN.js");
 // packages/ipc/src/client.ts
 function createIpcClient(ipcRenderer) {
 	return {
 		db: {
-			getInitialAppState: () => ipcRenderer.invoke(IPC_CHANNELS.DB.GET_INITIAL_STATE),
-			getWorkspaces: () => ipcRenderer.invoke(IPC_CHANNELS.DB.GET_WORKSPACES),
-			createWorkspace: (id, name, icon) => ipcRenderer.invoke(IPC_CHANNELS.DB.CREATE_WORKSPACE, id, name, icon),
-			updateWorkspace: (id, name, icon) => ipcRenderer.invoke(IPC_CHANNELS.DB.UPDATE_WORKSPACE, id, name, icon),
-			deleteWorkspace: (id) => ipcRenderer.invoke(IPC_CHANNELS.DB.DELETE_WORKSPACE, id),
-			setWorkspaceDefaultProfile: (id, profileId) => ipcRenderer.invoke(IPC_CHANNELS.DB.SET_WORKSPACE_DEFAULT_PROFILE, id, profileId),
-			setTabDefaultProfile: (id, profileId) => ipcRenderer.invoke(IPC_CHANNELS.DB.SET_TAB_DEFAULT_PROFILE, id, profileId),
-			updatePaneProfilesForWorkspace: (workspaceId, profileId) => ipcRenderer.invoke(IPC_CHANNELS.DB.UPDATE_PANE_PROFILES_FOR_WORKSPACE, workspaceId, profileId),
-			updatePaneProfilesForTab: (tabId, profileId) => ipcRenderer.invoke(IPC_CHANNELS.DB.UPDATE_PANE_PROFILES_FOR_TAB, tabId, profileId),
-			getTabs: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.DB.GET_TABS, workspaceId),
-			createTab: (id, workspaceId, name) => ipcRenderer.invoke(IPC_CHANNELS.DB.CREATE_TAB, id, workspaceId, name),
-			updateTab: (id, name, customName) => ipcRenderer.invoke(IPC_CHANNELS.DB.UPDATE_TAB, id, name, customName),
-			deleteTab: (id) => ipcRenderer.invoke(IPC_CHANNELS.DB.DELETE_TAB, id),
-			moveNodeToTab: (nodeId, targetTabId) => ipcRenderer.invoke(IPC_CHANNELS.DB.MOVE_NODE_TO_TAB, nodeId, targetTabId),
-			getProfiles: () => ipcRenderer.invoke(IPC_CHANNELS.DB.GET_PROFILES),
-			createProfile: (id, name, color, is_ephemeral, proxy_server, user_agent) => ipcRenderer.invoke(IPC_CHANNELS.DB.CREATE_PROFILE, id, name, color, is_ephemeral, proxy_server, user_agent),
-			updateProfile: (id, name, color, is_ephemeral, proxy_server, user_agent) => ipcRenderer.invoke(IPC_CHANNELS.DB.UPDATE_PROFILE, id, name, color, is_ephemeral, proxy_server, user_agent),
-			deleteProfile: (id) => ipcRenderer.invoke(IPC_CHANNELS.DB.DELETE_PROFILE, id),
-			getNodes: (tabId) => ipcRenderer.invoke(IPC_CHANNELS.DB.GET_NODES, tabId),
-			saveNode: (node) => ipcRenderer.send(IPC_CHANNELS.DB.SAVE_NODE, node),
-			deleteNode: (id) => ipcRenderer.send(IPC_CHANNELS.DB.DELETE_NODE, id),
-			saveTabLayout: (tabId, layoutState) => ipcRenderer.send(IPC_CHANNELS.DB.SAVE_TAB_LAYOUT, tabId, layoutState),
-			setUiMode: (mode) => ipcRenderer.invoke(IPC_CHANNELS.DB.SET_UI_MODE, mode)
+			getInitialAppState: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.GET_INITIAL_STATE),
+			getWorkspaces: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.GET_WORKSPACES),
+			createWorkspace: (id, name, icon) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.CREATE_WORKSPACE, id, name, icon),
+			updateWorkspace: (id, name, icon) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.UPDATE_WORKSPACE, id, name, icon),
+			deleteWorkspace: (id) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.DELETE_WORKSPACE, id),
+			setWorkspaceDefaultProfile: (id, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.SET_WORKSPACE_DEFAULT_PROFILE, id, profileId),
+			setTabDefaultProfile: (id, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.SET_TAB_DEFAULT_PROFILE, id, profileId),
+			updatePaneProfilesForWorkspace: (workspaceId, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.UPDATE_PANE_PROFILES_FOR_WORKSPACE, workspaceId, profileId),
+			updatePaneProfilesForTab: (tabId, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.UPDATE_PANE_PROFILES_FOR_TAB, tabId, profileId),
+			getTabs: (workspaceId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.GET_TABS, workspaceId),
+			createTab: (id, workspaceId, name) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.CREATE_TAB, id, workspaceId, name),
+			updateTab: (id, name, customName) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.UPDATE_TAB, id, name, customName),
+			deleteTab: (id) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.DELETE_TAB, id),
+			moveNodeToTab: (nodeId, targetTabId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.MOVE_NODE_TO_TAB, nodeId, targetTabId),
+			getProfiles: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.GET_PROFILES),
+			createProfile: (id, name, color, is_ephemeral, proxy_server, user_agent) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.CREATE_PROFILE, id, name, color, is_ephemeral, proxy_server, user_agent),
+			updateProfile: (id, name, color, is_ephemeral, proxy_server, user_agent) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.UPDATE_PROFILE, id, name, color, is_ephemeral, proxy_server, user_agent),
+			deleteProfile: (id) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.DELETE_PROFILE, id),
+			getNodes: (tabId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.GET_NODES, tabId),
+			saveNode: (node) => ipcRenderer.send(require_src$1.IPC_CHANNELS.DB.SAVE_NODE, node),
+			deleteNode: (id) => ipcRenderer.send(require_src$1.IPC_CHANNELS.DB.DELETE_NODE, id),
+			saveTabLayout: (tabId, layoutState) => ipcRenderer.send(require_src$1.IPC_CHANNELS.DB.SAVE_TAB_LAYOUT, tabId, layoutState),
+			setUiMode: (mode) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.DB.SET_UI_MODE, mode)
 		},
 		window: {
-			minimize: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.MINIMIZE),
-			maximize: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.MAXIMIZE),
-			close: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.CLOSE),
-			toggleFullScreen: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.TOGGLE_FULLSCREEN),
-			setFullScreen: (flag) => ipcRenderer.send(IPC_CHANNELS.WINDOW.SET_FULLSCREEN, flag),
-			isFullScreen: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW.IS_FULLSCREEN),
-			openExternal: (url) => ipcRenderer.send(IPC_CHANNELS.WINDOW.OPEN_EXTERNAL, url),
-			setIgnoreMouseEvents: (ignore, options) => ipcRenderer.send(IPC_CHANNELS.WINDOW.SET_IGNORE_MOUSE_EVENTS, ignore, options),
-			setWakeRegions: (rects) => ipcRenderer.send(IPC_CHANNELS.WINDOW.SET_WAKE_REGIONS, rects),
-			openInternalDevTools: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.OPEN_INTERNAL_DEVTOOLS),
-			closeInternalDevTools: () => ipcRenderer.send(IPC_CHANNELS.WINDOW.CLOSE_INTERNAL_DEVTOOLS),
-			setTheme: (theme) => ipcRenderer.send(IPC_CHANNELS.WINDOW.SET_THEME, theme)
+			minimize: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.MINIMIZE),
+			maximize: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.MAXIMIZE),
+			close: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.CLOSE),
+			toggleFullScreen: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.TOGGLE_FULLSCREEN),
+			setFullScreen: (flag) => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.SET_FULLSCREEN, flag),
+			isFullScreen: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.WINDOW.IS_FULLSCREEN),
+			openExternal: (url) => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.OPEN_EXTERNAL, url),
+			setIgnoreMouseEvents: (ignore, options) => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.SET_IGNORE_MOUSE_EVENTS, ignore, options),
+			setWakeRegions: (rects) => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.SET_WAKE_REGIONS, rects),
+			openInternalDevTools: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.OPEN_INTERNAL_DEVTOOLS),
+			closeInternalDevTools: () => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.CLOSE_INTERNAL_DEVTOOLS),
+			setTheme: (theme) => ipcRenderer.send(require_src$1.IPC_CHANNELS.WINDOW.SET_THEME, theme)
 		},
 		view: {
-			reload: (paneId, hard) => ipcRenderer.send(IPC_CHANNELS.VIEW.RELOAD, paneId, hard),
-			screenshot: (paneId) => ipcRenderer.send(IPC_CHANNELS.VIEW.SCREENSHOT, paneId),
-			getSearchSuggestions: (query) => ipcRenderer.invoke(IPC_CHANNELS.VIEW.GET_SEARCH_SUGGESTIONS, query),
-			registerWebContents: (paneId, wcId) => ipcRenderer.send(IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, paneId, wcId),
-			createPane: (req) => ipcRenderer.send(IPC_CHANNELS.VIEW.CREATE_PANE, req),
-			setBounds: (paneId, rect) => ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, rect),
-			setAllBounds: (boundsMap) => ipcRenderer.send(IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
-			destroyPane: (paneId) => ipcRenderer.send(IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
-			navigate: (paneId, url) => ipcRenderer.send(IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
-			focus: (paneId) => ipcRenderer.send(IPC_CHANNELS.VIEW.FOCUS, paneId),
-			setAudioMuted: (paneId, muted) => ipcRenderer.send(IPC_CHANNELS.VIEW.SET_AUDIO_MUTED, paneId, muted)
+			reload: (paneId, hard) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.RELOAD, paneId, hard),
+			screenshot: (paneId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SCREENSHOT, paneId),
+			getSearchSuggestions: (query) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.GET_SEARCH_SUGGESTIONS, query),
+			registerWebContents: (paneId, wcId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.REGISTER_WEB_CONTENTS, paneId, wcId),
+			createPane: (req) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.CREATE_PANE, req),
+			setBounds: (paneId, rect) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, rect),
+			setAllBounds: (boundsMap) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
+			destroyPane: (paneId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
+			navigate: (paneId, url) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
+			focus: (paneId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.FOCUS, paneId),
+			setAudioMuted: (paneId, muted) => ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_AUDIO_MUTED, paneId, muted)
 		},
 		licensing: {
-			activate: (key, email) => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.ACTIVATE, key, email),
-			validate: (key) => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.VALIDATE, key),
-			deactivate: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.DEACTIVATE),
-			getKey: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.GET_KEY),
-			getState: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.GET_STATE),
-			checkPremium: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.CHECK_PREMIUM),
-			getCapabilities: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.GET_CAPABILITIES),
-			isDev: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.IS_DEV),
-			getCheckoutUrl: () => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.GET_CHECKOUT_URL),
-			saveAttribution: (ref, affiliateId) => ipcRenderer.invoke(IPC_CHANNELS.LICENSING.SAVE_ATTRIBUTION, ref, affiliateId),
-			checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.CHECK)
+			activate: (key, email) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.ACTIVATE, key, email),
+			validate: (key) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.VALIDATE, key),
+			deactivate: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.DEACTIVATE),
+			getKey: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.GET_KEY),
+			getState: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.GET_STATE),
+			checkPremium: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.CHECK_PREMIUM),
+			getCapabilities: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.GET_CAPABILITIES),
+			isDev: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.IS_DEV),
+			getCheckoutUrl: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.GET_CHECKOUT_URL),
+			saveAttribution: (ref, affiliateId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.LICENSING.SAVE_ATTRIBUTION, ref, affiliateId),
+			checkForUpdates: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.CHECK)
 		},
 		updater: {
-			getState: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.GET_STATE),
-			checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.CHECK),
-			downloadUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.DOWNLOAD),
-			applyUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.APPLY),
-			openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.UPDATER.OPEN_EXTERNAL, url)
+			getState: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.GET_STATE),
+			checkForUpdates: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.CHECK),
+			downloadUpdate: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.DOWNLOAD),
+			applyUpdate: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.APPLY),
+			openExternal: (url) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.UPDATER.OPEN_EXTERNAL, url)
 		},
 		changelog: {
-			getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.CHANGELOG.GET_STATUS),
-			markSeen: (version) => ipcRenderer.invoke(IPC_CHANNELS.CHANGELOG.MARK_SEEN, version),
-			getReleases: () => ipcRenderer.invoke(IPC_CHANNELS.CHANGELOG.GET_RELEASES)
+			getStatus: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CHANGELOG.GET_STATUS),
+			markSeen: (version) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CHANGELOG.MARK_SEEN, version),
+			getReleases: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CHANGELOG.GET_RELEASES)
 		},
 		auth: {
-			clearSiteData: (origin, profileId) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.CLEAR_SITE_DATA, origin, profileId),
-			startRelay: (targetUrl, profileId, paneId) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.START_RELAY, targetUrl, profileId, paneId),
-			openGoogleAuth: (options) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.OPEN_GOOGLE_AUTH, options),
-			connectAccount: (options) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.CONNECT_ACCOUNT, options),
-			disconnectAccount: (providerId, profileId) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.DISCONNECT_ACCOUNT, providerId, profileId),
-			scanIdentities: (profileId) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.SCAN_IDENTITIES, profileId),
-			exportVault: (profileId, secretKey) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.EXPORT_VAULT, profileId, secretKey),
-			importVault: (encryptedPayload, secretKey) => ipcRenderer.invoke(IPC_CHANNELS.AUTH.IMPORT_VAULT, encryptedPayload, secretKey)
+			clearSiteData: (origin, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.CLEAR_SITE_DATA, origin, profileId),
+			startRelay: (targetUrl, profileId, paneId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.START_RELAY, targetUrl, profileId, paneId),
+			openGoogleAuth: (options) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.OPEN_GOOGLE_AUTH, options),
+			connectAccount: (options) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.CONNECT_ACCOUNT, options),
+			disconnectAccount: (providerId, profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.DISCONNECT_ACCOUNT, providerId, profileId),
+			scanIdentities: (profileId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.SCAN_IDENTITIES, profileId),
+			exportVault: (profileId, secretKey) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.EXPORT_VAULT, profileId, secretKey),
+			importVault: (encryptedPayload, secretKey) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.AUTH.IMPORT_VAULT, encryptedPayload, secretKey)
 		},
 		metrics: {
-			memory: () => ipcRenderer.invoke(IPC_CHANNELS.METRICS.MEMORY),
-			prefetch: (url) => ipcRenderer.send(IPC_CHANNELS.METRICS.PREFETCH, url)
+			memory: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.METRICS.MEMORY),
+			prefetch: (url) => ipcRenderer.send(require_src$1.IPC_CHANNELS.METRICS.PREFETCH, url)
 		},
 		catalog: {
-			getDiscovered: () => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.GET_DISCOVERED),
-			saveDiscovered: (app) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.SAVE_DISCOVERED, app),
-			deleteDiscovered: (domain) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.DELETE_DISCOVERED, domain),
-			saveUserPreset: (preset) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.SAVE_USER_PRESET, preset),
-			getUserPresets: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.GET_USER_PRESETS, workspaceId),
-			deleteUserPreset: (id) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.DELETE_USER_PRESET, id),
-			recordSplitSession: (session) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.RECORD_SPLIT_SESSION, session),
-			getLastSplitSession: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.CATALOG.GET_LAST_SPLIT_SESSION, workspaceId)
+			getDiscovered: () => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.GET_DISCOVERED),
+			saveDiscovered: (app) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.SAVE_DISCOVERED, app),
+			deleteDiscovered: (domain) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.DELETE_DISCOVERED, domain),
+			saveUserPreset: (preset) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.SAVE_USER_PRESET, preset),
+			getUserPresets: (workspaceId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.GET_USER_PRESETS, workspaceId),
+			deleteUserPreset: (id) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.DELETE_USER_PRESET, id),
+			recordSplitSession: (session) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.RECORD_SPLIT_SESSION, session),
+			getLastSplitSession: (workspaceId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.CATALOG.GET_LAST_SPLIT_SESSION, workspaceId)
 		},
 		tearing: {
-			update: (paneId, x, y) => ipcRenderer.send(IPC_CHANNELS.TEARING.UPDATE, paneId, x, y),
-			hide: (paneId) => ipcRenderer.send(IPC_CHANNELS.TEARING.HIDE, paneId),
-			commit: (paneId) => ipcRenderer.send(IPC_CHANNELS.TEARING.COMMIT, paneId)
+			update: (paneId, x, y) => ipcRenderer.send(require_src$1.IPC_CHANNELS.TEARING.UPDATE, paneId, x, y),
+			hide: (paneId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.TEARING.HIDE, paneId),
+			commit: (paneId) => ipcRenderer.send(require_src$1.IPC_CHANNELS.TEARING.COMMIT, paneId)
 		},
 		privacy: {
-			getState: (clientId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.GET_STATE, clientId),
-			setEnabled: (clientId, enabled) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_ENABLED, clientId, enabled),
-			setGlobalEnabled: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_GLOBAL_ENABLED, enabled),
-			setMode: (clientId, mode) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SET_MODE, clientId, mode),
-			pauseSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PAUSE_SITE, clientId, host),
-			resumeSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.RESUME_SITE, clientId, host),
-			allowSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.ALLOW_SITE, clientId, host),
-			disallowSite: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.DISALLOW_SITE, clientId, host),
-			retryPack: (clientId, packId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.RETRY_PACK, clientId, packId),
-			shadowDiff: (clientId, url) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.SHADOW_DIFF, clientId, url),
-			pickElement: (clientId) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PICK_ELEMENT, clientId),
-			pickedList: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.PICKED_LIST, clientId, host),
-			clearPicked: (clientId, host) => ipcRenderer.invoke(IPC_CHANNELS.PRIVACY.CLEAR_PICKED, clientId, host)
+			getState: (clientId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.GET_STATE, clientId),
+			setEnabled: (clientId, enabled) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.SET_ENABLED, clientId, enabled),
+			setGlobalEnabled: (enabled) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.SET_GLOBAL_ENABLED, enabled),
+			setMode: (clientId, mode) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.SET_MODE, clientId, mode),
+			pauseSite: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.PAUSE_SITE, clientId, host),
+			resumeSite: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.RESUME_SITE, clientId, host),
+			allowSite: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.ALLOW_SITE, clientId, host),
+			disallowSite: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.DISALLOW_SITE, clientId, host),
+			retryPack: (clientId, packId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.RETRY_PACK, clientId, packId),
+			shadowDiff: (clientId, url) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.SHADOW_DIFF, clientId, url),
+			pickElement: (clientId) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.PICK_ELEMENT, clientId),
+			pickedList: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.PICKED_LIST, clientId, host),
+			clearPicked: (clientId, host) => ipcRenderer.invoke(require_src$1.IPC_CHANNELS.PRIVACY.CLEAR_PICKED, clientId, host)
 		}
 	};
 }
@@ -366,8 +134,8 @@ function createIpcEvents(ipcRenderer) {
 	return {
 		onViewNavigated: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_NAVIGATED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_NAVIGATED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_NAVIGATED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_NAVIGATED, handler);
 		},
 		onViewFaviconUpdated: (callback) => {
 			const handler = (_, data) => callback(data);
@@ -376,103 +144,108 @@ function createIpcEvents(ipcRenderer) {
 		},
 		onViewMediaStatus: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_MEDIA_STATUS, handler);
 		},
 		onViewCrashed: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_CRASHED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_CRASHED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_CRASHED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_CRASHED, handler);
 		},
 		onToast: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.TOAST, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.TOAST, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.TOAST, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.TOAST, handler);
 		},
 		onForwardedKey: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.FORWARDED_KEY, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.FORWARDED_KEY, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.FORWARDED_KEY, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.FORWARDED_KEY, handler);
 		},
 		onAuthCompleted: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.AUTH_COMPLETED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.AUTH_COMPLETED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.AUTH_COMPLETED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.AUTH_COMPLETED, handler);
 		},
 		onProfilesUpdated: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.PROFILES_UPDATED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.PROFILES_UPDATED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.PROFILES_UPDATED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.PROFILES_UPDATED, handler);
 		},
 		onNativeContextMenu: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.CONTEXT_MENU_NATIVE, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.CONTEXT_MENU_NATIVE, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_NATIVE, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_NATIVE, handler);
 		},
 		onContextMenuShow: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.CONTEXT_MENU_SHOW, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.CONTEXT_MENU_SHOW, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_SHOW, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_SHOW, handler);
 		},
 		onContextMenuDismiss: (callback) => {
 			const handler = () => callback();
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.CONTEXT_MENU_DISMISS, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.CONTEXT_MENU_DISMISS, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_DISMISS, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.CONTEXT_MENU_DISMISS, handler);
 		},
 		onViewFocusWc: (callback) => {
 			const handler = (_, wcId) => callback(wcId);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_FOCUS_WC, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_FOCUS_WC, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_FOCUS_WC, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_FOCUS_WC, handler);
 		},
 		onSplitPaneWc: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.SPLIT_PANE_WC, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.SPLIT_PANE_WC, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.SPLIT_PANE_WC, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.SPLIT_PANE_WC, handler);
 		},
 		onMaximizePaneWc: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.MAXIMIZE_PANE_WC, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.MAXIMIZE_PANE_WC, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.MAXIMIZE_PANE_WC, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.MAXIMIZE_PANE_WC, handler);
 		},
 		onClosePaneWc: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.CLOSE_PANE_WC, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.CLOSE_PANE_WC, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.CLOSE_PANE_WC, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.CLOSE_PANE_WC, handler);
 		},
 		onPaneReloadedWc: (callback) => {
 			const handler = (_, wcId) => callback(wcId);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.PANE_RELOADED_WC, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.PANE_RELOADED_WC, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.PANE_RELOADED_WC, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.PANE_RELOADED_WC, handler);
 		},
 		onDevToolsClosed: (callback) => {
 			const handler = (_, paneId) => callback(paneId);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.DEVTOOLS_CLOSED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.DEVTOOLS_CLOSED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.DEVTOOLS_CLOSED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.DEVTOOLS_CLOSED, handler);
 		},
 		onWorkspaceDeepLink: (callback) => {
 			const handler = (_, workspaceId) => callback(workspaceId);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.DEEP_LINK_WORKSPACE, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.DEEP_LINK_WORKSPACE, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.DEEP_LINK_WORKSPACE, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.DEEP_LINK_WORKSPACE, handler);
+		},
+		onDocsDeepLink: (callback) => {
+			const handler = (_, data) => callback(data);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.DEEP_LINK_DOCS, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.DEEP_LINK_DOCS, handler);
 		},
 		onOpenInNewPane: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.OPEN_IN_NEW_PANE, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.OPEN_IN_NEW_PANE, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.OPEN_IN_NEW_PANE, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.OPEN_IN_NEW_PANE, handler);
 		},
 		onViewLoadStart: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_LOAD_START, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_LOAD_START, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_LOAD_START, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_LOAD_START, handler);
 		},
 		onViewLoaded: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.VIEW_LOADED, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.VIEW_LOADED, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.VIEW_LOADED, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.VIEW_LOADED, handler);
 		},
 		onPaneFirstPaint: (callback) => {
 			const handler = (_, data) => callback(data);
-			ipcRenderer.on(IPC_CHANNELS.EVENTS.PANE_FIRST_PAINT, handler);
-			return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.PANE_FIRST_PAINT, handler);
+			ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.PANE_FIRST_PAINT, handler);
+			return () => ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.PANE_FIRST_PAINT, handler);
 		},
 		onAccelerator: (callback) => {
 			const handler = (_, accelerator) => callback(accelerator);
@@ -703,7 +476,7 @@ function findAuthoritativePaneAt(x, y) {
 	if (layoutState?.tree && canvasEl) {
 		const cRect = canvasEl.getBoundingClientRect();
 		if (x >= cRect.left && x < cRect.right && y >= cRect.top && y < cRect.bottom) {
-			const bspHit = require_src.resolveBspHitAt(layoutState.tree, {
+			const bspHit = require_src$1.resolveBspHitAt(layoutState.tree, {
 				x: cRect.left,
 				y: cRect.top,
 				width: cRect.width,
@@ -786,7 +559,7 @@ function flushPendingMove() {
 	if (pendingMoveMsg) {
 		const msg = pendingMoveMsg;
 		pendingMoveMsg = null;
-		electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, msg);
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, msg);
 	}
 }
 function queueMove(msg) {
@@ -796,7 +569,7 @@ function queueMove(msg) {
 		if (pendingMoveMsg) {
 			const toSend = pendingMoveMsg;
 			pendingMoveMsg = null;
-			electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, toSend);
+			electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, toSend);
 		}
 	});
 }
@@ -817,7 +590,7 @@ function installGapPointerForwarding() {
 			activeGuestDragPaneId = target.targetPaneId;
 		}
 		ev.preventDefault();
-		electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mousedown", ev, target.targetPaneId));
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mousedown", ev, target.targetPaneId));
 	}, {
 		capture: true,
 		passive: false
@@ -851,12 +624,12 @@ function installGapPointerForwarding() {
 			const dragPaneId = activeGuestDragPaneId;
 			activeGuestDragPaneId = void 0;
 			ev.preventDefault();
-			electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mouseup", ev, dragPaneId));
+			electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mouseup", ev, dragPaneId));
 			return;
 		}
 		const target = resolveSpatialTarget(ev.clientX, ev.clientY);
 		if (target.isChrome) return;
-		electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mouseup", ev, target.targetPaneId));
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("mouseup", ev, target.targetPaneId));
 	}, {
 		capture: true,
 		passive: false
@@ -865,7 +638,7 @@ function installGapPointerForwarding() {
 		const target = resolveSpatialTarget(ev.clientX, ev.clientY);
 		if (target.isChrome) return;
 		ev.preventDefault();
-		electron.ipcRenderer.send(IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("wheel", ev, target.targetPaneId));
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.OVERLAY.FORWARD_POINTER, buildForwardMsg("wheel", ev, target.targetPaneId));
 	}, {
 		capture: true,
 		passive: false
@@ -901,7 +674,7 @@ var lastMirroredCursor = "default";
 function installCursorMirror() {
 	if (cursorInstalled) return;
 	cursorInstalled = true;
-	electron.ipcRenderer.on(IPC_CHANNELS.OVERLAY.CURSOR, (_e, type) => {
+	electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.OVERLAY.CURSOR, (_e, type) => {
 		const nextCursor = toCssCursor(type);
 		if (nextCursor !== lastMirroredCursor) {
 			lastMirroredCursor = nextCursor;
@@ -959,30 +732,30 @@ var api = {
 	isFullScreen: client.window.isFullScreen,
 	onFullScreenChanged: (callback) => {
 		const handler = (_, data) => callback(data);
-		electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, handler);
-		return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.FULLSCREEN_CHANGED, handler);
 	},
 	onMaximizeChanged: (callback) => {
 		const handler = (_, data) => callback(data);
-		electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, handler);
-		return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.MAXIMIZE_CHANGED, handler);
 	},
 	openInternalDevTools: client.window.openInternalDevTools,
 	closeInternalDevTools: client.window.closeInternalDevTools,
 	signalReady: () => electron.ipcRenderer.send("app:ui-mounted"),
 	setTheme: client.window.setTheme,
-	themeWaveStart: (theme) => electron.ipcRenderer.invoke("theme-wave:start", theme),
-	themeWaveCommitPane: (paneId) => electron.ipcRenderer.send("theme-wave:commit-pane", paneId),
-	themeWaveFinish: () => electron.ipcRenderer.send("theme-wave:finish"),
+	themeWaveStart: (theme) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.THEME_WAVE.START, theme),
+	themeWaveCommitPane: (paneId) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.THEME_WAVE.COMMIT_PANE, paneId),
+	themeWaveFinish: () => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.THEME_WAVE.FINISH),
 	onThemeWaveFrame: (callback) => {
 		const handler = (_event, frame) => callback(frame);
-		electron.ipcRenderer.on("theme-wave:frame", handler);
-		return () => electron.ipcRenderer.removeListener("theme-wave:frame", handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.THEME_WAVE.FRAME, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.THEME_WAVE.FRAME, handler);
 	},
 	onThemeWavePaneReady: (callback) => {
 		const handler = (_event, paneId) => callback(paneId);
-		electron.ipcRenderer.on("theme-wave:pane-ready", handler);
-		return () => electron.ipcRenderer.removeListener("theme-wave:pane-ready", handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.THEME_WAVE.PANE_READY, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.THEME_WAVE.PANE_READY, handler);
 	},
 	focusMainWindow: () => electron.ipcRenderer.send("app:focus-overlay-window"),
 	focusOverlayWindow: () => electron.ipcRenderer.send("app:focus-overlay-window"),
@@ -1011,13 +784,13 @@ var api = {
 	openExternal: client.updater.openExternal,
 	onUpdateStateChanged: (callback) => {
 		const handler = (_, data) => callback(data?.state);
-		electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
-		return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.UPDATE_STATE_CHANGED, handler);
 	},
 	onPrivacyChanged: (callback) => {
 		const handler = () => callback();
-		electron.ipcRenderer.on(IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
-		return () => electron.ipcRenderer.removeListener(IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
+		electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
+		return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.PRIVACY_CHANGED, handler);
 	},
 	getChangelogStatus: client.changelog.getStatus,
 	markChangelogSeen: client.changelog.markSeen,
@@ -1052,17 +825,17 @@ var api = {
 	commitTearWindow: client.tearing.commit,
 	...webviewHelpers,
 	viewGoBack: (paneId) => {
-		if (api.isNativeViews) electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_BACK, paneId);
+		if (api.isNativeViews) electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_BACK, paneId);
 		else webviewHelpers.viewGoBack(paneId);
 	},
 	viewGoForward: (paneId) => {
-		if (api.isNativeViews) electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_FORWARD, paneId);
+		if (api.isNativeViews) electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_FORWARD, paneId);
 		else webviewHelpers.viewGoForward(paneId);
 	},
 	viewGoToIndex: (paneId, index) => {
-		electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_TO_INDEX, paneId, index);
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_TO_INDEX, paneId, index);
 	},
-	viewGetNavHistory: (paneId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.GET_NAV_HISTORY, paneId),
+	viewGetNavHistory: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.GET_NAV_HISTORY, paneId),
 	viewCapture: (paneId) => electron.ipcRenderer.invoke("view.capture", paneId),
 	viewDestroy: (paneId) => {
 		const el = getWebview(paneId);
@@ -1073,10 +846,10 @@ var api = {
 		} catch {}
 	},
 	viewSetBounds: (paneId, bounds) => {
-		electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds);
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds);
 	},
 	viewBatchSetBounds: (boundsMap) => {
-		if (boundsMap && typeof boundsMap === "object") for (const [paneId, bounds] of Object.entries(boundsMap)) electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds);
+		if (boundsMap && typeof boundsMap === "object") for (const [paneId, bounds] of Object.entries(boundsMap)) electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds);
 	},
 	viewHideAll: () => {},
 	viewRestoreAll: () => {},
@@ -1105,6 +878,20 @@ var api = {
 		electron.ipcRenderer.send("view.updateProfile", paneId, profileId);
 	},
 	registerWebContents: (paneId, wcId) => client.view.registerWebContents(paneId, wcId),
+	browser: {
+		getState: () => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.GET_STATE),
+		saveState: (state) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.SAVE_STATE, state),
+		parkTab: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.PARK_TAB, paneId),
+		unparkTab: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.UNPARK_TAB, paneId),
+		sleepTab: (payload) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.SLEEP_TAB, payload),
+		notifyWake: (payload) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.NOTIFY_WAKE, payload),
+		removeTab: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.BROWSER.REMOVE_TAB, paneId),
+		onRestoreVerification: (callback) => {
+			const handler = (_e, data) => callback(data);
+			electron.ipcRenderer.on(require_src$1.IPC_CHANNELS.EVENTS.BROWSER_RESTORE_VERIFICATION, handler);
+			return () => electron.ipcRenderer.removeListener(require_src$1.IPC_CHANNELS.EVENTS.BROWSER_RESTORE_VERIFICATION, handler);
+		}
+	},
 	view: {
 		createPane: (req) => {
 			try {
@@ -1130,33 +917,33 @@ var api = {
 					})) : void 0,
 					navActiveIndex: typeof req?.navActiveIndex === "number" ? req.navActiveIndex : void 0
 				};
-				electron.ipcRenderer.send(IPC_CHANNELS.VIEW.CREATE_PANE, safeReq);
+				electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.CREATE_PANE, safeReq);
 			} catch (err) {
 				console.error("[preload] createPane IPC error:", err);
 			}
 		},
-		setBounds: (paneId, bounds) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds),
-		setAllBounds: (boundsMap) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
-		destroyPane: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
-		navigate: (paneId, url) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
-		focus: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.FOCUS, paneId),
-		setAudioMuted: (paneId, muted) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.SET_AUDIO_MUTED, paneId, muted),
-		captureFullPage: (paneId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.CAPTURE_FULL_PAGE, paneId),
-		captureViewport: (paneId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.CAPTURE_VIEWPORT, paneId),
-		setDeviceEmulation: (paneId, device, orientation, scale) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.SET_DEVICE_EMULATION, paneId, device, orientation, scale),
-		setNetworkThrottle: (paneId, profile) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.SET_NETWORK_THROTTLE, paneId, profile),
-		extractReaderMode: (paneId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.EXTRACT_READER_MODE, paneId),
-		pickColor: (paneId, x, y) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.PICK_COLOR, paneId, x, y),
-		copyImage: (paneId, x, y, srcURL) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.COPY_IMAGE, paneId, x, y, srcURL),
-		goBack: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_BACK, paneId),
-		goForward: (paneId) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_FORWARD, paneId),
-		goToIndex: (paneId, index) => electron.ipcRenderer.send(IPC_CHANNELS.VIEW.GO_TO_INDEX, paneId, index),
-		getNavHistory: (paneId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VIEW.GET_NAV_HISTORY, paneId),
+		setBounds: (paneId, bounds) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_BOUNDS, paneId, bounds),
+		setAllBounds: (boundsMap) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_ALL_BOUNDS, boundsMap),
+		destroyPane: (paneId) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.DESTROY_PANE, paneId),
+		navigate: (paneId, url) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.NAVIGATE, paneId, url),
+		focus: (paneId) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.FOCUS, paneId),
+		setAudioMuted: (paneId, muted) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.SET_AUDIO_MUTED, paneId, muted),
+		captureFullPage: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.CAPTURE_FULL_PAGE, paneId),
+		captureViewport: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.CAPTURE_VIEWPORT, paneId),
+		setDeviceEmulation: (paneId, device, orientation, scale) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.SET_DEVICE_EMULATION, paneId, device, orientation, scale),
+		setNetworkThrottle: (paneId, profile) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.SET_NETWORK_THROTTLE, paneId, profile),
+		extractReaderMode: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.EXTRACT_READER_MODE, paneId),
+		pickColor: (paneId, x, y) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.PICK_COLOR, paneId, x, y),
+		copyImage: (paneId, x, y, srcURL) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.COPY_IMAGE, paneId, x, y, srcURL),
+		goBack: (paneId) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_BACK, paneId),
+		goForward: (paneId) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_FORWARD, paneId),
+		goToIndex: (paneId, index) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.GO_TO_INDEX, paneId, index),
+		getNavHistory: (paneId) => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.VIEW.GET_NAV_HISTORY, paneId),
 		capture: (paneId) => electron.ipcRenderer.invoke("view.capture", paneId)
 	},
-	findInAllPanes: (query, opts) => electron.ipcRenderer.send(IPC_CHANNELS.SEARCH.FIND_IN_ALL_PANES, query, opts),
-	stopFind: (action) => electron.ipcRenderer.send(IPC_CHANNELS.SEARCH.STOP_FIND, action),
-	getPaneMemoryStats: () => electron.ipcRenderer.invoke(IPC_CHANNELS.MEMORY.GET_STATS),
+	findInAllPanes: (query, opts) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.SEARCH.FIND_IN_ALL_PANES, query, opts),
+	stopFind: (action) => electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.SEARCH.STOP_FIND, action),
+	getPaneMemoryStats: () => electron.ipcRenderer.invoke(require_src$1.IPC_CHANNELS.MEMORY.GET_STATS),
 	showCommunicatorDrawer: (appId, rect, partition, url) => electron.ipcRenderer.send("communicator.showDrawer", appId, rect, partition, url),
 	hideCommunicatorDrawer: () => electron.ipcRenderer.send("communicator.hideDrawer"),
 	communicator: {
@@ -1203,6 +990,7 @@ var api = {
 	onPaneReloadedWc: events.onPaneReloadedWc,
 	onAccelerator: events.onAccelerator,
 	onWorkspaceDeepLink: events.onWorkspaceDeepLink,
+	onDocsDeepLink: events.onDocsDeepLink,
 	onOpenInNewPane: events.onOpenInNewPane,
 	onViewLoadStart: events.onViewLoadStart,
 	onAuthDetected: (callback) => electron.ipcRenderer.on("pane.auth-detected", callback),
@@ -1258,10 +1046,64 @@ var api = {
 		input,
 		type
 	}),
+	agent: {
+		getState: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.GET_STATE),
+		getConnection: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.GET_CONNECTION),
+		setEnabled: (enabled) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.SET_ENABLED, enabled),
+		setPolicy: (policy) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.SET_POLICY, policy),
+		rotateToken: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.ROTATE_TOKEN),
+		approve: (id) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.APPROVE, id),
+		deny: (id) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.DENY, id),
+		setupClient: (client) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.SETUP_CLIENT, client),
+		closeLane: (id) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CLOSE_LANE, id),
+		closeAllLanes: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CLOSE_ALL_LANES),
+		clearMemory: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CLEAR_MEMORY),
+		clearAudit: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CLEAR_AUDIT),
+		clearWatches: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CLEAR_WATCHES),
+		removeWatch: (id) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.REMOVE_WATCH, id),
+		checkWatch: (id) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.CHECK_WATCH, id),
+		receipt: (workspace) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.RECEIPT, workspace),
+		laneFrame: (id, width, height) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.LANE_FRAME, id, width, height),
+		setContext: (context) => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.SET_CONTEXT, context),
+		openCurrent: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.OPEN_CURRENT),
+		repairConnection: () => electron.ipcRenderer.invoke(require_src.AGENT_CHANNELS.REPAIR),
+		onEvent: (callback) => {
+			const handler = (_event, payload) => callback(payload);
+			electron.ipcRenderer.on(require_src.AGENT_CHANNELS.EVENT, handler);
+			return () => electron.ipcRenderer.removeListener(require_src.AGENT_CHANNELS.EVENT, handler);
+		},
+		onWorkspaceCommand: (callback) => {
+			const handler = async (_event, message) => {
+				if (!message || typeof message.id !== "string") return;
+				try {
+					const result = await callback(message.command);
+					electron.ipcRenderer.send(require_src.AGENT_CHANNELS.WORKSPACE_RESULT, {
+						id: message.id,
+						result
+					});
+				} catch (error) {
+					electron.ipcRenderer.send(require_src.AGENT_CHANNELS.WORKSPACE_RESULT, {
+						id: message.id,
+						result: {
+							ok: false,
+							error: error?.message || "Workspace command failed"
+						}
+					});
+				}
+			};
+			electron.ipcRenderer.on(require_src.AGENT_CHANNELS.WORKSPACE_CMD, handler);
+			return () => electron.ipcRenderer.removeListener(require_src.AGENT_CHANNELS.WORKSPACE_CMD, handler);
+		}
+	},
 	onScreenShareRequest: (callback) => {
 		const handler = (_e, d) => callback(d);
 		electron.ipcRenderer.on("screen-share:request", handler);
 		return () => electron.ipcRenderer.removeListener("screen-share:request", handler);
+	},
+	onSemanticTitle: (callback) => {
+		const handler = (_, data) => callback(data);
+		electron.ipcRenderer.on("app:semantic-title", handler);
+		return () => electron.ipcRenderer.removeListener("app:semantic-title", handler);
 	},
 	onPaneHibernated: (callback) => {
 		const handler = (_e, d) => callback(d);
@@ -1282,6 +1124,14 @@ var api = {
 		const handler = (_e, d) => callback(d);
 		electron.ipcRenderer.on("app:pane-thawed", handler);
 		return () => electron.ipcRenderer.removeListener("app:pane-thawed", handler);
+	},
+	onPaneResidency: (callback) => {
+		const handler = (_e, d) => callback(d);
+		electron.ipcRenderer.on("app:pane-residency", handler);
+		return () => electron.ipcRenderer.removeListener("app:pane-residency", handler);
+	},
+	ackPaneResidency: (paneId) => {
+		electron.ipcRenderer.send(require_src$1.IPC_CHANNELS.VIEW.RESIDENCY_ACK, paneId);
 	}
 };
 electron.ipcRenderer.on("app:env", (_e, env) => {

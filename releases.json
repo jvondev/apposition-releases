@@ -1,5 +1,342 @@
 [
   {
+    "version": "1.6.0",
+    "tag": "v1.6.0",
+    "title": "Background Memory That Keeps Work Live, Self-Healing AI & a Calmer Workspace",
+    "publishedAt": "2026-12-28",
+    "categories": [
+      {
+        "category": "Background memory that keeps visible work live",
+        "items": [
+          {
+            "title": "Visible panes stay live",
+            "description": "split-screen panes no longer sleep after a few seconds when you focus another pane. Everything you can see in the current Workspace keeps running."
+          },
+          {
+            "title": "Sleep waits for a real pause",
+            "description": "background Boards and Workspaces save a picture and release memory after a quiet period, or sooner when the computer is low on memory. The timing adapts to how you work: fast switching keeps more ready, focused work stays calm, and battery mode backs off."
+          },
+          {
+            "title": "Live work stays awake",
+            "description": "calls and screen share, sound, drafts and forms, uploads, downloads, pinned panes, and sign-in or checkout pages are protected. Hovering a background Board warms it without changing focus."
+          },
+          {
+            "title": "Settings → Background tabs is clearer",
+            "description": "choose On, Observe only, or Off; pick a usage profile for your kind of work; switch on **Sale or launch window** to keep recent store/admin Boards ready and pause background pre-loading during a launch; see what is kept awake and why; use Keep awake / Release per pane; and clear learned habits. Sleeping panes say \"Asleep — click to open\", and \"Restoring pane\" only appears while restoring."
+          },
+          {
+            "title": "Learned locally",
+            "description": "Apposition uses local workspace switching history and your own restore/pin feedback to choose a memory balance (Memory first, Balanced, or Keeps more ready). Page content never leaves the device; Clear learned habits resets both."
+          },
+          {
+            "title": "Quiet apps can sleep, protected apps pause instead of closing",
+            "description": "a background page with only a quiet connection can now sleep after a short quiet period, while pages with unsaved typing, active editor state, or pinned panes pause in the background and resume in place. Returning to a slept page also restores session tabs, filters, scroll position, and non-sensitive form entries."
+          },
+          {
+            "title": "Safer fallback",
+            "description": "if a capture fails or stalls, the pane stays live. Stop now still works, and `APP_RESIDENCY_MODE=off` restores the previous behavior."
+          },
+          {
+            "title": "Agent top-right button only when AI pages are open",
+            "description": "the robot button is hidden when the AI has no pages, and shows the open page count when it does. Idle agent pages sleep on their own and wake when the AI uses them again; closing pages frees memory."
+          }
+        ]
+      },
+      {
+        "category": "Instant Pixel-Perfect Tab Sleep",
+        "items": [
+          {
+            "title": "Background panes sleep in seconds, not minutes",
+            "description": "when you switch to another pane, the panes you left behind save a pixel-exact picture and their page state, then release the running page so your computer stays fast, even with 100 open panes."
+          },
+          {
+            "title": "Come back to the exact same screen",
+            "description": "clicking a sleeping pane brings it back with the same pixels, scroll position, navigation history, and non-sensitive form entries. Panes that are playing audio, in a call, have unsaved typing, or are marked important never sleep."
+          },
+          {
+            "title": "Your choice in Settings → Background tabs",
+            "description": "choose Capsule, Observe only, or Off (previous timer), see how many panes are live, sleeping, or waiting, and use Stop now if sleeping ever gets in the way."
+          },
+          {
+            "title": "Big workspaces open quickly",
+            "description": "only the pane you are looking at loads first; other panes wait with a quiet placeholder and open when clicked, instead of starting every page at once."
+          },
+          {
+            "title": "Safe fallback",
+            "description": "if saving a pane ever fails, it simply stays live. Setting `APP_RESIDENCY_MODE=off` restores the previous sleep behavior, and the residency status endpoint can switch the feature off at any time."
+          }
+        ]
+      },
+      {
+        "category": "AI connection that fixes itself",
+        "items": [
+          {
+            "title": "Your AI tools keep working after an update, restart, or crash",
+            "description": "Apposition's local AI connection now starts itself when your AI app asks for it and reconnects automatically, instead of failing every request until you reopen Apposition and turn AI access on again."
+          },
+          {
+            "title": "Existing AI app setups update themselves",
+            "description": "if you already connected Claude Code, Codex, Cursor, or OpenCode from an older Apposition version, Apposition now upgrades that saved entry to the new self-starting connection on launch. You do not need to remove and re-add Apposition; other servers and comments in your config stay intact."
+          },
+          {
+            "title": "Updates stop AI work cleanly",
+            "description": "installing or uninstalling asks the background AI service to shut down first, then Apposition starts it again automatically when you open the app or your AI makes its next call."
+          },
+          {
+            "title": "No more repeated failed searches or dead connections",
+            "description": "AI apps use a small helper that finds the running background service, starts it when it is missing, and retries safe read steps once if the service restarted mid-call. Sending, paying, deleting, and publishing actions are never replayed automatically."
+          },
+          {
+            "title": "Clear status and one-click repair",
+            "description": "Settings > Connect your AI shows whether the background service is running, its uptime, the last incident, and any AI configs it updated, with a Repair connection button."
+          },
+          {
+            "title": "Background updates stay quiet",
+            "description": "after an automatic update, Apposition restarts in the background without popping its window open until you choose to open it."
+          },
+          {
+            "title": "Fewer repeated errors",
+            "description": "identical failures are paused with a plain next step, search engines that show a challenge page are rested for a few minutes even if the service restarts, and the AI can check apposition_health before retrying."
+          },
+          {
+            "title": "Agent Space is easier to read",
+            "description": "connected AI apps appear once instead of repeating every background session, and the main panel explains AI access, saved pages, and history in plain language. Page watches, activity records, and connection diagnostics are kept under collapsed Advanced or Support sections."
+          },
+          {
+            "title": "Settings for non-developers",
+            "description": "the AI settings page shows only the connection and a short \"Turn on\" or \"Connected\" summary. Permissions, activity, and advanced setup are collapsed, healthy connection diagnostics stay hidden, and number counters no longer roll up by themselves on open."
+          }
+        ]
+      },
+      {
+        "category": "New Plans: Solo, Team Waitlist & Lifetime",
+        "items": [
+          {
+            "title": "Simpler plans, clearer limits",
+            "description": "Free now includes unlimited workspaces and unlimited Free Power-Ups alongside 2 isolated client profiles, 1 floating PiP window, and 1 computer. Solo is $5/mo or $4/mo billed yearly ($48/yr) and unlocks unlimited client profiles, all Premium Power-Ups, custom proxy, unlimited PiP windows, tab hibernation, session restore, custom user-agent, and 2 computers with priority email support."
+          },
+          {
+            "title": "Power-Ups split into Free and Premium",
+            "description": "Removed the Power-Up count cap entirely. Free Power-Ups stay unlimited on every plan, while Premium Power-Ups show a Premium badge and unlock with Solo. Ad Blocking and Auto-Focus Expansion stay free."
+          },
+          {
+            "title": "Lifetime is $99 once",
+            "description": "Solo features and future Solo updates on 1 seat, available through 31 December 2027 and capped at 1,000 licenses. Excludes Team, cloud features, and extra seats."
+          },
+          {
+            "title": "Team is waitlist only",
+            "description": "Join the Team waitlist from the pricing page; per-seat pricing is $8/seat/mo monthly or $6/seat/mo billed yearly ($72/seat/yr, minimum 2 seats)."
+          }
+        ]
+      },
+      {
+        "category": "Guided tours from documentation links",
+        "items": [
+          {
+            "title": "Open a guide in the app",
+            "description": "documentation pages can now open Apposition in a matching workspace, place the help page beside it, and walk through the task with a short highlighted tour. The tour moves forward on its own when you open the right menu or switch workspace, and Esc closes it at any time. Tours cover split screen, separate logins, workspaces, Browser pages, saving a page to a Board, sleeping pages, and keyboard shortcuts."
+          }
+        ]
+      },
+      {
+        "category": "Calmer Monochrome Surfaces, Editorial Hero & Clean Profile Settings",
+        "items": [
+          {
+            "title": "Removed the busy visual noise",
+            "description": "dropped the silk washes, precision grids, and patterned backgrounds from large surfaces and the hero. Pages, settings, and the start screen now use quiet solid monochrome surfaces, crisp hairlines, and generous spacing so the content stays calm and readable."
+          },
+          {
+            "title": "Editorial Hero",
+            "description": "the landing hero is typography-led again, paired with a quiet workspace switcher index (Personal, Acme Store, Northwind) separated by hairlines. No floating cards, gradients, or busy patterns."
+          },
+          {
+            "title": "Workspace Signatures, Quietly",
+            "description": "workspace and profile markers are simple solid monochrome chips seeded per workspace instead of dither patterns or blurred swatches."
+          },
+          {
+            "title": "Profile Settings Rebuilt",
+            "description": "Profile editing is two aligned cards (Profile identity + Connection & privacy), connected accounts in a clean two-column panel, a single-row accent tray, and a normal action bar that no longer covers content."
+          }
+        ]
+      },
+      {
+        "category": "Livelier Controls, Clearer Workspaces & Smoother Pricing",
+        "items": [
+          {
+            "title": "Responsive Controls & Motion",
+            "description": "Theme and billing toggles glide between options, prices and counters roll to new values, and lists fade in with a gentle stagger. Route and settings-tab changes use a soft native transition, the command palette opens with a compact-to-panel morph over a soft scrim, and the Apposition mark answers clicks with a quiet dot burst. Motion pauses in background tabs and switches off when reduced motion is requested."
+          },
+          {
+            "title": "Optional Quiet Sound Cues",
+            "description": "Turn on interface sounds in Settings -> Appearance to hear soft clicks for theme changes, command palette open, and finished license activation. Sounds stay off until you opt in."
+          },
+          {
+            "title": "Refined Pricing, Changelog & Demos",
+            "description": "Pricing cards, the lifetime ticket, changelog entries, and interactive demos gain a subtle pointer spotlight and border highlight; public pages get a slim scroll progress rail and a clearer feedback success state. Empty command-palette searches show a calm dotted state instead of blank space."
+          }
+        ]
+      },
+      {
+        "category": "Sharper Text Contrast in Light & Dark Mode",
+        "items": [
+          {
+            "title": "Easier-to-Read Labels, Helpers & Menus",
+            "description": "Secondary labels, helper text, and dropdown arrows now use stronger contrast in both Light and Dark Mode, so small text stays clear on panels, settings, and workspace controls."
+          }
+        ]
+      },
+      {
+        "category": "Browser with sleeping tabs",
+        "items": [
+          {
+            "title": "New Browser section, separate from your Workspaces",
+            "description": "New Browser section, separate from your Workspaces. Open as many pages as you need; there is no tab strip or sidebar. Open pages live in the Pages popover, pin the few you rely on so they sit as chips in the Browser bar, and show up to four pages side by side in Split view."
+          },
+          {
+            "title": "Background pages stop running while keeping your place",
+            "description": "Background pages stop running while keeping your place. A page with a half-filled form, an upload, a call or audio in progress stays ready instead of being unloaded. Clean pages go to sleep and reopen when you click them."
+          },
+          {
+            "title": "Sleeping pages reopen with your",
+            "description": "Sleeping pages reopen with your filled fields restored, and tell you clearly when a field could not be restored."
+          },
+          {
+            "title": "Save a research page straight to a Board",
+            "description": "pick a Workspace, then create a new Board or add the page to an existing one. The page keeps its login profile with the Board. Closing the last page returns you to your Workspace."
+          },
+          {
+            "title": "Shortcuts",
+            "description": "Ctrl/Cmd+Shift+B opens or leaves the Browser, Ctrl/Cmd+Shift+A opens Pages, Ctrl/Cmd+Shift+H opens Home. Inside the Browser: Ctrl/Cmd+T new page, Ctrl/Cmd+W close, Ctrl/Cmd+Shift+T reopen, Ctrl/Cmd+L address bar, Ctrl/Cmd+D save to Board, Ctrl/Cmd+\\ Split view, Ctrl/Cmd+Tab cycles pages, Ctrl/Cmd+1-9 jumps to a page."
+          }
+        ]
+      },
+      {
+        "category": "Workspace-first navigation",
+        "items": [
+          {
+            "title": "The app opens in your last Workspace and Board",
+            "description": "The app opens in your last Workspace and Board. Workspaces and the Browser share one full-width top bar with no persistent sidebar: the Apposition mark, the Browser / Workspace switcher in one row, Board tabs with favicon stacks, New Board, All Boards, the audio pill, Settings, and window controls."
+          },
+          {
+            "title": "Click the active Workspace item to open the Switchboard",
+            "description": "a quiet typography-led list of Workspaces with board counts, search, Continue, and New workspace. Ctrl/Cmd+Shift+H opens Home. Esc returns to your Board."
+          },
+          {
+            "title": "The Browser lives in the",
+            "description": "The Browser lives in the same frame and keeps its way back obvious: a labeled back chevron with the Workspace icon and name sits beside the Browser pill, and Ctrl/Cmd+Shift+B returns to your last Board."
+          },
+          {
+            "title": "Browser bar kept calm",
+            "description": "one unified address bar with back / forward / reload inside, quiet icon actions for Pages, Split, Save to Board and profile, and the Apposition mark that answers clicks."
+          },
+          {
+            "title": "Browser and Workspace chrome now",
+            "description": "Browser and Workspace chrome now follow the calm monochrome direction: the Apposition mark reacts softly to clicks, the Browser / Workspace switch glides between its two items, Switchboard and Home use a typography-led hairline index, and pages / boards / workspace pickers open as anchored dropdowns instead of sidebars."
+          },
+          {
+            "title": "Home is now a real start screen",
+            "description": "LivingMark hero, Continue card with the workspace icon and an Open Board button, editorial workspace index with rolling board counts, and a quiet side rail with Browser page/sleeping stats, Library counts and keyboard shortcuts. Workspace switcher, All Boards, Pages, Save to Board and the profile picker open as anchored dropdowns/popovers (with dotted halftone accents and rolling digits from the cohesion kit) instead of side panels or modal popups."
+          },
+          {
+            "title": "Workspace pickers scale quietly",
+            "description": "Home lists six workspaces at a time with search and a Show all button, the workspace dropdown scrolls inside the window, and crowded Board bars scroll horizontally while All Boards opens a searchable dropdown. Workspace wording now consistently says Board (New Board, not New Tab)."
+          },
+          {
+            "title": "Workspace marks now do real work",
+            "description": "the seeded monochrome MaterialSwatch sits behind the workspace icon in Home, workspace pickers and the default new Board canvas (click it there to open the workspace switcher), and also seeds page, Board and app-shortcut tiles so missing favicons still look intentional. Board wording now reads New Board everywhere, and the empty Board canvas gets a quiet halftone wash and shortcut hints instead of a bare white page."
+          },
+          {
+            "title": "Workspace and Browser share one top-bar layout",
+            "description": "Apposition mark + mode switch, then the collection immediately beside it (Board pills, New Board and All Boards in Workspace; pinned pages, New page and Pages in Browser), then the main work area and actions on the right. In Browser, clicking the active Browser pill again opens Pages directly as a dropdown under the Pages trigger, and the labeled Back-to-workspace chip sits beside the page collection instead of splitting Browser from its pages. Browser copy says page/Pages throughout."
+          },
+          {
+            "title": "Browser's top bar now puts",
+            "description": "Browser's top bar now puts the Browser switch, New page and Pages together in one split button: the Browser label with its page count opens the Pages list (click it again to close), the + beside it opens a new page, and the small arrow at the end opens or closes Pages too. When nothing is pinned, that space stays clean, and the workspace chip sits right beside the button so one click takes you back."
+          },
+          {
+            "title": "The profile switcher now lives",
+            "description": "The profile switcher now lives in the top bar on both screens, and both right-hand action groups are the same. In the Browser the name chip beside Settings switches the browsing profile for new pages; in a Workspace the same chip switches which profile new panes open with, and offers to switch the open panes too. Settings and window controls sit at the same spot in both, so moving between Browser and Workspace no longer shifts the controls you reach for."
+          }
+        ]
+      },
+      {
+        "category": "Browser shortcuts, live profile switching & dot-matrix wave",
+        "items": [
+          {
+            "title": "Browser shortcuts now match the rest of the app",
+            "description": "Ctrl/Cmd+Up and Down switch Workspaces and take you back to the Workspace view, while Ctrl/Cmd+Left and Right move between Browser pages."
+          },
+          {
+            "title": "Switching the Workspace profile now",
+            "description": "Switching the Workspace profile now updates the panes already open and reloads them under the new login, so an old session never stays on screen. The Browser profile picker does the same for every open page."
+          },
+          {
+            "title": "Board pickers show clear Board",
+            "description": "Board pickers show clear Board names and site icons, the Browser new-page screen matches the Workspace start experience, and changing the active Board tab no longer scrolls the page."
+          },
+          {
+            "title": "New-tab and start surfaces use",
+            "description": "New-tab and start surfaces use the same interactive dot-matrix wave from the theme switch: calm dotted wave fronts with a soft ripple and distortion that follows your pointer or touch."
+          }
+        ]
+      },
+      {
+        "category": "Agent Space (AI assistant)",
+        "items": [
+          {
+            "title": "Guided one-screen setup:",
+            "description": "Settings opens on **Connect your AI** with a clear on/off switch and branded app picker. For Claude Code, Codex, Cursor, and OpenCode, one click adds Apposition to that app's config automatically (with a backup) and tells you which app to restart; no URL, token, or prompt to copy for normal users. Any AI shows connection details, an HTTP config, a stdio fallback, and Open in Cursor / Open in VS Code install buttons; it works with any MCP-capable app (apps without MCP cannot connect directly). Coding-agent/manual setup holds exact Claude Code command, Codex TOML, Cursor JSON, and OpenCode JSON. Connection is detected automatically; permissions and technical details stay collapsed until needed."
+          },
+          {
+            "title": "Connect your AI assistant:",
+            "description": "No Chrome extension and no separate browser to install. A native headless Agent Core serves your local AI apps; a disposable browser worker opens pages only when an agent needs them."
+          },
+          {
+            "title": "Clean client separation:",
+            "description": "Each assistant works only in the workspaces you allow and reuses that workspace's saved login. It never receives cookies or passwords and cannot jump into another client's account."
+          },
+          {
+            "title": "Ask before sending:",
+            "description": "Normal browsing can run automatically. Sending, paying, deleting, publishing, and site-declared actions wait for your approval in Apposition, and sign-in or 2FA can be handed back to you."
+          },
+          {
+            "title": "Read across client workspaces:",
+            "description": "Ask one question across several client workspaces and get a combined answer without merging logins."
+          },
+          {
+            "title": "Native Agent Core + headless browser worker:",
+            "description": "the MCP server now runs in a tiny native daemon outside the UI, and AI pages run in one shared disposable Electron worker (hidden BaseWindow + WebContentsView). Closing the Apposition window no longer stops an AI session; reopen it and Agent Space shows live pages. No page cap; idle pages sleep on their own and wake when the AI uses them again, and pages stay open until you or the AI close them. Agents in the same workspace profile share a site renderer and never steal focus."
+          },
+          {
+            "title": "Background work stays out of your way:",
+            "description": "Agents open dedicated headless pages in a workspace's agent profile so your screen stays free. Pages stay open until closed or AI access is turned off; recent actions and live pages are listed in Settings."
+          },
+          {
+            "title": "Smooth headless pages:",
+            "description": "Pop-ups, alerts, file pickers and downloads from an agent page are now dismissed automatically instead of freezing its browser, and the assistant is told what was blocked. Agents can close pages they no longer need to free memory, see inside embedded frames, work on long pages with thousands of items, open slow pages without waiting, and always receive English (US) page content."
+          },
+          {
+            "title": "Clean reading and web search for your AI:",
+            "description": "The assistant can now read any page as clean reader-view Markdown (title, site, author, date, links, long-page paging) with one call, and can search the web in a real browser and get ranked results, using the workspace's own saved login instead of a public proxy."
+          },
+          {
+            "title": "Remember what was read:",
+            "description": "Pages the AI reads are remembered per client workspace with a content hash and timestamp, so it can search them later, reopen them without the web, and see what changed since the last read."
+          },
+          {
+            "title": "Watch and auto-act, with receipts:",
+            "description": "Agents can watch pages for changes and run approval-gated steps when something changes, search their workspace memory with relevance ranking, export a proof receipt of what was read and done, and use a custom SearXNG search provider."
+          },
+          {
+            "title": "Agent Space lives inside Browser, with a read-only link to your current page:",
+            "description": "when the AI has pages open, the right-top robot button opens Agent Space as a browser-like page inside Browser, keeping **My pages** and **Workspace** one click away (no separate shell that hides your Browser). The button stays hidden while no AI pages are open. Human pages stay human; AI pages stay in Agent Space. The Agent viewport is a full-width flat canvas matching our Browser pane style (the hidden worker viewport resizes to the actual panel so pages reflow edge to edge), with the AI cursor and click ripple but no floating “Live view” or AI action badges. The AI cursor is now a friendly **Soft Pointer** — one plush rounded monochrome pointer with a chalk-on-ink double-bezel rim and no interior dot or ornament; it stays still when idle and signals action through a smooth glide, spring click press, soft two-ring ripple, and typing/scroll reactions — instantly recognizable as a cursor, never a toy orb, with reduced-motion support; the address bar follows the real page title and URL as the AI navigates. The AI can read your active Workspace, Board and current Browser page (read-only, scoped to allowed workspaces and sites), open your current page in its own isolated lane (`apposition_context` and `apposition_open` with `current: true`, or **Open current page in Agent Space**), and you can explicitly apply an agent page back to your active Browser tab with **Use in my tab**. Your own tabs are never changed unless you click apply. Web search filters unrelated fallback results before returning them. Agent controls keep saved pages and activity history in plain language, with page watches, activity records and signed proof receipts under Advanced. When no AI is connected, Agent Space shows how to connect in Settings while My pages and Workspace remain visible."
+          }
+        ]
+      }
+    ],
+    "highlights": []
+  },
+  {
     "version": "1.5.4",
     "tag": "v1.5.4",
     "title": "Light & Dark Appearance, Smooth Theme Wave & a More Reliable Workspace",
